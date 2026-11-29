@@ -30,4 +30,4 @@
 let deferredPrompt;const installBtn=document.getElementById('installBtn');window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.hidden=false});installBtn.addEventListener('click',async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.hidden=true});
 document.getElementById('scanBtn').addEventListener('click',()=>{const box=document.getElementById('scanResult');box.innerHTML='<strong>NO TRADE — data unavailable</strong>TWOBERICH will not invent a setup. Connect a supported live data feed and analysis engine before scanning.';document.getElementById('qualified').textContent='0';});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script></body></html>
+</script><script src="./market.js"></script></body></html>
