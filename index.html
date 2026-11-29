@@ -29,6 +29,7 @@
 <div class="controls">
 <div class="field"><label for="backtestBars">Historical candles</label><select id="backtestBars"><option value="500">500 candles</option><option value="1000">1,000 candles</option><option value="2000" selected>2,000 candles</option></select></div>
 <div class="field"><label for="backtestHold">Maximum holding period</label><select id="backtestHold"><option value="24">24 candles</option><option value="48" selected>48 candles</option><option value="72">72 candles</option><option value="100">100 candles</option></select></div>
+<div class="field"><label for="backtestCostR">Estimated round-trip cost (R)</label><input id="backtestCostR" type="number" min="0" max="5" step="0.01" value="0" inputmode="decimal"></div>
 <div class="field"><label>Run validation</label><button class="btn primary" id="runBacktest" type="button">Backtest selected asset</button></div>
 </div>
 <p id="backtestStatus" class="notice">Choose an instrument and timeframe above, then run a historical test.</p>
