@@ -8,7 +8,7 @@ const TIMEFRAMES={M1:60,M5:300,M15:900,H1:3600,H4:14400};
 let ws=null,heartbeat=null,generation=0,bars=[],period=60,selectedName='',selectedCode='';
 let catalogue=[],scanRequested=false,backtestRequested=false,backtestBusy=false,historyLoaded=false,lastBarSeen=null,activeSubscription=null;
 let autoScanWanted=false,autoScanRunning=false,autoScanQueue=[],autoScanCurrent=null;
-let autoScanRequestId=10000,autoScanRequestIds=new Set(),autoScanTimer=null,autoScanTimeout=null;
+let autoScanRequestId=10000,autoScanRequestIds=new Set(),autoScanDiscardIds=new Set(),autoScanTimer=null,autoScanTimeout=null;
 let autoScanStats={total:0,completed:0,failed:0,cycle:0},autoScanSetups=new Map(),autoScanLastBars=new Map();
 
 
@@ -374,7 +374,7 @@ function requestNextAutoScanItem(){
    granularity:item.period,req_id:reqId
   }));
  }catch(error){
-  autoScanRequestIds.delete(reqId);autoScanCurrent=null;
+  autoScanRequestIds.delete(reqId);rememberDiscardedScanRequest(reqId);autoScanCurrent=null;
   autoScanStats.failed++;autoScanStats.completed++;
   setAutoScanStatus('Request could not be sent: '+String(error));
   autoScanTimer=setTimeout(requestNextAutoScanItem,180);
@@ -388,8 +388,13 @@ function requestNextAutoScanItem(){
   autoScanTimer=setTimeout(requestNextAutoScanItem,180);
  },20000);
 }
+function rememberDiscardedScanRequest(reqId){
+ autoScanDiscardIds.add(Number(reqId));
+ while(autoScanDiscardIds.size>5000)autoScanDiscardIds.delete(autoScanDiscardIds.values().next().value);
+}
 function handleAutoScanResponse(data){
  const reqId=Number(data.req_id??data.echo_req?.req_id);
+ if(autoScanDiscardIds.has(reqId)){autoScanDiscardIds.delete(reqId);return true;}
  if(!autoScanRequestIds.has(reqId))return false;
  autoScanRequestIds.delete(reqId);
  const item=autoScanCurrent&&autoScanCurrent.reqId===reqId?autoScanCurrent:null;
@@ -446,7 +451,8 @@ function stopAutoScanner(){
  autoScanWanted=false;autoScanRunning=false;
  if(autoScanTimer){clearTimeout(autoScanTimer);autoScanTimer=null;}
  if(autoScanTimeout){clearTimeout(autoScanTimeout);autoScanTimeout=null;}
- // Keep an outstanding request ID registered so its late response cannot be mistaken for chart history.
+ // Mark any outstanding request as discard-only so its late response cannot replace chart candles.
+ if(autoScanCurrent){autoScanRequestIds.delete(autoScanCurrent.reqId);rememberDiscardedScanRequest(autoScanCurrent.reqId);}
  autoScanCurrent=null;autoScanQueue=[];
  setAutoScanStatus('Scanner paused. Your existing fixed-entry setups remain visible until invalidated or expired.');
 }
