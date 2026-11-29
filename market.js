@@ -254,7 +254,8 @@ function evaluateClosed(){
   symbol:selectedName,timeframe:$('timeframe').value,profile:$('strategy').value
  });
  window.TWOBERICH_ENGINE.render(result,{symbol:selectedName,timeframe:$('timeframe').value});
- if(window.TWBChart)window.TWBChart.setSignal(result);
+ // Keep the last confirmed setup visible. A later NO TRADE result must not erase or move it.
+ if(window.TWBChart&&result.state==='QUALIFIED')window.TWBChart.setSignal(result);
  const meta=$('feedMeta');
  if(meta)meta.textContent=selectedName+' ('+selectedCode+') · '+$('timeframe').value+' · Last completed candle: '+new Date(time*1000).toLocaleString();
 }
