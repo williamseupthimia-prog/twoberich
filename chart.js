@@ -168,7 +168,7 @@ function setSignal(result){
  for(const line of priceLines){try{line.series.removePriceLine(line.ref)}catch(_){}}
  priceLines=[];
  if(!result||result.state!=='QUALIFIED')return;
- const target=activeType==='Line'?lineSeries:candleSeries;
+ const target=activeType==='Line'?lineSeries:activeType==='Bars'?barSeries:candleSeries;
  const LW=window.LightweightCharts,lines=[
   ['ENTRY',result.entry,'#48d9d0'],
   ['SL',result.sl,'#ff7185'],
