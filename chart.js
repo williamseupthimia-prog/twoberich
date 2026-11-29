@@ -5,7 +5,7 @@
 const $=id=>document.getElementById(id);
 let chart=null,candleSeries=null,barSeries=null,lineSeries=null,ma20Series=null,ma50Series=null;
 let activeType='Candles',bars=[],symbolLabel='',timeframe='M1',priceLines=[],currentSignal=null;
-let ready=false,resizeObserver=null,tradeLowSeries=null,tradeHighSeries=null;
+let ready=false,resizeObserver=null,tradeLowSeries=null,tradeHighSeries=null,manualShortPosition=null;
 const priceFormat={type:'price',precision:8,minMove:0.00000001};
 function setStatus(text,good=false){
  const el=$('chartStatus');if(el){el.textContent=text;el.dataset.good=good?'1':'0';}
@@ -13,7 +13,7 @@ function setStatus(text,good=false){
 }
 function setMeta(meta={}){
  const changed=(meta.symbol&&symbolLabel&&meta.symbol!==symbolLabel)||(meta.timeframe&&timeframe&&meta.timeframe!==timeframe);
- if(changed){currentSignal=null;clearSignalDrawings();}
+ if(changed){currentSignal=null;manualShortPosition=null;const layer=$('shortPositionLayer');if(layer)layer.textContent='';clearSignalDrawings();positionStatus('Drawing cleared because the market or timeframe changed.');}
  symbolLabel=meta.symbol||symbolLabel;timeframe=meta.timeframe||timeframe;
  const label=$('chartAsset');if(label)label.textContent=(symbolLabel||'Select a Deriv asset')+' · '+timeframe;
  document.querySelectorAll('[data-chart-tf]').forEach(b=>b.classList.toggle('active',b.dataset.chartTf===timeframe));
@@ -106,13 +106,13 @@ function createChart(){
    else updateLegend(item);
   }
  });
- chart.timeScale().subscribeVisibleLogicalRangeChange(()=>drawTradeBox());
+ chart.timeScale().subscribeVisibleLogicalRangeChange(()=>{drawTradeBox();drawManualShortBox()});
  const roTarget=container;
  if('ResizeObserver'in window){
   if(resizeObserver)resizeObserver.disconnect();
   resizeObserver=new ResizeObserver(entries=>{
    const rect=entries[0]?.contentRect;if(!rect||!chart)return;
-   chart.applyOptions({width:Math.max(320,Math.floor(rect.width)),height:Math.max(300,Math.floor(rect.height))});drawTradeBox();
+   chart.applyOptions({width:Math.max(320,Math.floor(rect.width)),height:Math.max(300,Math.floor(rect.height))});drawTradeBox();drawManualShortBox();
   });
   resizeObserver.observe(roTarget);
  }
@@ -141,19 +141,18 @@ function applyIndicators(){
 function clearSignalDrawings(){
  for(const line of priceLines){try{line.series.removePriceLine(line.ref)}catch(_){}}
  priceLines=[];
- if(tradeLowSeries)tradeLowSeries.setData([]);
- if(tradeHighSeries)tradeHighSeries.setData([]);
  const root=$('tradeBoxLayer');if(root)root.textContent='';
+ syncTradeBounds();
+ drawManualShortBox();
 }
 function syncTradeBounds(){
  if(!tradeLowSeries||!tradeHighSeries)return;
+ const values=[];
  const r=currentSignal;
- if(!r||r.state!=='QUALIFIED'||r.confirmed!==true||!bars.length||
-    ![r.entry,r.sl,r.tp1,r.tp2].every(Number.isFinite)){
-  tradeLowSeries.setData([]);tradeHighSeries.setData([]);return;
- }
- const lo=Math.min(r.entry,r.sl,r.tp1,r.tp2);
- const hi=Math.max(r.entry,r.sl,r.tp1,r.tp2);
+ if(r&&r.state==='QUALIFIED'&&r.confirmed===true&&[r.entry,r.sl,r.tp1,r.tp2].every(Number.isFinite))values.push(r.entry,r.sl,r.tp1,r.tp2);
+ if(manualShortPosition)values.push(manualShortPosition.entry,manualShortPosition.stop,manualShortPosition.target);
+ if(!values.length||!bars.length){tradeLowSeries.setData([]);tradeHighSeries.setData([]);return;}
+ const lo=Math.min(...values),hi=Math.max(...values);
  const first=bars[0].time,last=bars[bars.length-1].time;
  const lowData=first===last?[{time:first,value:lo}]:[{time:first,value:lo},{time:last,value:lo}];
  const highData=first===last?[{time:first,value:hi}]:[{time:first,value:hi},{time:last,value:hi}];
@@ -209,7 +208,7 @@ function drawAll(){
  const label=$('chartAsset');if(label)label.textContent=(symbolLabel||'Select a Deriv asset')+' · '+timeframe;
  chart.timeScale().fitContent();applyType();applyIndicators();
  const overlay=$('chartOverlay');if(overlay)overlay.hidden=bars.length>0;
- if(currentSignal){syncTradeBounds();setSignal(currentSignal)}else drawTradeBox();
+ syncTradeBounds();if(currentSignal)setSignal(currentSignal);else drawTradeBox();drawManualShortBox();
 }
 function setBars(data,meta={}){
  bars=normalise(data);setMeta(meta);
@@ -233,7 +232,7 @@ function updateBar(bar){
   const sma20=latestMa(bars,20),sma50=latestMa(bars,50);
   if(sma20)ma20Series.update(sma20);
   if(sma50)ma50Series.update(sma50);
-  updateLegend(item);if(currentSignal)syncTradeBounds();drawTradeBox();
+  updateLegend(item);if(currentSignal||manualShortPosition)syncTradeBounds();drawTradeBox();drawManualShortBox();
  }catch(error){console.warn('Chart update skipped',error)}
 }
 function setSignal(result){
@@ -268,10 +267,97 @@ function setTimeframe(tf){
  select.dispatchEvent(new Event('change',{bubbles:true}));
  document.querySelectorAll('[data-chart-tf]').forEach(b=>b.classList.toggle('active',b.dataset.chartTf===tf));
 }
-function fit(){if(chart){chart.timeScale().fitContent();drawTradeBox()}}
+function fit(){if(chart){chart.timeScale().fitContent();drawTradeBox();drawManualShortBox()}}
 function fullscreen(){
  const target=$('chartCard');if(!target)return;
  if(document.fullscreenElement)document.exitFullscreen?.();else target.requestFullscreen?.();
+}
+function positionStatus(message,good=false){
+ const el=$('shortPositionStatus');if(el){el.textContent=message;el.dataset.good=good?'1':'0';}
+}
+function shortInputs(){
+ const read=id=>{const el=$(id);if(!el||el.value.trim()==='')return null;const n=Number(el.value);return Number.isFinite(n)?n:null};
+ return{entry:read('shortEntryPrice'),stop:read('shortStopPrice'),target:read('shortTargetPrice'),
+  startOffset:read('shortStartOffset'),endOffset:read('shortEndOffset'),extension:$('shortProjectionStrip')?.checked===true};
+}
+function updateShortPreview(){
+ const p=shortInputs(),el=$('shortPositionRRPreview');if(!el)return;
+ if(p.entry===null||p.stop===null||p.target===null){el.textContent='RR 1:—';positionStatus('Enter entry, stop and target prices.');return;}
+ if(!(p.stop>p.entry&&p.entry>p.target)){el.textContent='Invalid short levels';positionStatus('For a short: stop must be above entry, and target must be below entry.');return;}
+ const rr=(p.entry-p.target)/(p.stop-p.entry);
+ el.textContent='RR 1:'+rr.toFixed(2);
+ if(rr<4)positionStatus('Reward-to-risk is '+rr.toFixed(2)+':1. Increase the target distance or tighten the stop to reach at least 4:1.');
+ else positionStatus('Valid short levels · reward-to-risk '+rr.toFixed(2)+':1',true);
+}
+function drawManualShortBox(){
+ const root=$('shortPositionLayer'),wrap=$('tvChart');
+ if(!root)return;
+ root.textContent='';
+ const p=manualShortPosition;
+ if(!chart||!candleSeries||!wrap||!bars.length||!p)return;
+ const scale=chart.timeScale(),lastLogical=bars.length-1;
+ const startLogical=lastLogical+p.startOffset,endLogical=lastLogical+p.endOffset;
+ const x1=scale.logicalToCoordinate(startLogical),x2=scale.logicalToCoordinate(endLogical);
+ const entryY=candleSeries.priceToCoordinate(p.entry),stopY=candleSeries.priceToCoordinate(p.stop),targetY=candleSeries.priceToCoordinate(p.target);
+ if(![x1,x2,entryY,stopY,targetY].every(Number.isFinite))return;
+ const left=Math.min(x1,x2),width=Math.abs(x2-x1),plotWidth=scale.width(),height=wrap.clientHeight;
+ if(width<1||left>plotWidth||left+width<0)return;
+ const clippedLeft=Math.max(0,left),clippedRight=Math.min(plotWidth,left+width);
+ const clippedWidth=Math.max(0,clippedRight-clippedLeft);
+ if(clippedWidth<1)return;
+ const make=(className,top,bottom,label)=>{
+  const yTop=Math.max(0,Math.min(top,bottom)),yBottom=Math.min(height,Math.max(top,bottom));
+  if(yBottom<0||yTop>height||yBottom-yTop<1)return null;
+  const el=document.createElement('div');el.className=className;
+  el.style.left=clippedLeft+'px';el.style.width=clippedWidth+'px';el.style.top=yTop+'px';el.style.height=Math.max(1,yBottom-yTop)+'px';
+  if(label)el.textContent=label;
+  root.appendChild(el);return el;
+ };
+ const risk=p.stop-p.entry,reward=p.entry-p.target,rr=reward/risk;
+ make('short-stop-zone',stopY,entryY,'STOP LOSS · '+fmt(p.stop));
+ make('short-target-zone',entryY,targetY,'TAKE PROFIT · '+fmt(p.target)+' · 1:'+rr.toFixed(2));
+ const entryLine=document.createElement('div');entryLine.className='short-entry-line';
+ entryLine.style.left=clippedLeft+'px';entryLine.style.width=clippedWidth+'px';entryLine.style.top=Math.round(entryY)+'px';
+ entryLine.textContent='SHORT ENTRY · '+fmt(p.entry);root.appendChild(entryLine);
+ if(p.extension){
+  const strip=document.createElement('div');strip.className='short-projection-strip';
+  strip.style.left=Math.max(clippedLeft,clippedRight-12)+'px';strip.style.width=Math.min(12,clippedWidth)+'px';
+  strip.style.top=Math.max(0,Math.min(entryY,targetY))+'px';
+  strip.style.height=Math.max(0,Math.min(height,Math.max(entryY,targetY))-Math.max(0,Math.min(entryY,targetY)))+'px';
+  root.appendChild(strip);
+ }
+}
+function drawShortPosition(){
+ if(!chart||!bars.length){positionStatus('Load a market chart first, then draw the position.');return;}
+ const p=shortInputs();
+ if([p.entry,p.stop,p.target,p.startOffset,p.endOffset].some(v=>v===null)){positionStatus('Complete all five numeric inputs first.');return;}
+ if(!(p.stop>p.entry&&p.entry>p.target)){positionStatus('Invalid short: SL must be above entry and TP below entry.');return;}
+ const risk=p.stop-p.entry,reward=p.entry-p.target,rr=reward/risk;
+ if(rr<4){positionStatus('Not drawn: this short setup must have at least 4:1 reward-to-risk. Current ratio is 1:'+rr.toFixed(2)+'.');return;}
+ if(!Number.isInteger(p.startOffset)||!Number.isInteger(p.endOffset)||p.startOffset>=p.endOffset){positionStatus('Start/end offsets must be whole numbers, with the end offset greater than the start.');return;}
+ const lastLogical=bars.length-1,startLogical=lastLogical+p.startOffset,endLogical=lastLogical+p.endOffset;
+ if(startLogical<0){positionStatus('The start bar is older than the loaded candle history. Choose a smaller negative offset.');return;}
+ manualShortPosition={entry:p.entry,stop:p.stop,target:p.target,startOffset:p.startOffset,endOffset:p.endOffset,extension:p.extension,symbol:symbolLabel,timeframe};
+ syncTradeBounds();
+ const scale=chart.timeScale(),range=scale.getVisibleLogicalRange();
+ const from=Math.min(range?.from??startLogical,startLogical-3);
+ const to=Math.max(range?.to??endLogical,endLogical+4);
+ scale.setVisibleLogicalRange({from,to});
+ drawManualShortBox();
+ positionStatus('Short Position box drawn · RR 1:'+rr.toFixed(2)+' · fixed entry/SL/TP levels',true);
+}
+function clearManualShortPosition(){
+ manualShortPosition=null;
+ const root=$('shortPositionLayer');if(root)root.textContent='';
+ syncTradeBounds();
+ positionStatus('Manual Short Position box cleared.');
+}
+function wireShortPositionTool(){
+ ['shortEntryPrice','shortStopPrice','shortTargetPrice'].forEach(id=>$(id)?.addEventListener('input',updateShortPreview));
+ $('drawShortPosition')?.addEventListener('click',drawShortPosition);
+ $('clearShortPosition')?.addEventListener('click',clearManualShortPosition);
+ $('shortProjectionStrip')?.addEventListener('change',()=>{if(manualShortPosition){manualShortPosition.extension=$('shortProjectionStrip').checked;drawManualShortBox()}});
+ updateShortPreview();
 }
 function wireControls(){
  document.querySelectorAll('[data-chart-type]').forEach(btn=>btn.addEventListener('click',()=>setType(btn.dataset.chartType)));
@@ -280,8 +366,9 @@ function wireControls(){
  $('toggleSma50')?.addEventListener('change',applyIndicators);
  $('fitChart')?.addEventListener('click',fit);
  $('fullscreenChart')?.addEventListener('click',fullscreen);
+ wireShortPositionTool();
 }
-window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setMeta,setType,setTimeframe,fit};
+window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setMeta,setType,setTimeframe,fit,drawShortPosition,clearShortPosition:clearManualShortPosition};
 document.addEventListener('DOMContentLoaded',()=>{
  wireControls();
  const chosen=$('timeframe')?.value||'M1';
