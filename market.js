@@ -1,69 +1,227 @@
-/* Public Deriv market-data connection. Read-only: no orders or account access. */
+/* TWOBERICH Deriv market catalogue + public live data feed.
+   Loads every active underlying returned by Deriv's current public API.
+   No authentication, account access, or trade execution. */
 (() => {
 'use strict';
-const $=id=>document.getElementById(id),timeframes={M1:60,M5:300,M15:900,H1:3600,H4:14400};
-const aliases={'Volatility 75 (1s) Index':'1HZ75V','Volatility 100 (1s) Index':'1HZ100V','Volatility 50 (1s) Index':'1HZ50V','Volatility 25 (1s) Index':'1HZ25V','Volatility 10 (1s) Index':'1HZ10V','Volatility 75 Index':'R_75','Volatility 100 Index':'R_100','Volatility 50 Index':'R_50','Volatility 25 Index':'R_25','Volatility 10 Index':'R_10','Step Index':'stpRNG','Gold (XAUUSD)':'frxXAUUSD','EURUSD':'frxEURUSD','BTCUSD':'cryBTCUSD'};
-let ws=null,heartbeat=null,generation=0,bars=[],period=60,selectedName='',lastBarSeen=null;
-function status(s,good=false){const e=document.querySelector('.status');if(e)e.innerHTML='<i style="background:'+(good?'#49d6a3':'#f4c96b')+'"></i>'+s}
-function message(title,body){const e=$('scanResult');if(e)e.innerHTML='<strong>'+title+'</strong>'+body}
-function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
-function findSymbol(list,label){return list.find(x=>norm(x.display_name)===norm(label)||norm(x.market_display_name)===norm(label))||list.find(x=>x.symbol===aliases[label])}
-function showPrice(q){const e=$('livePrice');if(e)e.textContent=Number(q).toFixed(8).replace(/0+$/,'').replace(/\.$/,'')}
-function connect(){
- const run=++generation;
- selectedName=$('symbol')?.value||'Volatility 75 (1s) Index';period=timeframes[$('timeframe')?.value||'M1']||60;bars=[];lastBarSeen=null;
+const $=id=>document.getElementById(id);
+const TIMEFRAMES={M1:60,M5:300,M15:900,H1:3600,H4:14400};
+let ws=null,heartbeat=null,generation=0,bars=[],period=60,selectedName='',selectedCode='';
+let catalogue=[],scanRequested=false,historyLoaded=false,lastBarSeen=null,activeSubscription=null;
+
+function setStatus(text,good=false){
+ const el=document.querySelector('.status');
+ if(el)el.innerHTML='<i style="background:'+(good?'#49d6a3':'#f4c96b')+'"></i>'+text;
+}
+function setMessage(title,body){
+ const el=$('scanResult');
+ if(el){el.textContent='';const strong=document.createElement('strong');strong.textContent=title;el.appendChild(strong);el.appendChild(document.createTextNode(body));}
+}
+function human(s){return String(s||'Other').replace(/[_-]+/g,' ').replace(/\b\w/g,x=>x.toUpperCase())}
+function symbolCode(x){return x.underlying_symbol||x.symbol||''}
+function symbolName(x){return x.underlying_symbol_name||x.display_name||symbolCode(x)}
+function getMarket(x){return human(x.market||'Other')}
+function getSubmarket(x){return human(x.submarket||x.subgroup||'General')}
+function getSelected(){
+ const select=$('symbol');
+ if(!select)return null;
+ return catalogue.find(x=>symbolCode(x)===select.value)||null;
+}
+function setCount(filtered=catalogue.length){
+ const el=$('assetCount');
+ if(el)el.textContent=filtered===catalogue.length
+  ? catalogue.length+' active Deriv markets loaded'
+  : filtered+' of '+catalogue.length+' markets match your search';
+}
+function renderAssetOptions(){
+ const select=$('symbol');if(!select)return;
+ const previous=select.value;
+ const query=String($('assetSearch')?.value||'').trim().toLowerCase();
+ const filtered=catalogue.filter(x=>{
+  const hay=[symbolName(x),symbolCode(x),x.market,x.submarket,x.subgroup,x.underlying_symbol_type].join(' ').toLowerCase();
+  return !query||hay.includes(query);
+ });
+ const groups=new Map();
+ for(const item of filtered){
+  const group=getMarket(item)+' / '+getSubmarket(item);
+  if(!groups.has(group))groups.set(group,[]);
+  groups.get(group).push(item);
+ }
+ select.textContent='';
+ if(!filtered.length){
+  const o=document.createElement('option');o.value='';o.textContent='No markets match your search';select.appendChild(o);
+  setCount(0);return;
+ }
+ for(const groupName of [...groups.keys()].sort((a,b)=>a.localeCompare(b))){
+  const group=document.createElement('optgroup');group.label=groupName;
+  for(const item of groups.get(groupName).sort((a,b)=>symbolName(a).localeCompare(symbolName(b)))){
+   const code=symbolCode(item);if(!code)continue;
+   const option=document.createElement('option');option.value=code;
+   const name=symbolName(item);
+   const isClosed=Number(item.exchange_is_open)===0;
+   const isSuspended=Number(item.is_trading_suspended)===1;
+   option.textContent=name+(isSuspended?' — Suspended':isClosed?' — Market closed':'');
+   option.title=code+' · '+groupName;
+   group.appendChild(option);
+  }
+  if(group.children.length)select.appendChild(group);
+ }
+ if([...select.options].some(o=>o.value===previous))select.value=previous;
+ else select.selectedIndex=0;
+ setCount(filtered.length);
+}
+function normaliseSymbols(raw){
+ const seen=new Set(),out=[];
+ for(const x of raw||[]){
+  const code=symbolCode(x),name=symbolName(x);
+  if(!code||!name||seen.has(code))continue;
+  seen.add(code);out.push({...x,underlying_symbol:code,underlying_symbol_name:name});
+ }
+ return out;
+}
+function stopSocket(){
  if(heartbeat){clearInterval(heartbeat);heartbeat=null}
  if(ws){ws.onopen=ws.onmessage=ws.onerror=ws.onclose=null;try{ws.close()}catch(_){}}
- status('Connecting to Deriv public data…');message('Connecting to Deriv','Opening Deriv’s public, read-only market-data stream. No account login or trading permission is used.');
+ ws=null;activeSubscription=null;
+}
+function connect(){
+ const run=++generation;
+ stopSocket();bars=[];historyLoaded=false;lastBarSeen=null;
+ period=TIMEFRAMES[$('timeframe')?.value||'M1']||60;
+ setStatus('Connecting to Deriv catalogue…');
+ setMessage('Loading Deriv markets','Retrieving the active underlying markets available from Deriv’s public market-data service.');
  const socket=new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public');ws=socket;
- let code='';
- const send=o=>{if(socket.readyState!==WebSocket.OPEN)throw new Error('Socket is not ready');socket.send(JSON.stringify(o))};
- socket.onopen=()=>{if(run!==generation)return;status('Connected · discovering markets');send({active_symbols:'brief',req_id:1});heartbeat=setInterval(()=>{if(run===generation&&socket.readyState===WebSocket.OPEN)send({ping:1})},30000)};
+ const send=payload=>{
+  if(socket.readyState!==WebSocket.OPEN)throw new Error('Deriv connection is not ready');
+  socket.send(JSON.stringify(payload));
+ };
+ socket.onopen=()=>{
+  if(run!==generation)return;
+  setStatus('Connected · loading all markets');
+  send({active_symbols:'full',req_id:1});
+  heartbeat=setInterval(()=>{if(run===generation&&socket.readyState===WebSocket.OPEN)send({ping:1})},30000);
+ };
  socket.onmessage=event=>{
   if(run!==generation)return;
-  let d;try{d=JSON.parse(event.data)}catch(_){return}
-  if(d.error){status('Deriv feed error');message('Market data error',String(d.error.message||'The Deriv API returned an error.'));return}
-  if(d.active_symbols){
-   const found=findSymbol(d.active_symbols,selectedName);
-   if(!found){status('Selected market unavailable');message('Market unavailable',selectedName+' is not listed as active by Deriv’s public feed. Try another symbol.');return}
-   code=found.symbol;selectedName=found.display_name||selectedName;
-   status('Loading '+selectedName+' history…');
-   const historyCount=Math.max(250,Math.min(2000,Math.ceil(86400/period)+300));send({ticks_history:code,count:historyCount,end:'latest',style:'candles',granularity:period,req_id:2});return;
+  let data;try{data=JSON.parse(event.data)}catch(_){return}
+  if(data.error){
+   setStatus('Deriv data error');
+   setMessage('Deriv returned an error',String(data.error.message||'Unable to retrieve market data.'));
+   return;
   }
-  if(d.candles){
-   bars=d.candles.map(x=>({time:Number(x.epoch),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close)})).filter(x=>Number.isFinite(x.time)&&Number.isFinite(x.close));
-   if(!bars.length){message('No candles returned','Deriv did not return usable history for this symbol and timeframe.');return}
-   send({ticks:code,subscribe:1,req_id:3});
-   status('Live market data connected',true);
-   message('Historical candles received','Loaded '+bars.length+' candles for '+selectedName+' ('+$('timeframe').value+'). The engine will score only completed candles.');
-   evaluateClosed();return;
+  if(Array.isArray(data.active_symbols)){
+   catalogue=normaliseSymbols(data.active_symbols);
+   renderAssetOptions();
+   const available=catalogue.length;
+   if(!available){
+    setStatus('No active markets returned');
+    setMessage('No active markets found','Deriv did not return any active symbols for the public catalogue.');
+    return;
+   }
+   setStatus(available+' Deriv markets loaded',true);
+   if(scanRequested)startSelectedMarket(run);
+   else setMessage('All Deriv markets loaded',available+' active instruments are available. Search or browse the grouped market list, select an instrument, then press Start analysis.');
+   return;
   }
-  if(d.tick)onTick(d.tick);
+  if(data.candles){
+   bars=data.candles.map(c=>({
+    time:Number(c.epoch??c.open_time),
+    open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close)
+   })).filter(c=>Number.isFinite(c.time)&&Number.isFinite(c.open)&&Number.isFinite(c.high)&&Number.isFinite(c.low)&&Number.isFinite(c.close));
+   if(!bars.length){
+    setStatus('No candle history');
+    setMessage('No candles returned','This market may be closed, suspended, or may not provide candle history. Choose another instrument.');
+    return;
+   }
+   historyLoaded=true;
+   setStatus('Live data · '+selectedName,true);
+   setMessage('Market data connected','Loaded '+bars.length+' candles for '+selectedName+' ('+$('timeframe').value+'). The 25 strategy modules will evaluate completed candles only.');
+   send({ticks:selectedCode,subscribe:1,req_id:3});
+   evaluateClosed();
+   return;
+  }
+  if(data.tick)onTick(data.tick);
  };
- socket.onerror=()=>{if(run!==generation)return;status('Connection error');message('Could not reach Deriv','The browser could not establish the market-data connection. Check internet access and press Start analysis to retry.')};
- socket.onclose=()=>{if(run!==generation)return;if(heartbeat){clearInterval(heartbeat);heartbeat=null}status('Feed disconnected')};
+ socket.onerror=()=>{
+  if(run!==generation)return;
+  setStatus('Connection error');
+  setMessage('Could not reach Deriv','Check your internet connection and try Start analysis again.');
+ };
+ socket.onclose=()=>{
+  if(run!==generation)return;
+  if(heartbeat){clearInterval(heartbeat);heartbeat=null}
+  historyLoaded=false;setStatus('Deriv feed disconnected');
+ };
+}
+function startSelectedMarket(run=generation){
+ const selected=getSelected();
+ if(!selected){
+  setStatus('Choose a market');
+  setMessage('No market selected','Choose an instrument from the full Deriv market list.');
+  return;
+ }
+ selectedCode=symbolCode(selected);
+ selectedName=symbolName(selected);
+ period=TIMEFRAMES[$('timeframe')?.value||'M1']||60;
+ bars=[];historyLoaded=false;lastBarSeen=null;activeSubscription=null;
+ const socket=ws;
+ if(!socket||socket.readyState!==WebSocket.OPEN){connect();return}
+ setStatus('Loading '+selectedName+' history…');
+ setMessage('Preparing market analysis','Requesting '+$('timeframe').value+' candles for '+selectedName+'.');
+ const historyCount=Math.max(250,Math.min(2000,Math.ceil(86400/period)+300));
+ socket.send(JSON.stringify({
+  ticks_history:selectedCode,count:historyCount,end:'latest',style:'candles',
+  granularity:period,req_id:2
+ }));
 }
 function evaluateClosed(){
- if(!window.TWOBERICH_ENGINE||bars.length<66)return;
+ if(!window.TWOBERICH_ENGINE||!historyLoaded||bars.length<66)return;
  const closed=bars.slice(0,-1);if(!closed.length)return;
- const t=closed[closed.length-1].time;if(t===lastBarSeen)return;lastBarSeen=t;
- const r=window.TWOBERICH_ENGINE.evaluate(closed,{symbol:selectedName,timeframe:$('timeframe').value,profile:$('strategy').value});
- window.TWOBERICH_ENGINE.render(r,{symbol:selectedName,timeframe:$('timeframe').value});
- const meta=$('feedMeta');if(meta)meta.textContent=selectedName+' · '+$('timeframe').value+' · Last completed candle: '+new Date(t*1000).toLocaleString();
+ const time=closed[closed.length-1].time;if(time===lastBarSeen)return;
+ lastBarSeen=time;
+ const result=window.TWOBERICH_ENGINE.evaluate(closed,{
+  symbol:selectedName,timeframe:$('timeframe').value,profile:$('strategy').value
+ });
+ window.TWOBERICH_ENGINE.render(result,{symbol:selectedName,timeframe:$('timeframe').value});
+ const meta=$('feedMeta');
+ if(meta)meta.textContent=selectedName+' ('+selectedCode+') · '+$('timeframe').value+' · Last completed candle: '+new Date(time*1000).toLocaleString();
 }
-function onTick(t){
- const quote=Number(t.quote),epoch=Number(t.epoch);if(!Number.isFinite(quote)||!Number.isFinite(epoch))return;
- showPrice(quote);
+function updatePrice(quote){
+ const el=$('livePrice');if(el)el.textContent=Number(quote).toFixed(8).replace(/0+$/,'').replace(/\.$/,'');
+}
+function onTick(tick){
+ const quote=Number(tick.quote),epoch=Number(tick.epoch);
+ if(!Number.isFinite(quote)||!Number.isFinite(epoch))return;
+ updatePrice(quote);
  const bucket=Math.floor(epoch/period)*period,last=bars[bars.length-1];
  if(!last){bars.push({time:bucket,open:quote,high:quote,low:quote,close:quote});return}
- if(bucket===last.time){last.high=Math.max(last.high,quote);last.low=Math.min(last.low,quote);last.close=quote}
- else if(bucket>last.time){bars.push({time:bucket,open:quote,high:quote,low:quote,close:quote});if(bars.length>260)bars.shift();evaluateClosed()}
+ if(bucket===last.time){
+  last.high=Math.max(last.high,quote);last.low=Math.min(last.low,quote);last.close=quote;
+ }else if(bucket>last.time){
+  bars.push({time:bucket,open:quote,high:quote,low:quote,close:quote});
+  if(bars.length>2200)bars.shift();
+  evaluateClosed();
+ }
 }
 document.addEventListener('DOMContentLoaded',()=>{
- const button=$('scanBtn');if(button)button.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();connect()},true);
- ['symbol','timeframe'].forEach(id=>$(id)?.addEventListener('change',()=>{if(ws&&ws.readyState!==WebSocket.CLOSED)connect()}));
- $('strategy')?.addEventListener('change',()=>{if(bars.length>65){lastBarSeen=null;evaluateClosed()}});
+ const button=$('scanBtn');
+ if(button)button.addEventListener('click',event=>{
+  event.preventDefault();scanRequested=true;
+  if(catalogue.length&&ws&&ws.readyState===WebSocket.OPEN)startSelectedMarket();
+  else connect();
+ });
+ $('assetSearch')?.addEventListener('input',renderAssetOptions);
+ $('symbol')?.addEventListener('change',()=>{
+  if(scanRequested){if(ws&&ws.readyState===WebSocket.OPEN)startSelectedMarket();else connect()}
+ });
+ $('timeframe')?.addEventListener('change',()=>{
+  if(scanRequested){if(ws&&ws.readyState===WebSocket.OPEN)startSelectedMarket();else connect()}
+ });
+ $('strategy')?.addEventListener('change',()=>{
+  if(historyLoaded&&bars.length>65){lastBarSeen=null;evaluateClosed()}
+ });
  if(window.TWOBERICH_ENGINE)window.TWOBERICH_ENGINE.drawHistory();
+ // Populate the asset catalogue on page load. The user still chooses when to start analysis.
+ connect();
 });
-window.addEventListener('beforeunload',()=>{if(heartbeat)clearInterval(heartbeat);if(ws)ws.close()});
+window.addEventListener('beforeunload',stopSocket);
 })();
