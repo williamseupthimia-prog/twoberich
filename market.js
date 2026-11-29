@@ -139,6 +139,7 @@ function connect(){
    evaluateClosed();
    return;
   }
+  if(data.subscription&&data.subscription.id)activeSubscription=data.subscription.id;
   if(data.tick)onTick(data.tick);
  };
  socket.onerror=()=>{
@@ -162,8 +163,9 @@ function startSelectedMarket(run=generation){
  selectedCode=symbolCode(selected);
  selectedName=symbolName(selected);
  period=TIMEFRAMES[$('timeframe')?.value||'M1']||60;
- bars=[];historyLoaded=false;lastBarSeen=null;activeSubscription=null;
+ bars=[];historyLoaded=false;lastBarSeen=null;
  const socket=ws;
+ if(activeSubscription){try{socket.send(JSON.stringify({forget:activeSubscription}))}catch(_){}activeSubscription=null;}
  if(!socket||socket.readyState!==WebSocket.OPEN){connect();return}
  setStatus('Loading '+selectedName+' history…');
  setMessage('Preparing market analysis','Requesting '+$('timeframe').value+' candles for '+selectedName+'.');
