@@ -2,11 +2,11 @@
 (() => {
 'use strict';
 const NAMES=[
-'BOS continuation','CHoCH reversal','Liquidity sweep reversal','Equal highs/lows sweep','Order-block retest',
-'Fair value gap retest','Inverse FVG flip','Breaker-block retest','Mitigation-block return','Premium/discount rejection',
-'OTE retracement','Displacement continuation','Inducement sweep + MSS','AMD compression release','Opening-range breakout',
-'Asian-range sweep & reclaim','Volatility squeeze expansion','ATR expansion breakout','Trend pullback reclaim','Three-bar momentum impulse',
-'Swing-zone wick rejection','Failed breakout reversal','Adaptive channel breakout','RSI divergence','Multi-horizon trend alignment'
+'BOS continuation','CHoCH reversal','Liquidity sweep reversal','Equal highs/lows raid','Order-block retest',
+'Fair value gap retest','Inverse FVG flip','Breaker-block retest','Mitigation-block return','Premium/discount POI reaction',
+'OTE retracement','Displacement continuation','Inducement sweep + MSS','Power of Three (AMD)','ICT killzone displacement + MSS',
+'Asian-range sweep & reclaim','Consequent Encroachment retest','Liquidity void creation','Unicorn model (OB + FVG)','Liquidity void retracement',
+'Rejection-block retest','Judas swing reversal','Change in State of Delivery (CISD)','Balanced Price Range (BPR)','Higher-timeframe PD-array alignment'
 ];
 const $=id=>document.getElementById(id),mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
 const body=c=>Math.abs(c.close-c.open),range=c=>Math.max(c.high-c.low,1e-12),bull=c=>c.close>c.open,bear=c=>c.close<c.open;
@@ -21,7 +21,7 @@ function evaluate(cs,ctx={}){
  if(!Array.isArray(cs)||cs.length<65)return{state:'warming',message:'Collecting at least 65 completed candles before analysis.',modules:NAMES.map(name=>({name,state:'WAIT'}))};
  const n=cs.length,c=cs[n-1],p=cs[n-2],cl=cs.map(x=>x.close),a=atr(cs),avgBody=mean(cs.slice(-24,-1).map(body));
  if(!a)return{state:'warming',message:'Waiting for sufficient volatility data.',modules:NAMES.map(name=>({name,state:'WAIT'}))};
- const e9=ema(cl,9),e21=ema(cl,21),e50=ema(cl,50),r=rsi(cl),trend=e21.at(-1)>e50.at(-1)&&e21.at(-1)>e21.at(-5)?'BUY':e21.at(-1)<e50.at(-1)&&e21.at(-1)<e21.at(-5)?'SELL':'FLAT';
+ const structureUp=highest(cs,n-10,n-4)>highest(cs,n-16,n-10)&&lowest(cs,n-10,n-4)>lowest(cs,n-16,n-10),structureDown=highest(cs,n-10,n-4)<highest(cs,n-16,n-10)&&lowest(cs,n-10,n-4)<lowest(cs,n-16,n-10),trend=structureUp?'BUY':structureDown?'SELL':'FLAT';
  const hi20=highest(cs,n-21,n-1),lo20=lowest(cs,n-21,n-1),hi12=highest(cs,n-13,n-1),lo12=lowest(cs,n-13,n-1);
  const hi30=highest(cs,n-31,n-1),lo30=lowest(cs,n-31,n-1),mid=(hi30+lo30)/2;
  const hits=[];
@@ -72,51 +72,59 @@ function evaluate(cs,ctx={}){
  const compression=mean(cs.slice(-18,-3).map(range))<mean(cs.slice(-55,-18).map(range))*.72;
  if(compression&&c.close>hi12&&bull(c))add(14,'BUY',.79,'Volatility regime','Compressed dealing range released upward.');
  if(compression&&c.close<lo12&&bear(c))add(14,'SELL',.79,'Volatility regime','Compressed dealing range released downward.');
- // 15 — Current local-day opening range escape
- const day=x=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Kampala',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(x.time*1000));
- const today=day(c),db=cs.filter(x=>day(x)===today),opening=db.slice(0,Math.max(3,Math.ceil(db.length*.2)));
- if(db.length>=8&&opening.length>=3){const oh=Math.max(...opening.map(x=>x.high)),ol=Math.min(...opening.map(x=>x.low));if(c.close>oh&&bull(c))add(15,'BUY',.78,'Session','Kampala trading-day opening range broke upward.');if(c.close<ol&&bear(c))add(15,'SELL',.78,'Session','Kampala trading-day opening range broke downward.')}
+ // 15 — ICT killzone displacement + MSS
+ const localMinute=(ts,zone)=>{const parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ts*1000));const get=t=>Number(parts.find(p=>p.type===t)?.value||0);return get('hour')*60+get('minute')};
+ const londonMinute=localMinute(c.time,'Europe/London'),newYorkMinute=localMinute(c.time,'America/New_York');
+ const inKillzone=(londonMinute>=480&&londonMinute<630)||(newYorkMinute>=480&&newYorkMinute<630);
+ if(inKillzone&&c.low<lo12&&c.close>lo12&&bull(c)&&body(c)>avgBody*1.25)add(15,'BUY',.84,'Session','Killzone sell-side raid reclaimed with bullish displacement.');
+ if(inKillzone&&c.high>hi12&&c.close<hi12&&bear(c)&&body(c)>avgBody*1.25)add(15,'SELL',.84,'Session','Killzone buy-side raid rejected with bearish displacement.')
  // 16 — Asian-session range sweep/reclaim (FX and gold)
  if(/eur|xau|gold/i.test(ctx.symbol||'')){const asia=cs.filter(x=>{const h=new Date(x.time*1000).getUTCHours();return h>=0&&h<7}),hour=new Date(c.time*1000).getUTCHours();if(asia.length>5&&hour>=7&&hour<16){const ah=Math.max(...asia.map(x=>x.high)),al=Math.min(...asia.map(x=>x.low));if(c.low<al&&c.close>al&&bull(c))add(16,'BUY',.81,'Session','Asian-session low swept and reclaimed.');if(c.high>ah&&c.close<ah&&bear(c))add(16,'SELL',.81,'Session','Asian-session high swept and reclaimed.')}}
- // 17 — Volatility squeeze expansion
- const widths=[];for(let j=n-22;j<n-2;j++){const q=cl.slice(j-19,j+1),m=mean(q),sd=Math.sqrt(mean(q.map(v=>(v-m)**2)));widths.push(sd*4)}
- const m20=mean(cl.slice(-20,-1)),sd20=Math.sqrt(mean(cl.slice(-20,-1).map(v=>(v-m20)**2))),squeeze=widths.length>5&&sd20*4<mean(widths)*.72;
- if(squeeze&&c.close>m20+sd20*2&&bull(c))add(17,'BUY',.81,'Volatility regime','Low-width squeeze expanded above the upper band.');
- if(squeeze&&c.close<m20-sd20*2&&bear(c))add(17,'SELL',.81,'Volatility regime','Low-width squeeze expanded below the lower band.');
- // 18 — ATR expansion breakout
- if(range(c)>a*1.45&&c.close>hi20&&bull(c))add(18,'BUY',.83,'Volatility regime','True range expanded beyond prior high by 1.45 ATR.');
- if(range(c)>a*1.45&&c.close<lo20&&bear(c))add(18,'SELL',.83,'Volatility regime','True range expanded beyond prior low by 1.45 ATR.');
- // 19 — Trend pullback reclaim
- if(trend==='BUY'&&p.close<e21.at(-2)&&c.close>e21.at(-1)&&bull(c))add(19,'BUY',.78,'Trend','Uptrend reclaimed its adaptive mean after pullback.');
- if(trend==='SELL'&&p.close>e21.at(-2)&&c.close<e21.at(-1)&&bear(c))add(19,'SELL',.78,'Trend','Downtrend reclaimed its adaptive mean after pullback.');
- // 20 — Three-bar momentum impulse
- if(cs.slice(-3).every(bull)&&cs.slice(-3).reduce((s,x)=>s+body(x),0)>a*1.8)add(20,'BUY',.77,'Momentum','Three bullish closes formed an impulse greater than 1.8 ATR.');
- if(cs.slice(-3).every(bear)&&cs.slice(-3).reduce((s,x)=>s+body(x),0)>a*1.8)add(20,'SELL',.77,'Momentum','Three bearish closes formed an impulse greater than 1.8 ATR.');
- // 21 — Swing-zone wick rejection
- const lower=Math.min(c.open,c.close)-c.low,upper=c.high-Math.max(c.open,c.close);
- if(c.low<=lo30+a*.18&&lower>body(c)*1.7&&bull(c))add(21,'BUY',.79,'Price rejection','Long lower wick rejected a recent swing-low zone.');
- if(c.high>=hi30-a*.18&&upper>body(c)*1.7&&bear(c))add(21,'SELL',.79,'Price rejection','Long upper wick rejected a recent swing-high zone.');
- // 22 — Failed breakout
- const ph=highest(cs,n-9,n-2),pl=lowest(cs,n-9,n-2);
- if(p.high>ph&&c.close<ph&&bear(c))add(22,'SELL',.82,'Failed auction','Upside breakout failed and price closed back inside range.');
- if(p.low<pl&&c.close>pl&&bull(c))add(22,'BUY',.82,'Failed auction','Downside breakout failed and price closed back inside range.');
- // 23 — Volatility-normalised adaptive channel
- const relAtr=a/Math.max(mean(cs.slice(-30).map(x=>x.close)),1e-9);
- if(c.close>hi20+a*.08&&bull(c)&&relAtr<.02)add(23,'BUY',.79,'Channel','Upper channel break exceeded a volatility-scaled buffer.');
- if(c.close<lo20-a*.08&&bear(c)&&relAtr<.02)add(23,'SELL',.79,'Channel','Lower channel break exceeded a volatility-scaled buffer.');
- // 24 — RSI divergence
- const rp=r.slice(-12,-2).filter(Number.isFinite),rv=r.at(-1);
- if(rp.length&&c.low<lowest(cs,n-12,n-2)&&rv>Math.min(...rp)+4&&rv<48&&bull(c))add(24,'BUY',.78,'Momentum divergence','Price lower low accompanied by higher RSI low.');
- if(rp.length&&c.high>highest(cs,n-12,n-2)&&rv<Math.max(...rp)-4&&rv>52&&bear(c))add(24,'SELL',.78,'Momentum divergence','Price higher high accompanied by lower RSI high.');
- // 25 — Multi-horizon trend alignment from 5-bar aggregated candles
- const higher=resample(cs,5),hc=higher.map(x=>x.close),he8=ema(hc,8),he21=ema(hc,21);
- if(he8.length&&he8.at(-1)>he21.at(-1)&&e9.at(-1)>e21.at(-1)&&e21.at(-1)>e50.at(-1))add(25,'BUY',.83,'Multi-horizon','Aggregated higher horizon and base trend both point upward.');
- if(he8.length&&he8.at(-1)<he21.at(-1)&&e9.at(-1)<e21.at(-1)&&e21.at(-1)<e50.at(-1))add(25,'SELL',.83,'Multi-horizon','Aggregated higher horizon and base trend both point downward.');
-
+ // 17 — Consequent Encroachment (50% imbalance retest)
+ const ceA=cs[n-5],ceC=cs[n-3];
+ if(ceC.low>ceA.high){const ce=(ceC.low+ceA.high)/2;if(c.low<=ce&&c.close>ce&&bull(c))add(17,'BUY',.82,'Imbalance','Bullish FVG consequent-encroachment midpoint reclaimed.')}
+ if(ceC.high<ceA.low){const ce=(ceC.high+ceA.low)/2;if(c.high>=ce&&c.close<ce&&bear(c))add(17,'SELL',.82,'Imbalance','Bearish FVG consequent-encroachment midpoint rejected.')}
+ // 18 — Liquidity void creation through displacement inefficiency
+ if(p.low>cs[n-3].high&&bull(p)&&bull(c)&&body(p)>avgBody*1.5&&c.close>p.close)add(18,'BUY',.84,'Displacement','Bullish displacement left a price void and continued.');
+ if(p.high<cs[n-3].low&&bear(p)&&bear(c)&&body(p)>avgBody*1.5&&c.close<p.close)add(18,'SELL',.84,'Displacement','Bearish displacement left a price void and continued.')
+ // 19 — Unicorn model: order block and FVG confluence
+ const obBuy=hits.some(x=>x.module===5&&x.dir==='BUY'),fvgBuy=hits.some(x=>x.module===6&&x.dir==='BUY');
+ const obSell=hits.some(x=>x.module===5&&x.dir==='SELL'),fvgSell=hits.some(x=>x.module===6&&x.dir==='SELL');
+ if(obBuy&&fvgBuy)add(19,'BUY',.90,'ICT model','Order block and fair-value gap overlap in a bullish Unicorn setup.');
+ if(obSell&&fvgSell)add(19,'SELL',.90,'ICT model','Order block and fair-value gap overlap in a bearish Unicorn setup.');
+ // 20 — Liquidity void retracement and continuation
+ const voidA=cs[n-5],voidC=cs[n-3];
+ if(voidC.low>voidA.high){const vm=(voidC.low+voidA.high)/2;if(c.low<=vm&&c.close>vm&&bull(c))add(20,'BUY',.81,'Imbalance','Price retraced into a prior bullish liquidity void and continued higher.')}
+ if(voidC.high<voidA.low){const vm=(voidC.high+voidA.low)/2;if(c.high>=vm&&c.close<vm&&bear(c))add(20,'SELL',.81,'Imbalance','Price retraced into a prior bearish liquidity void and continued lower.')
+ // 21 — Rejection-block retest
+ const wickCandidates=cs.slice(-10,-1);
+ const bullReject=wickCandidates.findLast(x=>(Math.min(x.open,x.close)-x.low)>body(x)*2.1&&bull(x));
+ const bearReject=wickCandidates.findLast(x=>(x.high-Math.max(x.open,x.close))>body(x)*2.1&&bear(x));
+ if(bullReject&&c.low<=bullReject.high&&c.close>bullReject.open&&bull(c))add(21,'BUY',.80,'Institutional zone','Bullish rejection-block wick zone retested and defended.');
+ if(bearReject&&c.high>=bearReject.low&&c.close<bearReject.open&&bear(c))add(21,'SELL',.80,'Institutional zone','Bearish rejection-block wick zone retested and defended.')
+ // 22 — Judas swing: session fakeout and reversal
+ const judasWindow=(londonMinute>=480&&londonMinute<540)||(newYorkMinute>=480&&newYorkMinute<570);
+ if(judasWindow&&c.low<lo20&&c.close>lo20&&bull(c))add(22,'BUY',.83,'Session','Judas-style downside manipulation reversed during a killzone.');
+ if(judasWindow&&c.high>hi20&&c.close<hi20&&bear(c))add(22,'SELL',.83,'Session','Judas-style upside manipulation reversed during a killzone.')
+ // 23 — Change in State of Delivery (CISD)
+ const lastBear=cs.slice(-8,-1).findLast(bear),lastBull=cs.slice(-8,-1).findLast(bull);
+ if(lastBear&&bull(c)&&c.close>lastBear.open&&c.close>highest(cs,n-5,n-1))add(23,'BUY',.84,'Structure','Bullish delivery shift closed through the last bearish candle open and internal highs.');
+ if(lastBull&&bear(c)&&c.close<lastBull.open&&c.close<lowest(cs,n-5,n-1))add(23,'SELL',.84,'Structure','Bearish delivery shift closed through the last bullish candle open and internal lows.')
+ // 24 — Balanced Price Range (overlapping opposing imbalances)
+ const bullGaps=[],bearGaps=[];
+ for(let j=Math.max(0,n-24);j<n-4;j++){const left=cs[j],right=cs[j+2];if(right.low>left.high)bullGaps.push([left.high,right.low]);if(right.high<left.low)bearGaps.push([right.high,left.low])}
+ let bprDone=false;
+ for(const bg of bullGaps){for(const sg of bearGaps){const bottom=Math.max(bg[0],sg[0]),top=Math.min(bg[1],sg[1]);if(bottom<=top){const center=(bottom+top)/2;if(c.low<=top&&c.close>center&&bull(c)){add(24,'BUY',.83,'Imbalance','Bullish response from a balanced price range overlap.');bprDone=true;break}if(c.high>=bottom&&c.close<center&&bear(c)){add(24,'SELL',.83,'Imbalance','Bearish response from a balanced price range overlap.');bprDone=true;break}}}if(bprDone)break}
+ // 25 — Higher-timeframe PD-array alignment
+ const higher=resample(cs,5);
+ if(higher.length>=24){const hA=higher[higher.length-3],hC=higher[higher.length-1];
+  if(hC.low>hA.high){const hMid=(hC.low+hA.high)/2;if(c.low<=hMid&&c.close>hMid&&bull(c))add(25,'BUY',.86,'Multi-horizon','Higher-timeframe bullish imbalance midpoint aligned with lower-timeframe reclaim.')}
+  if(hC.high<hA.low){const hMid=(hC.high+hA.low)/2;if(c.high>=hMid&&c.close<hMid&&bear(c))add(25,'SELL',.86,'Multi-horizon','Higher-timeframe bearish imbalance midpoint aligned with lower-timeframe rejection.')}
+ }
  const profile=ctx.profile||'Adaptive confluence';
- const allowed=profile==='Structure + liquidity'?['Structure','Liquidity','Institutional zone','Imbalance','Range location','Retracement','Price rejection','Failed auction']:
- profile==='Trend + momentum'?['Trend','Momentum','Volatility regime','Multi-horizon','Channel','Momentum divergence']:
- profile==='Range / mean reversion'?['Liquidity','Institutional zone','Imbalance','Range location','Retracement','Price rejection','Failed auction','Momentum divergence','Session']:null;
+ const allowed=profile==='Structure + liquidity'?['Structure','Liquidity','Institutional zone','Imbalance','Range location','Retracement','ICT model','Session']:
+ profile==='Trend + momentum'?['Structure','Momentum','Displacement','Multi-horizon','Session','ICT model']:
+ profile==='Range / mean reversion'?['Liquidity','Institutional zone','Imbalance','Range location','Retracement','Session','ICT model']:null;
  const activeHits=allowed?hits.filter(x=>allowed.includes(x.family)):hits;
  const buys=activeHits.filter(x=>x.dir==='BUY'),sells=activeHits.filter(x=>x.dir==='SELL'),side=buys.length>=sells.length?'BUY':'SELL',chosen=side==='BUY'?buys:sells,opposite=side==='BUY'?sells:buys;
  const families=new Set(chosen.map(x=>x.family)),avg=mean(chosen.map(x=>x.strength)),agree=chosen.length/Math.max(1,chosen.length+opposite.length),score=Math.round(avg*70+agree*30);
