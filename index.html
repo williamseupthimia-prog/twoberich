@@ -58,4 +58,4 @@
 <script>
 let deferredPrompt;const installBtn=document.getElementById('installBtn');window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.hidden=false});installBtn.addEventListener('click',async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.hidden=true});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script><script src="https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js"></script><script src="./strategy-engine.js?v=7"></script><script src="./chart.js?v=2"></script><script src="./market.js?v=7"></script></body></html>
+</script><script src="https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js"></script><script src="./strategy-engine.js?v=7"></script><script src="./chart.js?v=2"></script><script src="./market.js?v=8"></script></body></html>
