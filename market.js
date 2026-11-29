@@ -7,6 +7,10 @@ const $=id=>document.getElementById(id);
 const TIMEFRAMES={M1:60,M5:300,M15:900,H1:3600,H4:14400};
 let ws=null,heartbeat=null,generation=0,bars=[],period=60,selectedName='',selectedCode='';
 let catalogue=[],scanRequested=false,backtestRequested=false,backtestBusy=false,historyLoaded=false,lastBarSeen=null,activeSubscription=null;
+let autoScanWanted=false,autoScanRunning=false,autoScanQueue=[],autoScanCurrent=null;
+let autoScanRequestId=10000,autoScanRequestIds=new Set(),autoScanTimer=null,autoScanTimeout=null;
+let autoScanStats={total:0,completed:0,failed:0,cycle:0},autoScanSetups=new Map(),autoScanLastBars=new Map();
+
 
 function setStatus(text,good=false){
  const el=document.querySelector('.status');
@@ -115,6 +119,7 @@ function connect(){
   if(run!==generation)return;
   let data;try{data=JSON.parse(event.data)}catch(_){return}
   if(data.error){
+   if(handleAutoScanResponse(data))return;
    const errorText=String(data.error.message||'Unable to retrieve market data.');
    setStatus('Deriv data error');
    if(backtestBusy){
@@ -136,11 +141,13 @@ function connect(){
     return;
    }
    setStatus(available+' Deriv markets loaded',true);
+   if(autoScanWanted)startAutoScanner();
    if(backtestRequested)startBacktestSelected(run);
    else if(scanRequested)startSelectedMarket(run);
-   else setMessage('All Deriv markets loaded',available+' active instruments are available. Search or browse the grouped market list, select an instrument, then press Start analysis.');
+   else if(!autoScanRunning)setMessage('All Deriv markets loaded',available+' active instruments are available. Start the full scanner to analyse all available instruments and selected timeframes.');
    return;
   }
+  if(data.candles&&handleAutoScanResponse(data))return;
   if(data.candles&&Number(data.req_id??data.echo_req?.req_id)===4){
    const testCandles=data.candles.map(c=>({time:Number(c.epoch??c.open_time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close)}))
     .filter(c=>Number.isFinite(c.time)&&Number.isFinite(c.open)&&Number.isFinite(c.high)&&Number.isFinite(c.low)&&Number.isFinite(c.close));
@@ -245,19 +252,234 @@ function runBacktest(){
  if(catalogue.length&&ws&&ws.readyState===WebSocket.OPEN)startBacktestSelected();
  else connect();
 }
+
+function scanTimeframes(){
+ const selected=[...document.querySelectorAll('[data-scan-timeframe]:checked')].map(el=>el.value).filter(tf=>TIMEFRAMES[tf]);
+ return selected.length?selected:['M1','M5','M15','H1','H4'];
+}
+function setAutoScanStatus(message,good=false){
+ const el=$('autoScanStatus');if(el){el.textContent=message;el.dataset.good=good?'1':'0';}
+ const progress=$('autoScanProgress');
+ if(progress)progress.textContent=autoScanStats.total
+  ? autoScanStats.completed+' / '+autoScanStats.total+' instruments/timeframes · '+autoScanStats.failed+' unavailable'
+  : 'Waiting to start';
+ const toggle=$('autoScanToggle');if(toggle){toggle.textContent=autoScanRunning?'Scanner running':'Start full scan';toggle.disabled=autoScanRunning;}
+ const stop=$('autoScanStop');if(stop)stop.disabled=!autoScanRunning;
+}
+function escapeHTML(value){
+ return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function chartSignalFromSetup(setup){
+ return {state:'QUALIFIED',confirmed:true,side:setup.side,entry:setup.entry,sl:setup.sl,tp1:setup.tp1,tp2:setup.tp2,barTime:setup.barTime,score:setup.score};
+}
+function isSameChart(symbol,timeframe){
+ const selected=getSelected();
+ return !!selected&&symbolCode(selected)===symbol&&$('timeframe')?.value===timeframe;
+}
+function updateChartSetup(symbol,timeframe){
+ if(!window.TWBChart||!isSameChart(symbol,timeframe))return;
+ const setup=autoScanSetups.get(symbol+'|'+timeframe);
+ window.TWBChart.setSignal(setup?chartSignalFromSetup(setup):null);
+}
+function maintainSetup(setup,barsForSetup,periodSeconds){
+ let latest=barsForSetup[barsForSetup.length-1];
+ if(!latest)return false;
+ for(const bar of barsForSetup){
+  if(bar.time<=setup.lastCheckedBarTime||bar.time<=setup.barTime)continue;
+  const stopHit=setup.direction==='LONG'?bar.low<=setup.sl:bar.high>=setup.sl;
+  const targetHit=setup.direction==='LONG'?bar.high>=setup.tp2:bar.low<=setup.tp2;
+  // Conservative assumption: a candle touching SL and TP2 is treated as a stop first.
+  if(stopHit)return false;
+  if(targetHit)return false;
+ }
+ setup.lastCheckedBarTime=Math.max(setup.lastCheckedBarTime,latest.time);
+ if(latest.time>=setup.expiresAt)return false;
+ return true;
+}
+function addOrMaintainSetup(analysis,barsForSetup,periodSeconds){
+ const identity=analysis.identity;
+ const previous=autoScanSetups.get(identity);
+ if(previous&&!maintainSetup(previous,barsForSetup,periodSeconds)){
+  autoScanSetups.delete(identity);
+ }
+ if(analysis.state==='QUALIFIED'){
+  const existing=autoScanSetups.get(identity);
+  if(!existing||existing.signalId!==analysis.signalId){
+   autoScanSetups.set(identity,Object.assign({},analysis,{lastCheckedBarTime:analysis.barTime}));
+  }
+ }
+ renderAutoScanSetups();
+ updateChartSetup(analysis.symbol,analysis.timeframe);
+}
+function renderAutoScanSetups(){
+ const root=$('autoScanResults');if(!root)return;
+ const items=[...autoScanSetups.values()].sort((a,b)=>b.score-a.score||b.barTime-a.barTime).slice(0,30);
+ if(!items.length){
+  root.innerHTML='<div class="empty"><strong>No fully confirmed setups yet</strong>The scanner will list a setup only after the core strategy engine and at least two institutional confirmations agree. No setup is not a failure; it means the filters have not aligned.</div>';
+  const count=$('autoScanSetupCount');if(count)count.textContent='0 ready';
+  return;
+ }
+ const fmtPrice=value=>window.TWOBERICH_ENGINE?.formatPrice?window.TWOBERICH_ENGINE.formatPrice(value):String(value);
+ const cards=items.map(item=>{
+  const side=item.side==='BUY'?'LONG':'SHORT';
+  const confirmations=item.institutionalConfirmations.map(x=>x.module.replaceAll('_',' ')).join(' · ');
+  return '<article class="auto-setup-card">'+
+   '<div class="auto-setup-top"><b class="'+(side==='LONG'?'auto-long':'auto-short')+'">'+side+'</b><strong>'+escapeHTML(item.symbol)+'</strong><span>'+escapeHTML(item.timeframe)+'</span><span class="auto-setup-score">'+item.score+'/100</span></div>'+
+   '<div class="auto-setup-levels"><span>ENTRY <b>'+fmtPrice(item.entry)+'</b></span><span>SL <b>'+fmtPrice(item.sl)+'</b></span><span>TP1 <b>'+fmtPrice(item.tp1)+'</b></span><span>TP2 <b>'+fmtPrice(item.tp2)+'</b></span><span>R/R <b>1:'+Number(item.rewardRisk).toFixed(2)+'</b></span></div>'+
+   '<div class="auto-setup-reasons">'+escapeHTML(confirmations)+' · Fixed entry at confirmation candle close</div>'+
+   '<div class="auto-setup-bottom"><span>Expires '+new Date(item.expiresAt*1000).toLocaleString()+'</span><button type="button" class="chart-btn active" data-view-scan-setup data-symbol="'+escapeHTML(item.symbol)+'" data-timeframe="'+escapeHTML(item.timeframe)+'">View on chart</button></div>'+
+  '</article>';
+ }).join('');
+ root.innerHTML='<div class="auto-setup-list">'+cards+'</div>';
+ const count=$('autoScanSetupCount');if(count)count.textContent=items.length+' ready';
+}
+function finishAutoScanCycle(){
+ if(!autoScanRunning)return;
+ autoScanCurrent=null;
+ setAutoScanStatus('Scan cycle completed. Active fixed-entry setups are ranked below; the next cycle will refresh them.',true);
+ autoScanTimer=setTimeout(()=>{
+  if(!autoScanRunning)return;
+  buildAutoScanQueue();
+  requestNextAutoScanItem();
+ },45000);
+}
+function buildAutoScanQueue(){
+ const tfs=scanTimeframes();
+ const markets=catalogue.filter(item=>Number(item.is_trading_suspended)!==1);
+ autoScanQueue=[];
+ for(const item of markets){
+  for(const tf of tfs){
+   autoScanQueue.push({symbol:symbolCode(item),name:symbolName(item),timeframe:tf,period:TIMEFRAMES[tf]});
+  }
+ }
+ autoScanStats={total:autoScanQueue.length,completed:0,failed:0,cycle:autoScanStats.cycle+1};
+}
+function requestNextAutoScanItem(){
+ if(!autoScanRunning)return;
+ if(autoScanCurrent)return;
+ if(!autoScanQueue.length){finishAutoScanCycle();return;}
+ if(!ws||ws.readyState!==WebSocket.OPEN){
+  setAutoScanStatus('Market feed disconnected. Reconnecting before the next scan request…');
+  autoScanTimer=setTimeout(()=>{if(autoScanRunning)connect()},4000);
+  return;
+ }
+ const item=autoScanQueue.shift();
+ const reqId=++autoScanRequestId;
+ autoScanCurrent=Object.assign({reqId},item);
+ autoScanRequestIds.add(reqId);
+ setAutoScanStatus('Scanning '+item.name+' · '+item.timeframe+' · cycle '+autoScanStats.cycle);
+ try{
+  ws.send(JSON.stringify({
+   ticks_history:item.symbol,count:250,end:'latest',style:'candles',
+   granularity:item.period,req_id:reqId
+  }));
+ }catch(error){
+  autoScanRequestIds.delete(reqId);autoScanCurrent=null;
+  autoScanStats.failed++;autoScanStats.completed++;
+  setAutoScanStatus('Request could not be sent: '+String(error));
+  autoScanTimer=setTimeout(requestNextAutoScanItem,180);
+  return;
+ }
+ autoScanTimeout=setTimeout(()=>{
+  if(!autoScanCurrent||autoScanCurrent.reqId!==reqId)return;
+  autoScanRequestIds.delete(reqId);autoScanCurrent=null;
+  autoScanStats.failed++;autoScanStats.completed++;
+  setAutoScanStatus('Timed out on '+item.name+' · '+item.timeframe+'; continuing with the remaining markets.');
+  autoScanTimer=setTimeout(requestNextAutoScanItem,180);
+ },20000);
+}
+function handleAutoScanResponse(data){
+ const reqId=Number(data.req_id??data.echo_req?.req_id);
+ if(!autoScanRequestIds.has(reqId))return false;
+ autoScanRequestIds.delete(reqId);
+ if(autoScanTimeout){clearTimeout(autoScanTimeout);autoScanTimeout=null;}
+ const item=autoScanCurrent&&autoScanCurrent.reqId===reqId?autoScanCurrent:null;
+ autoScanCurrent=null;
+ if(!item){
+  autoScanStats.failed++;autoScanStats.completed++;
+  if(autoScanRunning)autoScanTimer=setTimeout(requestNextAutoScanItem,180);
+  return true;
+ }
+ if(data.error){
+  autoScanStats.failed++;autoScanStats.completed++;
+  setAutoScanStatus(item.name+' · '+item.timeframe+' unavailable: '+String(data.error.message||'No candle history'));
+  if(autoScanRunning)autoScanTimer=setTimeout(requestNextAutoScanItem,180);
+  return true;
+ }
+ const raw=(data.candles||[]).map(c=>({
+  time:Number(c.epoch??c.open_time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close)
+ })).filter(c=>Number.isFinite(c.time)&&Number.isFinite(c.open)&&Number.isFinite(c.high)&&Number.isFinite(c.low)&&Number.isFinite(c.close));
+ raw.sort((a,b)=>a.time-b.time);
+ const closed=raw.length>1?raw.slice(0,-1):[];
+ if(closed.length<100){
+  autoScanStats.failed++;autoScanStats.completed++;
+  setAutoScanStatus(item.name+' · '+item.timeframe+' returned insufficient completed candle history.');
+  if(autoScanRunning)autoScanTimer=setTimeout(requestNextAutoScanItem,180);
+  return true;
+ }
+ try{
+  if(!window.TWBConfirmationEngine||typeof window.TWBConfirmationEngine.evaluate!=='function')throw new Error('Confirmation engine did not load');
+  const result=window.TWBConfirmationEngine.evaluate(closed,{symbol:item.symbol,timeframe:item.timeframe,period:item.period});
+  addOrMaintainSetup(result,closed,item.period);
+  autoScanLastBars.set(item.symbol+'|'+item.timeframe,closed[closed.length-1].time);
+ }catch(error){
+  autoScanStats.failed++;
+  setAutoScanStatus('Analysis error for '+item.name+' · '+item.timeframe+': '+String(error));
+ }
+ autoScanStats.completed++;
+ if(autoScanRunning){
+  setAutoScanStatus('Scanning markets · '+autoScanStats.completed+' of '+autoScanStats.total+' checked',true);
+  autoScanTimer=setTimeout(requestNextAutoScanItem,180);
+ }
+ return true;
+}
+function startAutoScanner(){
+ autoScanWanted=true;
+ if(!catalogue.length||!ws||ws.readyState!==WebSocket.OPEN){
+  setAutoScanStatus('Connecting to Deriv and loading the active market catalogue…');
+  connect();return;
+ }
+ if(autoScanRunning)return;
+ autoScanRunning=true;
+ buildAutoScanQueue();
+ setAutoScanStatus('Starting full scan of '+catalogue.length+' available instruments across '+scanTimeframes().join(', '),true);
+ requestNextAutoScanItem();
+}
+function stopAutoScanner(){
+ autoScanWanted=false;autoScanRunning=false;
+ if(autoScanTimer){clearTimeout(autoScanTimer);autoScanTimer=null;}
+ if(autoScanTimeout){clearTimeout(autoScanTimeout);autoScanTimeout=null;}
+ if(autoScanCurrent)autoScanRequestIds.delete(autoScanCurrent.reqId);
+ autoScanCurrent=null;autoScanQueue=[];
+ setAutoScanStatus('Scanner paused. Your existing fixed-entry setups remain visible until invalidated or expired.');
+}
+function viewAutoScanSetup(symbol,timeframe){
+ const symbolSelect=$('symbol'),timeframeSelect=$('timeframe');
+ if(!symbolSelect||![...symbolSelect.options].some(option=>option.value===symbol))return;
+ symbolSelect.value=symbol;
+ if(timeframeSelect&&TIMEFRAMES[timeframe])timeframeSelect.value=timeframe;
+ syncChartAssetPicker();
+ scanRequested=true;
+ startSelectedMarket();
+}
+
 function evaluateClosed(){
  if(!window.TWOBERICH_ENGINE||!historyLoaded||bars.length<66)return;
  const closed=bars.slice(0,-1);if(!closed.length)return;
  const time=closed[closed.length-1].time;if(time===lastBarSeen)return;
  lastBarSeen=time;
- const result={...window.TWOBERICH_ENGINE.evaluate(closed,{
-  symbol:selectedName,timeframe:$('timeframe').value,profile:$('strategy').value
- }),confirmed:true};
- window.TWOBERICH_ENGINE.render(result,{symbol:selectedName,timeframe:$('timeframe').value});
- // Keep the last confirmed setup visible. A later NO TRADE result must not erase or move it.
- if(window.TWBChart&&result.state==='QUALIFIED')window.TWBChart.setSignal(result);
+ const context={symbol:selectedName,timeframe:$('timeframe').value,period};
+ const result={...window.TWOBERICH_ENGINE.evaluate(closed,context),confirmed:true};
+ window.TWOBERICH_ENGINE.render(result,context);
+ if(window.TWBConfirmationEngine){
+  const full=window.TWBConfirmationEngine.evaluate(closed,context);
+  addOrMaintainSetup(full,closed,period);
+ }else{
+  const frozen=autoScanSetups.get(selectedCode+'|'+context.timeframe);
+  if(frozen&&window.TWBChart)window.TWBChart.setSignal(chartSignalFromSetup(frozen));
+ }
  const meta=$('feedMeta');
- if(meta)meta.textContent=selectedName+' ('+selectedCode+') · '+$('timeframe').value+' · Last completed candle: '+new Date(time*1000).toLocaleString();
+ if(meta)meta.textContent=selectedName+' ('+selectedCode+') · '+context.timeframe+' · Last completed candle: '+new Date(time*1000).toLocaleString();
 }
 function updatePrice(quote){
  const el=$('livePrice');if(el)el.textContent=Number(quote).toFixed(8).replace(/0+$/,'').replace(/\.$/,'');
@@ -285,6 +507,14 @@ function onTick(tick){
 document.addEventListener('DOMContentLoaded',()=>{
  const btButton=$('runBacktest');
  if(btButton)btButton.addEventListener('click',runBacktest);
+ const autoButton=$('autoScanToggle');if(autoButton)autoButton.addEventListener('click',startAutoScanner);
+ const autoStop=$('autoScanStop');if(autoStop)autoStop.addEventListener('click',stopAutoScanner);
+ $('autoScanResults')?.addEventListener('click',event=>{
+  const button=event.target.closest('[data-view-scan-setup]');if(!button)return;
+  viewAutoScanSetup(button.dataset.symbol,button.dataset.timeframe);
+ });
+ renderAutoScanSetups();setAutoScanStatus('Automatic scanner is stopped. Press Start full scan to inspect all available markets.');
+
  const button=$('scanBtn');
  if(button)button.addEventListener('click',event=>{
   event.preventDefault();scanRequested=true;
