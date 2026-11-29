@@ -4,11 +4,17 @@
 'use strict';
 const $=id=>document.getElementById(id);
 let chart=null,candleSeries=null,barSeries=null,lineSeries=null,ma20Series=null,ma50Series=null;
-let activeType='Candles',bars=[],symbolLabel='',timeframe='M1',priceLines=[];
+let activeType='Candles',bars=[],symbolLabel='',timeframe='M1',priceLines=[],currentSignal=null;
 let ready=false,resizeObserver=null;
 const priceFormat={type:'price',precision:8,minMove:0.00000001};
 function setStatus(text,good=false){
  const el=$('chartStatus');if(el){el.textContent=text;el.dataset.good=good?'1':'0';}
+ const overlay=$('chartOverlay');if(overlay){overlay.textContent=text;overlay.hidden=bars.length>0;}
+}
+function setMeta(meta={}){
+ symbolLabel=meta.symbol||symbolLabel;timeframe=meta.timeframe||timeframe;
+ const label=$('chartAsset');if(label)label.textContent=(symbolLabel||'Select a Deriv asset')+' · '+timeframe;
+ document.querySelectorAll('[data-chart-tf]').forEach(b=>b.classList.toggle('active',b.dataset.chartTf===timeframe));
 }
 function fmt(v){
  if(!Number.isFinite(v))return'—';
@@ -128,9 +134,11 @@ function drawAll(){
  updateLegend(bars[bars.length-1]);
  const label=$('chartAsset');if(label)label.textContent=(symbolLabel||'Select a Deriv asset')+' · '+timeframe;
  chart.timeScale().fitContent();applyType();applyIndicators();
+ const overlay=$('chartOverlay');if(overlay)overlay.hidden=bars.length>0;
+ if(currentSignal)setSignal(currentSignal);
 }
 function setBars(data,meta={}){
- bars=normalise(data);symbolLabel=meta.symbol||symbolLabel;timeframe=meta.timeframe||timeframe;
+ bars=normalise(data);setMeta(meta);
  if(!ready)createChart();
  if(ready){drawAll();setStatus(bars.length+' candles loaded · live feed starting',true)}
 }
@@ -141,8 +149,9 @@ function updateBar(bar){
  const last=bars[bars.length-1];
  if(last&&item.time<last.time)return;
  if(last&&item.time===last.time)bars[bars.length-1]=item;else bars.push(item);
- if(bars.length>2200)bars.shift();
+ let trimmed=false;if(bars.length>2200){bars.shift();trimmed=true;}
  if(!ready||!chart)return;
+ if(trimmed){drawAll();return;}
  try{
   const series=activeType==='Candles'?candleSeries:activeType==='Bars'?barSeries:lineSeries;
   if(activeType==='Line')series.update({time:item.time,value:item.close});else series.update(item);
@@ -153,10 +162,12 @@ function updateBar(bar){
  }catch(error){console.warn('Chart update skipped',error)}
 }
 function setSignal(result){
+ currentSignal=result;
  if(!ready||!candleSeries)return;
  for(const line of priceLines){try{line.series.removePriceLine(line.ref)}catch(_){}}
  priceLines=[];
  if(!result||result.state!=='QUALIFIED')return;
+ const target=activeType==='Line'?lineSeries:candleSeries;
  const LW=window.LightweightCharts,lines=[
   ['ENTRY',result.entry,'#48d9d0'],
   ['SL',result.sl,'#ff7185'],
@@ -165,12 +176,12 @@ function setSignal(result){
  ];
  for(const [title,price,color] of lines){
   if(!Number.isFinite(price))continue;
-  const ref=candleSeries.createPriceLine({price,color,lineWidth:1,lineStyle:LW.LineStyle.Dashed,axisLabelVisible:true,title});
-  priceLines.push({series:candleSeries,ref});
+  const ref=target.createPriceLine({price,color,lineWidth:1,lineStyle:LW.LineStyle.Dashed,axisLabelVisible:true,title});
+  priceLines.push({series:target,ref});
  }
 }
 function setStatusFromFeed(text,good=false){setStatus(text,good)}
-function setType(type){if(['Candles','Bars','Line'].includes(type)){activeType=type;applyType()}}
+function setType(type){if(['Candles','Bars','Line'].includes(type)){activeType=type;applyType();if(currentSignal)setSignal(currentSignal)}}
 function setTimeframe(tf){
  const select=$('timeframe');if(!select)return;
  if(![...select.options].some(o=>o.value===tf||o.textContent===tf))return;
@@ -191,7 +202,7 @@ function wireControls(){
  $('fitChart')?.addEventListener('click',fit);
  $('fullscreenChart')?.addEventListener('click',fullscreen);
 }
-window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setType,setTimeframe,fit};
+window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setMeta,setType,setTimeframe,fit};
 document.addEventListener('DOMContentLoaded',()=>{
  wireControls();
  const chosen=$('timeframe')?.value||'M1';
