@@ -113,13 +113,18 @@ function evaluate(cs,ctx={}){
  if(he8.length&&he8.at(-1)>he21.at(-1)&&e9.at(-1)>e21.at(-1)&&e21.at(-1)>e50.at(-1))add(25,'BUY',.83,'Multi-horizon','Aggregated higher horizon and base trend both point upward.');
  if(he8.length&&he8.at(-1)<he21.at(-1)&&e9.at(-1)<e21.at(-1)&&e21.at(-1)<e50.at(-1))add(25,'SELL',.83,'Multi-horizon','Aggregated higher horizon and base trend both point downward.');
 
- const buys=hits.filter(x=>x.dir==='BUY'),sells=hits.filter(x=>x.dir==='SELL'),side=buys.length>=sells.length?'BUY':'SELL',chosen=side==='BUY'?buys:sells,opposite=side==='BUY'?sells:buys;
+ const profile=ctx.profile||'Adaptive confluence';
+ const allowed=profile==='Structure + liquidity'?['Structure','Liquidity','Institutional zone','Imbalance','Range location','Retracement','Price rejection','Failed auction']:
+ profile==='Trend + momentum'?['Trend','Momentum','Volatility regime','Multi-horizon','Channel','Momentum divergence']:
+ profile==='Range / mean reversion'?['Liquidity','Institutional zone','Imbalance','Range location','Retracement','Price rejection','Failed auction','Momentum divergence','Session']:null;
+ const activeHits=allowed?hits.filter(x=>allowed.includes(x.family)):hits;
+ const buys=activeHits.filter(x=>x.dir==='BUY'),sells=activeHits.filter(x=>x.dir==='SELL'),side=buys.length>=sells.length?'BUY':'SELL',chosen=side==='BUY'?buys:sells,opposite=side==='BUY'?sells:buys;
  const families=new Set(chosen.map(x=>x.family)),avg=mean(chosen.map(x=>x.strength)),agree=chosen.length/Math.max(1,chosen.length+opposite.length),score=Math.round(avg*70+agree*30);
  const qualified=chosen.length>=3&&families.size>=2&&score>=76&&chosen.length>opposite.length;
  const entry=c.close,buffer=a*.15,low=lowest(cs,n-8,n),high=highest(cs,n-8,n);
  const risk=side==='BUY'?clamp(Math.max(entry-low+buffer,a*1.15),a*1.15,a*2.6):clamp(Math.max(high-entry+buffer,a*1.15),a*1.15,a*2.6);
  const sl=side==='BUY'?entry-risk:entry+risk,tp1=side==='BUY'?entry+risk*1.5:entry-risk*1.5,tp2=side==='BUY'?entry+risk*2.5:entry-risk*2.5;
- const modules=NAMES.map((name,i)=>{const h=hits.find(x=>x.module===i+1);return{name,state:h?h.dir:'IDLE',reason:h?h.reason:'No qualifying condition on this closed candle.',family:h?h.family:''}});
+ const modules=NAMES.map((name,i)=>{const h=activeHits.find(x=>x.module===i+1);return{name,state:h?h.dir:'IDLE',reason:h?h.reason:'No qualifying condition in this profile on this closed candle.',family:h?h.family:''}});
  return{state:qualified?'QUALIFIED':'NO TRADE',side:qualified?side:'NONE',score,confirmations:chosen.length,opposition:opposite.length,families:[...families],entry:qualified?entry:null,sl:qualified?sl:null,tp1:qualified?tp1:null,tp2:qualified?tp2:null,atr:a,price:c.close,barTime:c.time,signals:chosen,opposing:opposite,modules,message:qualified?side+' candidate met the confluence threshold.': 'Only '+chosen.length+' aligned confirmations across '+families.size+' families; the engine is waiting for stronger agreement.'};
 }
 function fmt(v){if(!Number.isFinite(v))return'—';return v.toFixed(8).replace(/0+$/,'').replace(/\.$/,'')}
@@ -144,4 +149,5 @@ function saveHistory(r,meta){
 }
 function renderHistory(arr){const root=$('signalLog');if(!root)return;root.innerHTML=arr.slice(0,12).map(x=>'<div style="padding:8px 0;border-bottom:1px solid #20364c;font-size:11px"><b style="color:'+(x.side==='BUY'?'#49d6a3':'#ff7185')+'">'+x.side+' '+x.symbol+'</b> · '+x.score+'/100<br>'+new Date(x.time).toLocaleString()+' · '+x.timeframe+' · Entry '+fmt(x.entry)+'</div>').join('')||'<strong>No qualified signals yet</strong>'}
 window.TWOBERICH_ENGINE={evaluate,render,names:NAMES,formatPrice:fmt,drawHistory(){try{renderHistory(JSON.parse(localStorage.getItem('twoberich-signals-v1')||'[]'))}catch(_){}}};
+renderMatrix(NAMES.map(name=>({name,state:'WAIT'})));
 })();
