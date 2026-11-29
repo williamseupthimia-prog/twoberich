@@ -286,8 +286,7 @@ function updateShortPreview(){
  if(!(p.stop>p.entry&&p.entry>p.target)){el.textContent='Invalid short levels';positionStatus('For a short: stop must be above entry, and target must be below entry.');return;}
  const rr=(p.entry-p.target)/(p.stop-p.entry);
  el.textContent='RR 1:'+rr.toFixed(2);
- if(rr<4)positionStatus('Reward-to-risk is '+rr.toFixed(2)+':1. Increase the target distance or tighten the stop to reach at least 4:1.');
- else positionStatus('Valid short levels · reward-to-risk '+rr.toFixed(2)+':1',true);
+ positionStatus('Dynamic reward-to-risk · 1:'+rr.toFixed(2),true);
 }
 function drawManualShortBox(){
  const root=$('shortPositionLayer'),wrap=$('tvChart');
@@ -333,7 +332,7 @@ function drawShortPosition(){
  if([p.entry,p.stop,p.target,p.startOffset,p.endOffset].some(v=>v===null)){positionStatus('Complete all five numeric inputs first.');return;}
  if(!(p.stop>p.entry&&p.entry>p.target)){positionStatus('Invalid short: SL must be above entry and TP below entry.');return;}
  const risk=p.stop-p.entry,reward=p.entry-p.target,rr=reward/risk;
- if(rr<4){positionStatus('Not drawn: this short setup must have at least 4:1 reward-to-risk. Current ratio is 1:'+rr.toFixed(2)+'.');return;}
+
  if(!Number.isInteger(p.startOffset)||!Number.isInteger(p.endOffset)||p.startOffset>=p.endOffset){positionStatus('Start/end offsets must be whole numbers, with the end offset greater than the start.');return;}
  const lastLogical=bars.length-1,startLogical=lastLogical+p.startOffset,endLogical=lastLogical+p.endOffset;
  if(startLogical<0){positionStatus('The start bar is older than the loaded candle history. Choose a smaller negative offset.');return;}
