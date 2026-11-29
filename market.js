@@ -392,14 +392,11 @@ function handleAutoScanResponse(data){
  const reqId=Number(data.req_id??data.echo_req?.req_id);
  if(!autoScanRequestIds.has(reqId))return false;
  autoScanRequestIds.delete(reqId);
- if(autoScanTimeout){clearTimeout(autoScanTimeout);autoScanTimeout=null;}
  const item=autoScanCurrent&&autoScanCurrent.reqId===reqId?autoScanCurrent:null;
+ // Ignore late replies from a paused/stopped scan without touching a newer request.
+ if(!item)return true;
+ if(autoScanTimeout){clearTimeout(autoScanTimeout);autoScanTimeout=null;}
  autoScanCurrent=null;
- if(!item){
-  autoScanStats.failed++;autoScanStats.completed++;
-  if(autoScanRunning)autoScanTimer=setTimeout(requestNextAutoScanItem,180);
-  return true;
- }
  if(data.error){
   autoScanStats.failed++;autoScanStats.completed++;
   setAutoScanStatus(item.name+' · '+item.timeframe+' unavailable: '+String(data.error.message||'No candle history'));
@@ -449,7 +446,7 @@ function stopAutoScanner(){
  autoScanWanted=false;autoScanRunning=false;
  if(autoScanTimer){clearTimeout(autoScanTimer);autoScanTimer=null;}
  if(autoScanTimeout){clearTimeout(autoScanTimeout);autoScanTimeout=null;}
- if(autoScanCurrent)autoScanRequestIds.delete(autoScanCurrent.reqId);
+ // Keep an outstanding request ID registered so its late response cannot be mistaken for chart history.
  autoScanCurrent=null;autoScanQueue=[];
  setAutoScanStatus('Scanner paused. Your existing fixed-entry setups remain visible until invalidated or expired.');
 }
