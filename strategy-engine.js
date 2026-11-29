@@ -160,7 +160,7 @@ function backtest(allCandles,ctx={},options={}){
  const cleaned=(allCandles||[]).filter(x=>Number.isFinite(x.time)&&Number.isFinite(x.open)&&Number.isFinite(x.high)&&Number.isFinite(x.low)&&Number.isFinite(x.close)&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close)&&x.high>=x.low).slice().sort((a,b)=>a.time-b.time);
  const cs=cleaned.filter((x,i)=>i===0||x.time!==cleaned[i-1].time);
  if(cs.length<100)return{error:'At least 100 valid, unique historical candles are required; received '+cs.length+'.',rows:[],candleCount:cs.length};
- const hold=clamp(Math.floor(options.maxHoldBars||48),5,200),warmup=65,split=Math.floor(cs.length*.7);
+ const hold=clamp(Math.floor(options.maxHoldBars||48),5,200),costR=clamp(Number(options.costR)||0,0,5),warmup=65,split=Math.floor(cs.length*.7);
  const ledgers=Array.from({length:26},()=>[]),nextFree=Array(26).fill(warmup);
  function simulate(i,side){
   const hist=cs.slice(0,i+1),n=hist.length,a=atr(hist),c=hist[n-1],next=cs[i+1];
@@ -201,12 +201,15 @@ function backtest(allCandles,ctx={},options={}){
   }
  }
  function stats(trades,start=0){
-  const list=trades.filter(t=>t.signalIndex>=start),wins=list.filter(t=>t.r>0),losses=list.filter(t=>t.r<0);
-  const net=list.reduce((s,t)=>s+t.r,0),grossWin=wins.reduce((s,t)=>s+t.r,0),grossLoss=Math.abs(losses.reduce((s,t)=>s+t.r,0));
+  const list=trades.filter(t=>t.signalIndex>=start),adjusted=list.map(t=>t.r-costR);
+  const wins=adjusted.filter(x=>x>0),losses=adjusted.filter(x=>x<0);
+  const net=adjusted.reduce((s,x)=>s+x,0),gross=list.reduce((s,t)=>s+t.r,0);
+  const grossWin=wins.reduce((s,x)=>s+x,0),grossLoss=Math.abs(losses.reduce((s,x)=>s+x,0));
   let equity=0,peak=0,dd=0;
-  for(const t of list){equity+=t.r;peak=Math.max(peak,equity);dd=Math.max(dd,peak-equity)}
+  for(const x of adjusted){equity+=x;peak=Math.max(peak,equity);dd=Math.max(dd,peak-equity)}
   return{trades:list.length,wins:wins.length,losses:losses.length,winRate:list.length?100*wins.length/list.length:0,
-   netR:net,avgR:list.length?net/list.length:0,profitFactor:grossLoss?grossWin/grossLoss:grossWin?null:0,maxDrawdownR:dd,
+   grossNetR:gross,netR:net,costR:list.length*costR,avgR:list.length?net/list.length:0,
+   profitFactor:grossLoss?grossWin/grossLoss:grossWin?null:0,maxDrawdownR:dd,
    tp1Hits:list.filter(t=>t.tp1Hit).length,tp2Hits:list.filter(t=>t.tp2Hit).length,
    stopHits:list.filter(t=>t.reason==='SL').length,stopAfterTp1:list.filter(t=>t.reason==='SL_AFTER_TP1').length,
    timeouts:list.filter(t=>t.reason==='TIMEOUT').length};
@@ -218,7 +221,8 @@ function backtest(allCandles,ctx={},options={}){
  const gapCount=cs.slice(1).filter((x,i)=>x.time-cs[i].time>interval*1.5).length;
  return{rows,candleCount:cs.length,firstTime:cs[0].time,lastTime:cs.at(-1).time,splitIndex:split,gapCount,
   outOfSampleStartsAt:cs[split]?.time||null,holdBars:hold,
-  assumptions:'Signals use completed candles; entry is next candle open. Simulation closes 50% at TP1 (1.5R) and 50% at TP2 (2.5R), without assuming a break-even stop. When stop and target occur inside one candle, stop is assumed first. Gross R excludes spread, slippage, commission and swaps.',
+  costRPerTrade:costR,
+  assumptions:'Signals use completed candles; entry is next candle open. Simulation closes 50% at TP1 (1.5R) and 50% at TP2 (2.5R), without assuming a break-even stop. When stop and target occur inside one candle, stop is assumed first. Net R deducts '+costR+'R per round trip; this is a user-supplied estimate, not a measured historical spread.',
   methodology:'Walk-forward: each evaluation uses only candles available at that signal. The first 70% of history is in-sample; the final 30% is reported separately as out-of-sample. Each strategy has its own non-overlapping trade ledger.'};
 }
 function renderBacktest(report,meta={}){
@@ -227,8 +231,8 @@ function renderBacktest(report,meta={}){
  const pct=x=>Number(x||0).toFixed(1)+'%',fmtR=x=>Number(x||0).toFixed(2);
  const safe=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  root.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;color:#8fa5bb;font-size:11px"><span>'+safe(meta.symbol||'Selected asset')+'</span><span>'+safe(meta.timeframe||'')+'</span><span>'+report.candleCount+' candles</span><span>'+report.gapCount+' time gaps</span><span>Out-of-sample begins '+(report.outOfSampleStartsAt?new Date(report.outOfSampleStartsAt*1000).toLocaleString():'—')+'</span><span>Max hold '+report.holdBars+' bars</span></div>'+
- '<div style="overflow-x:auto"><table style="width:100%;min-width:860px;border-collapse:collapse;font-size:11px"><thead><tr style="text-align:left;color:#8fa5bb"><th>Strategy</th><th>Trades</th><th>Win %</th><th>Net R</th><th>Avg R</th><th>PF</th><th>Max DD</th><th>OOS trades</th><th>OOS win %</th><th>OOS Net R</th></tr></thead><tbody>'+
- report.rows.map(x=>'<tr style="border-top:1px solid #20364c"><td style="padding:8px">'+safe(x.name)+'</td><td>'+x.all.trades+'</td><td>'+pct(x.all.winRate)+'</td><td style="color:'+(x.all.netR>=0?'#49d6a3':'#ff7185')+'">'+fmtR(x.all.netR)+'</td><td>'+fmtR(x.all.avgR)+'</td><td>'+(x.all.profitFactor===null?'∞':fmtR(x.all.profitFactor))+'</td><td>'+fmtR(x.all.maxDrawdownR)+'</td><td>'+x.outOfSample.trades+'</td><td>'+pct(x.outOfSample.winRate)+'</td><td style="color:'+(x.outOfSample.netR>=0?'#49d6a3':'#ff7185')+'">'+fmtR(x.outOfSample.netR)+'</td></tr>').join('')+
+ '<div style="overflow-x:auto"><table style="width:100%;min-width:920px;border-collapse:collapse;font-size:11px"><thead><tr style="text-align:left;color:#8fa5bb"><th>Strategy</th><th>Trades</th><th>Win %</th><th>Gross R</th><th>Net R</th><th>Avg R</th><th>PF</th><th>Max DD</th><th>OOS trades</th><th>OOS win %</th><th>OOS Net R</th></tr></thead><tbody>'+
+ report.rows.map(x=>'<tr style="border-top:1px solid #20364c"><td style="padding:8px">'+safe(x.name)+'</td><td>'+x.all.trades+'</td><td>'+pct(x.all.winRate)+'</td><td>'+fmtR(x.all.grossNetR)+'</td><td style="color:'+(x.all.netR>=0?'#49d6a3':'#ff7185')+'">'+fmtR(x.all.netR)+'</td><td>'+fmtR(x.all.avgR)+'</td><td>'+(x.all.profitFactor===null?'∞':fmtR(x.all.profitFactor))+'</td><td>'+fmtR(x.all.maxDrawdownR)+'</td><td>'+x.outOfSample.trades+'</td><td>'+pct(x.outOfSample.winRate)+'</td><td style="color:'+(x.outOfSample.netR>=0?'#49d6a3':'#ff7185')+'">'+fmtR(x.outOfSample.netR)+'</td></tr>').join('')+
  '</tbody></table></div><p style="font-size:11px;color:#8fa5bb;margin-top:12px">'+safe(report.methodology)+'</p><p style="font-size:11px;color:#8fa5bb">'+safe(report.assumptions)+'</p><p style="font-size:11px;color:#f4c96b">Do not rank a strategy as reliable on a small sample. Require at least 30 out-of-sample trades, positive net R, acceptable drawdown and realistic costs before considering it for live use.</p>';
 }
 window.TWOBERICH_ENGINE={evaluate,render,backtest,renderBacktest,names:NAMES,formatPrice:fmt,drawHistory(){try{renderHistory(JSON.parse(localStorage.getItem('twoberich-signals-v1')||'[]'))}catch(_){}}};
