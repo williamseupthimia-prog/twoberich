@@ -186,7 +186,7 @@ function setType(type){if(['Candles','Bars','Line'].includes(type)){activeType=t
 function setTimeframe(tf){
  const select=$('timeframe');if(!select)return;
  if(![...select.options].some(o=>o.value===tf||o.textContent===tf))return;
- select.value=tf;timeframe=tf;
+ select.value=tf;timeframe=tf;setMeta({timeframe:tf});
  select.dispatchEvent(new Event('change',{bubbles:true}));
  document.querySelectorAll('[data-chart-tf]').forEach(b=>b.classList.toggle('active',b.dataset.chartTf===tf));
 }
