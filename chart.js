@@ -125,6 +125,20 @@ function applyIndicators(){
   btn.classList.toggle('active',checked);
  });
 }
+function drawTradeBox(){
+ const root=$('tradeBoxLayer');if(!root||!chart||!candleSeries)return;
+ root.textContent='';
+ const r=currentSignal;
+ if(!r||r.state!=='QUALIFIED'||![r.entry,r.sl,r.tp1,r.tp2].every(Number.isFinite))return;
+ const scale=chart.timeScale(),entryY=candleSeries.priceToCoordinate(r.entry),slY=candleSeries.priceToCoordinate(r.sl),tpY=candleSeries.priceToCoordinate(r.tp2);
+ if(entryY===null||slY===null||tpY===null)return;
+ const start=scale.timeToCoordinate(r.barTime),wrap=$('tvChart');
+ const left=Math.max(8,Math.min(start===null?wrap.clientWidth-180:start,wrap.clientWidth-220)),width=Math.max(100,wrap.clientWidth-left-65);
+ const make=(cls,top,height,label)=>{const el=document.createElement('div');el.className='trade-zone '+cls;el.style.left=left+'px';el.style.width=width+'px';el.style.top=Math.min(top,top+height)+'px';el.style.height=Math.max(2,Math.abs(height))+'px';el.textContent=label;root.appendChild(el)};
+ make('trade-reward',tpY,entryY-tpY,'TP2 · '+fmt(r.tp2));
+ make('trade-risk',entryY,slY-entryY,'SL · '+fmt(r.sl));
+ const tag=document.createElement('div');tag.className='trade-entry';tag.style.left=left+'px';tag.style.top=(entryY-12)+'px';tag.style.width=width+'px';tag.textContent=(r.side==='BUY'?'LONG':'SHORT')+' · ENTRY '+fmt(r.entry)+' · TP1 '+fmt(r.tp1)+' · RR 1:2.5';root.appendChild(tag);
+}
 function drawAll(){
  if(!ready||!chart)return;
  bars=normalise(bars);
@@ -135,7 +149,7 @@ function drawAll(){
  const label=$('chartAsset');if(label)label.textContent=(symbolLabel||'Select a Deriv asset')+' · '+timeframe;
  chart.timeScale().fitContent();applyType();applyIndicators();
  const overlay=$('chartOverlay');if(overlay)overlay.hidden=bars.length>0;
- if(currentSignal)setSignal(currentSignal);
+ if(currentSignal)setSignal(currentSignal);drawTradeBox();
 }
 function setBars(data,meta={}){
  bars=normalise(data);setMeta(meta);
@@ -167,7 +181,7 @@ function setSignal(result){
  if(!ready||!candleSeries)return;
  for(const line of priceLines){try{line.series.removePriceLine(line.ref)}catch(_){}}
  priceLines=[];
- if(!result||result.state!=='QUALIFIED')return;
+ if(!result||result.state!=='QUALIFIED'){drawTradeBox();return;}
  const target=activeType==='Line'?lineSeries:activeType==='Bars'?barSeries:candleSeries;
  const LW=window.LightweightCharts,lines=[
   ['ENTRY',result.entry,'#48d9d0'],
