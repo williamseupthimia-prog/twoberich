@@ -177,10 +177,10 @@ function backtest(allCandles,ctx={},options={}){
    if(stop){reason=partial?'SL_AFTER_TP1':'SL';r=partial?.25:-1;break}
    if(!partial&&one){partial=true;continue}
    if(partial&&two){reason='TP2';r=2;break}
-   if(j===last){
-    const exitR=side==='BUY'?(b.close-entry)/risk:(entry-b.close)/risk;
-    r=partial?.75+.5*clamp(exitR,-1,2.5):clamp(exitR,-1,2.5);
-   }
+  }
+  if(reason==='TIMEOUT'){
+   const b=cs[exit],exitR=side==='BUY'?(b.close-entry)/risk:(entry-b.close)/risk;
+   r=partial?.75+.5*clamp(exitR,-1,2.5):clamp(exitR,-1,2.5);
   }
   return{signalIndex:i,signalTime:c.time,entryTime:next.time,exitTime:cs[exit].time,side,entry,sl,tp1,tp2,risk,r,reason,tp1Hit:partial,tp2Hit:reason==='TP2'};
  }
