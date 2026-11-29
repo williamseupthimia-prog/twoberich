@@ -12,6 +12,8 @@ function setStatus(text,good=false){
  const overlay=$('chartOverlay');if(overlay){overlay.textContent=text;overlay.hidden=bars.length>0;}
 }
 function setMeta(meta={}){
+ const changed=(meta.symbol&&symbolLabel&&meta.symbol!==symbolLabel)||(meta.timeframe&&timeframe&&meta.timeframe!==timeframe);
+ if(changed){currentSignal=null;clearSignalDrawings();}
  symbolLabel=meta.symbol||symbolLabel;timeframe=meta.timeframe||timeframe;
  const label=$('chartAsset');if(label)label.textContent=(symbolLabel||'Select a Deriv asset')+' · '+timeframe;
  document.querySelectorAll('[data-chart-tf]').forEach(b=>b.classList.toggle('active',b.dataset.chartTf===timeframe));
@@ -94,12 +96,13 @@ function createChart(){
    else updateLegend(item);
   }
  });
+ chart.timeScale().subscribeVisibleLogicalRangeChange(()=>drawTradeBox());
  const roTarget=container;
  if('ResizeObserver'in window){
   if(resizeObserver)resizeObserver.disconnect();
   resizeObserver=new ResizeObserver(entries=>{
    const rect=entries[0]?.contentRect;if(!rect||!chart)return;
-   chart.applyOptions({width:Math.max(320,Math.floor(rect.width)),height:Math.max(300,Math.floor(rect.height))});
+   chart.applyOptions({width:Math.max(320,Math.floor(rect.width)),height:Math.max(300,Math.floor(rect.height))});drawTradeBox();
   });
   resizeObserver.observe(roTarget);
  }
@@ -125,19 +128,47 @@ function applyIndicators(){
   btn.classList.toggle('active',checked);
  });
 }
+function clearSignalDrawings(){
+ for(const line of priceLines){try{line.series.removePriceLine(line.ref)}catch(_){}}
+ priceLines=[];
+ const root=$('tradeBoxLayer');if(root)root.textContent='';
+}
 function drawTradeBox(){
- const root=$('tradeBoxLayer');if(!root||!chart||!candleSeries)return;
+ const root=$('tradeBoxLayer'),wrap=$('tvChart');
+ if(!root)return;
  root.textContent='';
  const r=currentSignal;
- if(!r||r.state!=='QUALIFIED'||![r.entry,r.sl,r.tp1,r.tp2].every(Number.isFinite))return;
- const scale=chart.timeScale(),entryY=candleSeries.priceToCoordinate(r.entry),slY=candleSeries.priceToCoordinate(r.sl),tpY=candleSeries.priceToCoordinate(r.tp2);
- if(entryY===null||slY===null||tpY===null)return;
- const start=scale.timeToCoordinate(r.barTime),wrap=$('tvChart');
- const left=Math.max(8,Math.min(start===null?wrap.clientWidth-180:start,wrap.clientWidth-220)),width=Math.max(100,wrap.clientWidth-left-65);
- const make=(cls,top,height,label)=>{const el=document.createElement('div');el.className='trade-zone '+cls;el.style.left=left+'px';el.style.width=width+'px';el.style.top=Math.min(top,top+height)+'px';el.style.height=Math.max(2,Math.abs(height))+'px';el.textContent=label;root.appendChild(el)};
- make('trade-reward',tpY,entryY-tpY,'TP2 · '+fmt(r.tp2));
- make('trade-risk',entryY,slY-entryY,'SL · '+fmt(r.sl));
- const tag=document.createElement('div');tag.className='trade-entry';tag.style.left=left+'px';tag.style.top=(entryY-12)+'px';tag.style.width=width+'px';tag.textContent=(r.side==='BUY'?'LONG':'SHORT')+' · ENTRY '+fmt(r.entry)+' · TP1 '+fmt(r.tp1)+' · RR 1:2.5';root.appendChild(tag);
+ if(!chart||!candleSeries||!wrap||!bars.length||!r||r.state!=='QUALIFIED')return;
+ if(![r.entry,r.sl,r.tp1,r.tp2].every(Number.isFinite))return;
+ if(!['BUY','SELL','LONG','SHORT'].includes(r.side))return;
+ const entryY=candleSeries.priceToCoordinate(r.entry);
+ const slY=candleSeries.priceToCoordinate(r.sl);
+ const tp1Y=candleSeries.priceToCoordinate(r.tp1);
+ const tp2Y=candleSeries.priceToCoordinate(r.tp2);
+ if(![entryY,slY,tp1Y,tp2Y].every(Number.isFinite))return;
+ const risk=Math.abs(r.entry-r.sl),reward=Math.abs(r.tp2-r.entry);
+ if(!(risk>0&&reward>0))return;
+ const rr=reward/risk,isLong=r.side==='BUY'||r.side==='LONG';
+ const start=chart.timeScale().timeToCoordinate(r.barTime);
+ const left=Math.max(8,Math.min(Number.isFinite(start)?Math.round(start):8,Math.max(8,wrap.clientWidth-190)));
+ const width=Math.max(90,wrap.clientWidth-left-66),height=wrap.clientHeight;
+ const addZone=(className,yA,yB,label)=>{
+  const top=Math.max(0,Math.min(yA,yB)),bottom=Math.min(height,Math.max(yA,yB));
+  if(bottom<0||top>height||bottom-top<1)return;
+  const el=document.createElement('div');el.className='trade-zone '+className;
+  el.style.left=left+'px';el.style.width=width+'px';el.style.top=top+'px';el.style.height=Math.max(2,bottom-top)+'px';
+  el.textContent=label;root.appendChild(el);
+ };
+ addZone('trade-reward',entryY,tp2Y,'TARGET ZONE · TP2 '+fmt(r.tp2));
+ addZone('trade-risk',entryY,slY,'RISK ZONE · SL '+fmt(r.sl));
+ const addLevel=(className,y,label)=>{
+  if(y<0||y>height)return;
+  const el=document.createElement('div');el.className='trade-level '+className;
+  el.style.left=left+'px';el.style.width=width+'px';el.style.top=Math.round(y-9)+'px';
+  el.textContent=label;root.appendChild(el);
+ };
+ addLevel('trade-entry-level',entryY,(isLong?'LONG':'SHORT')+' · ENTRY '+fmt(r.entry)+' · RR 1:'+rr.toFixed(2));
+ addLevel('trade-tp1-level',tp1Y,'TP1 '+fmt(r.tp1));
 }
 function drawAll(){
  if(!ready||!chart)return;
@@ -173,12 +204,12 @@ function updateBar(bar){
   const sma20=latestMa(bars,20),sma50=latestMa(bars,50);
   if(sma20)ma20Series.update(sma20);
   if(sma50)ma50Series.update(sma50);
-  updateLegend(item);
+  updateLegend(item);drawTradeBox();
  }catch(error){console.warn('Chart update skipped',error)}
 }
 function setSignal(result){
  currentSignal=result;
- if(!ready||!candleSeries)return;
+ if(!ready||!candleSeries){drawTradeBox();return;}
  for(const line of priceLines){try{line.series.removePriceLine(line.ref)}catch(_){}}
  priceLines=[];
  if(!result||result.state!=='QUALIFIED'){drawTradeBox();return;}
@@ -194,6 +225,7 @@ function setSignal(result){
   const ref=target.createPriceLine({price,color,lineWidth:1,lineStyle:LW.LineStyle.Dashed,axisLabelVisible:true,title});
   priceLines.push({series:target,ref});
  }
+ drawTradeBox();
 }
 function setStatusFromFeed(text,good=false){setStatus(text,good)}
 function setType(type){if(['Candles','Bars','Line'].includes(type)){activeType=type;applyType();if(currentSignal)setSignal(currentSignal)}}
@@ -204,7 +236,7 @@ function setTimeframe(tf){
  select.dispatchEvent(new Event('change',{bubbles:true}));
  document.querySelectorAll('[data-chart-tf]').forEach(b=>b.classList.toggle('active',b.dataset.chartTf===tf));
 }
-function fit(){if(chart)chart.timeScale().fitContent()}
+function fit(){if(chart){chart.timeScale().fitContent();drawTradeBox()}}
 function fullscreen(){
  const target=$('chartCard');if(!target)return;
  if(document.fullscreenElement)document.exitFullscreen?.();else target.requestFullscreen?.();
