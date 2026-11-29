@@ -32,6 +32,12 @@ function setCount(filtered=catalogue.length){
   ? catalogue.length+' Deriv instruments found'
   : filtered+' of '+catalogue.length+' markets match your search';
 }
+function syncChartAssetPicker(){
+ const source=$('symbol'),target=$('chartSymbol');if(!source||!target)return;
+ const previous=target.value;target.textContent='';
+ for(const option of source.children)target.appendChild(option.cloneNode(true));
+ if([...target.options].some(o=>o.value===previous))target.value=previous;else target.value=source.value;
+}
 function renderAssetOptions(){
  const select=$('symbol');if(!select)return;
  const previous=select.value;
@@ -49,7 +55,7 @@ function renderAssetOptions(){
  select.textContent='';
  if(!filtered.length){
   const o=document.createElement('option');o.value='';o.textContent='No markets match your search';select.appendChild(o);
-  setCount(0);return;
+  setCount(0);syncChartAssetPicker();return;
  }
  for(const groupName of [...groups.keys()].sort((a,b)=>a.localeCompare(b))){
   const group=document.createElement('optgroup');group.label=groupName;
@@ -72,7 +78,7 @@ function renderAssetOptions(){
   const fallback=filtered.find(x=>symbolCode(x)==='1HZ75V')||firstSynthetic||filtered[0];
   select.value=symbolCode(preferred||fallback);
  }
- setCount(filtered.length);
+ setCount(filtered.length);syncChartAssetPicker();
 }
 function normaliseSymbols(raw){
  const seen=new Set(),out=[];
@@ -285,7 +291,19 @@ document.addEventListener('DOMContentLoaded',()=>{
   else connect();
  });
  $('assetSearch')?.addEventListener('input',renderAssetOptions);
+ $('chartAssetSearch')?.addEventListener('input',()=>{
+  const source=$('assetSearch');if(source)source.value=$('chartAssetSearch').value;
+  renderAssetOptions();
+ });
+ $('chartSymbol')?.addEventListener('change',()=>{
+  const source=$('symbol');if(source)source.value=$('chartSymbol').value;
+ });
+ $('chartScanBtn')?.addEventListener('click',()=>{
+  const source=$('symbol');if(source)source.value=$('chartSymbol')?.value||'';
+  $('scanBtn')?.click();
+ });
  $('symbol')?.addEventListener('change',()=>{
+  syncChartAssetPicker();
   if(scanRequested){if(ws&&ws.readyState===WebSocket.OPEN)startSelectedMarket();else connect()}
  });
  $('timeframe')?.addEventListener('change',()=>{
