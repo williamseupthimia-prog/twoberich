@@ -13,9 +13,7 @@ const body=c=>Math.abs(c.close-c.open),range=c=>Math.max(c.high-c.low,1e-12),bul
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const highest=(cs,from,to,f='high')=>Math.max(...cs.slice(Math.max(0,from),to).map(c=>c[f]));
 const lowest=(cs,from,to,f='low')=>Math.min(...cs.slice(Math.max(0,from),to).map(c=>c[f]));
-function ema(a,p){if(a.length<p)return[];const k=2/(p+1);let v=mean(a.slice(0,p)),o=Array(p-1).fill(null);o.push(v);for(let i=p;i<a.length;i++){v=a[i]*k+v*(1-k);o.push(v)}return o}
 function atr(cs,p=14){if(cs.length<p+1)return 0;const tr=[];for(let i=1;i<cs.length;i++){const c=cs[i],q=cs[i-1];tr.push(Math.max(c.high-c.low,Math.abs(c.high-q.close),Math.abs(c.low-q.close)))}return mean(tr.slice(-p))}
-function rsi(a,p=14){if(a.length<p+1)return[];let g=0,l=0;for(let i=1;i<=p;i++){const d=a[i]-a[i-1];g+=Math.max(d,0);l+=Math.max(-d,0)}let ag=g/p,al=l/p,o=Array(p).fill(null);o.push(al===0?100:100-100/(1+ag/al));for(let i=p+1;i<a.length;i++){const d=a[i]-a[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p;o.push(al===0?100:100-100/(1+ag/al))}return o}
 function resample(cs,f){const o=[];for(let i=0;i+f<=cs.length;i+=f){const g=cs.slice(i,i+f);o.push({time:g[0].time,open:g[0].open,high:Math.max(...g.map(x=>x.high)),low:Math.min(...g.map(x=>x.low)),close:g[g.length-1].close})}return o}
 function evaluate(cs,ctx={}){
  if(!Array.isArray(cs)||cs.length<65)return{state:'warming',message:'Collecting at least 65 completed candles before analysis.',modules:NAMES.map(name=>({name,state:'WAIT'}))};
@@ -92,10 +90,11 @@ function evaluate(cs,ctx={}){
  const obSell=hits.some(x=>x.module===5&&x.dir==='SELL'),fvgSell=hits.some(x=>x.module===6&&x.dir==='SELL');
  if(obBuy&&fvgBuy)add(19,'BUY',.90,'ICT model','Order block and fair-value gap overlap in a bullish Unicorn setup.');
  if(obSell&&fvgSell)add(19,'SELL',.90,'ICT model','Order block and fair-value gap overlap in a bearish Unicorn setup.');
- // 20 — Liquidity void retracement and continuation
- const voidA=cs[n-5],voidC=cs[n-3];
- if(voidC.low>voidA.high){const vm=(voidC.low+voidA.high)/2;if(c.low<=vm&&c.close>vm&&bull(c))add(20,'BUY',.81,'Imbalance','Price retraced into a prior bullish liquidity void and continued higher.')}
- if(voidC.high<voidA.low){const vm=(voidC.high+voidA.low)/2;if(c.high>=vm&&c.close<vm&&bear(c))add(20,'SELL',.81,'Imbalance','Price retraced into a prior bearish liquidity void and continued lower.')
+ // 20 — Liquidity void retracement: pullback into displacement candle body
+ const voidBars=cs.slice(-10,-2).filter(x=>body(x)>avgBody*1.8&&range(x)>a*1.15);
+ const voidBar=voidBars.at(-1);
+ if(voidBar&&bull(voidBar)){const vm=(voidBar.open+voidBar.close)/2;if(c.low<=vm&&c.close>vm&&bull(c))add(20,'BUY',.81,'Displacement','Price retraced into the midpoint of a bullish displacement void and held.')}
+ if(voidBar&&bear(voidBar)){const vm=(voidBar.open+voidBar.close)/2;if(c.high>=vm&&c.close<vm&&bear(c))add(20,'SELL',.81,'Displacement','Price retraced into the midpoint of a bearish displacement void and held.')}
  // 21 — Rejection-block retest
  const wickCandidates=cs.slice(-10,-1);
  const bullReject=wickCandidates.findLast(x=>(Math.min(x.open,x.close)-x.low)>body(x)*2.1&&bull(x));
