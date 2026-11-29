@@ -126,7 +126,7 @@ function evaluate(cs,ctx={}){
  profile==='Range / mean reversion'?['Liquidity','Institutional zone','Imbalance','Range location','Retracement','Session','ICT model']:null;
  const activeHits=allowed?hits.filter(x=>allowed.includes(x.family)):hits;
  const buys=activeHits.filter(x=>x.dir==='BUY'),sells=activeHits.filter(x=>x.dir==='SELL'),side=buys.length>=sells.length?'BUY':'SELL',chosen=side==='BUY'?buys:sells,opposite=side==='BUY'?sells:buys;
- const families=new Set(chosen.map(x=>x.family)),avg=mean(chosen.map(x=>x.strength)),agree=chosen.length/Math.max(1,chosen.length+opposite.length),score=Math.round(avg*70+agree*30);
+ const families=new Set(chosen.map(x=>x.family)),avg=mean(chosen.map(x=>x.strength)),agree=chosen.length/Math.max(1,chosen.length+opposite.length),rawScore=Math.round(avg*50+agree*20+Math.min(chosen.length/4,1)*30),score=chosen.length<3||families.size<2||chosen.length<=opposite.length?Math.min(rawScore,74):rawScore;
  const qualified=chosen.length>=3&&families.size>=2&&score>=76&&chosen.length>opposite.length;
  const entry=c.close,buffer=a*.15,low=lowest(cs,n-8,n),high=highest(cs,n-8,n);
  const risk=side==='BUY'?clamp(Math.max(entry-low+buffer,a*1.15),a*1.15,a*2.6):clamp(Math.max(high-entry+buffer,a*1.15),a*1.15,a*2.6);
