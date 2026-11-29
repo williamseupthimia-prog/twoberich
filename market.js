@@ -213,7 +213,12 @@ function startSelectedMarket(run=generation){
 
 function startBacktestSelected(){
  const selected=getSelected();
- if(!selected){setMessage('No market selected','Choose an instrument before running a backtest.');return}
+ if(!selected){
+  setMessage('No market selected','Choose an instrument before running a backtest.');
+  backtestBusy=false;backtestRequested=false;
+  const button=$('runBacktest');if(button){button.disabled=false;button.textContent='Backtest selected asset'}
+  return;
+ }
  selectedCode=symbolCode(selected);selectedName=symbolName(selected);
  period=TIMEFRAMES[$('timeframe')?.value||'M1']||60;
  if(activeSubscription){try{ws.send(JSON.stringify({forget:activeSubscription}))}catch(_){}activeSubscription=null}
