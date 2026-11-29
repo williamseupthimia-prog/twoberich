@@ -29,7 +29,7 @@ function getSelected(){
 function setCount(filtered=catalogue.length){
  const el=$('assetCount');
  if(el)el.textContent=filtered===catalogue.length
-  ? catalogue.length+' active Deriv markets loaded'
+  ? catalogue.length+' Deriv instruments found'
   : filtered+' of '+catalogue.length+' markets match your search';
 }
 function renderAssetOptions(){
@@ -66,7 +66,12 @@ function renderAssetOptions(){
   if(group.children.length)select.appendChild(group);
  }
  if([...select.options].some(o=>o.value===previous))select.value=previous;
- else select.selectedIndex=0;
+ else {
+  const preferred=catalogue.find(x=>symbolCode(x)==='1HZ75V'&&!query);
+  const firstSynthetic=filtered.find(x=>/synthetic/i.test(String(x.market||''))||/volatility|step index|jump index|crash|boom/i.test(symbolName(x)));
+  const fallback=filtered.find(x=>symbolCode(x)==='1HZ75V')||firstSynthetic||filtered[0];
+  select.value=symbolCode(preferred||fallback);
+ }
  setCount(filtered.length);
 }
 function normaliseSymbols(raw){
