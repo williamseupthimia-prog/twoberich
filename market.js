@@ -28,7 +28,7 @@ function connect(){
    if(!found){status('Selected market unavailable');message('Market unavailable',selectedName+' is not listed as active by Deriv’s public feed. Try another symbol.');return}
    code=found.symbol;selectedName=found.display_name||selectedName;
    status('Loading '+selectedName+' history…');
-   send({ticks_history:code,count:250,end:'latest',style:'candles',granularity:period,req_id:2});return;
+   const historyCount=Math.max(250,Math.min(2000,Math.ceil(86400/period)+300));send({ticks_history:code,count:historyCount,end:'latest',style:'candles',granularity:period,req_id:2});return;
   }
   if(d.candles){
    bars=d.candles.map(x=>({time:Number(x.epoch),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close)})).filter(x=>Number.isFinite(x.time)&&Number.isFinite(x.close));
@@ -47,7 +47,7 @@ function evaluateClosed(){
  if(!window.TWOBERICH_ENGINE||bars.length<66)return;
  const closed=bars.slice(0,-1);if(!closed.length)return;
  const t=closed[closed.length-1].time;if(t===lastBarSeen)return;lastBarSeen=t;
- const r=window.TWOBERICH_ENGINE.evaluate(closed,{symbol:selectedName,timeframe:$('timeframe').value});
+ const r=window.TWOBERICH_ENGINE.evaluate(closed,{symbol:selectedName,timeframe:$('timeframe').value,profile:$('strategy').value});
  window.TWOBERICH_ENGINE.render(r,{symbol:selectedName,timeframe:$('timeframe').value});
  const meta=$('feedMeta');if(meta)meta.textContent=selectedName+' · '+$('timeframe').value+' · Last completed candle: '+new Date(t*1000).toLocaleString();
 }
@@ -62,6 +62,7 @@ function onTick(t){
 document.addEventListener('DOMContentLoaded',()=>{
  const button=$('scanBtn');if(button)button.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();connect()},true);
  ['symbol','timeframe'].forEach(id=>$(id)?.addEventListener('change',()=>{if(ws&&ws.readyState!==WebSocket.CLOSED)connect()}));
+ $('strategy')?.addEventListener('change',()=>{if(bars.length>65){lastBarSeen=null;evaluateClosed()}});
  if(window.TWOBERICH_ENGINE)window.TWOBERICH_ENGINE.drawHistory();
 });
 window.addEventListener('beforeunload',()=>{if(heartbeat)clearInterval(heartbeat);if(ws)ws.close()});
