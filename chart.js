@@ -166,6 +166,10 @@ function drawTradeBox(){
  if(!chart||!candleSeries||!wrap||!bars.length||!r||r.state!=='QUALIFIED'||r.confirmed!==true)return;
  if(![r.entry,r.sl,r.tp1,r.tp2].every(Number.isFinite))return;
  if(!['BUY','SELL','LONG','SHORT'].includes(r.side))return;
+ const isLong=r.side==='BUY'||r.side==='LONG';
+ const stopValid=isLong?r.sl<r.entry:r.sl>r.entry;
+ const targetValid=isLong?r.tp2>r.entry:r.tp2<r.entry;
+ if(!stopValid||!targetValid)return;
  const entryY=candleSeries.priceToCoordinate(r.entry);
  const slY=candleSeries.priceToCoordinate(r.sl);
  const tp1Y=candleSeries.priceToCoordinate(r.tp1);
@@ -173,25 +177,29 @@ function drawTradeBox(){
  if(![entryY,slY,tp1Y,tp2Y].every(Number.isFinite))return;
  const risk=Math.abs(r.entry-r.sl),reward=Math.abs(r.tp2-r.entry);
  if(!(risk>0&&reward>0))return;
- const rr=reward/risk,isLong=r.side==='BUY'||r.side==='LONG';
- const start=chart.timeScale().timeToCoordinate(r.barTime);
- const maxLeft=Math.max(8,wrap.clientWidth-140);
- const left=Math.max(8,Math.min(Number.isFinite(start)?Math.round(start):8,maxLeft));
- const width=Math.max(90,wrap.clientWidth-left-62),height=wrap.clientHeight;
+ const rr=reward/risk,scale=chart.timeScale(),height=wrap.clientHeight,plotWidth=scale.width();
+ const signalTime=Number.isFinite(r.barTime)?r.barTime:bars[bars.length-1].time;
+ let signalIndex=bars.findIndex(b=>b.time===signalTime);
+ if(signalIndex<0)signalIndex=bars.length-1;
+ const x1=scale.logicalToCoordinate(signalIndex),x2=scale.logicalToCoordinate(signalIndex+25);
+ if(![x1,x2].every(Number.isFinite))return;
+ const left=Math.min(x1,x2),right=Math.max(x1,x2);
+ const clippedLeft=Math.max(0,left),clippedRight=Math.min(plotWidth,right),width=clippedRight-clippedLeft;
+ if(width<2||clippedRight<0||clippedLeft>plotWidth)return;
  const addZone=(className,yA,yB,label)=>{
   const top=Math.max(0,Math.min(yA,yB)),bottom=Math.min(height,Math.max(yA,yB));
   if(bottom<0||top>height||bottom-top<2)return;
   const el=document.createElement('div');el.className='trade-zone '+className;
-  el.style.left=left+'px';el.style.width=width+'px';el.style.top=top+'px';el.style.height=Math.max(2,bottom-top)+'px';
+  el.style.left=clippedLeft+'px';el.style.width=width+'px';el.style.top=top+'px';el.style.height=Math.max(2,bottom-top)+'px';
   el.textContent=label;root.appendChild(el);
  };
- // The two filled rectangles share the entry edge, like TradingView's Long/Short Position tool.
- addZone('trade-reward',entryY,tp2Y,'TAKE PROFIT ZONE · TP2 '+fmt(r.tp2));
- addZone('trade-risk',entryY,slY,'STOP LOSS ZONE · SL '+fmt(r.sl));
+ // TradingView-style position box: both zones begin at the signal candle and project right together.
+ addZone('trade-reward',entryY,tp2Y,'');
+ addZone('trade-risk',entryY,slY,'');
  const addLevel=(className,y,label)=>{
   if(y<0||y>height)return;
   const el=document.createElement('div');el.className='trade-level '+className;
-  el.style.left=left+'px';el.style.width=width+'px';el.style.top=Math.round(y-9)+'px';
+  el.style.left=clippedLeft+'px';el.style.width=width+'px';el.style.top=Math.round(y-9)+'px';
   el.textContent=label;root.appendChild(el);
  };
  addLevel('trade-entry-level',entryY,(isLong?'LONG':'SHORT')+' · ENTRY '+fmt(r.entry)+' · RR 1:'+rr.toFixed(2));
