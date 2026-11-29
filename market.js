@@ -142,7 +142,7 @@ function connect(){
    const statusText=$('backtestStatus');if(statusText)statusText.textContent='Received '+testCandles.length+' candles. Running all 25 strategy modules and the combined confluence test…';
    setTimeout(()=>{
     try{
-     const report=window.TWOBERICH_ENGINE.backtest(testCandles,{symbol:selectedName,timeframe:$('timeframe').value},{maxHoldBars:Number($('backtestHold')?.value||48)});
+     const report=window.TWOBERICH_ENGINE.backtest(testCandles,{symbol:selectedName,timeframe:$('timeframe').value},{maxHoldBars:Number($('backtestHold')?.value||48),costR:Number($('backtestCostR')?.value||0)});
      window.TWOBERICH_ENGINE.renderBacktest(report,{symbol:selectedName,timeframe:$('timeframe').value});
      if(statusText)statusText.textContent=report.error||'Backtest completed for '+selectedName+' on '+$('timeframe').value+'. Inspect the out-of-sample columns before judging any strategy.';
      setStatus('Backtest completed · '+selectedName,true);
@@ -152,6 +152,7 @@ function connect(){
     }finally{
      backtestBusy=false;backtestRequested=false;
      if(button){button.disabled=false;button.textContent='Run backtest again'}
+     if(scanRequested)startSelectedMarket();
     }
    },50);
    return;
