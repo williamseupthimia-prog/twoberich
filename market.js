@@ -250,9 +250,9 @@ function evaluateClosed(){
  const closed=bars.slice(0,-1);if(!closed.length)return;
  const time=closed[closed.length-1].time;if(time===lastBarSeen)return;
  lastBarSeen=time;
- const result=window.TWOBERICH_ENGINE.evaluate(closed,{
+ const result={...window.TWOBERICH_ENGINE.evaluate(closed,{
   symbol:selectedName,timeframe:$('timeframe').value,profile:$('strategy').value
- });
+ }),confirmed:true};
  window.TWOBERICH_ENGINE.render(result,{symbol:selectedName,timeframe:$('timeframe').value});
  // Keep the last confirmed setup visible. A later NO TRADE result must not erase or move it.
  if(window.TWBChart&&result.state==='QUALIFIED')window.TWBChart.setSignal(result);
