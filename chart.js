@@ -222,7 +222,7 @@ function updateBar(bar){
  const last=bars[bars.length-1];
  if(last&&item.time<last.time)return;
  if(last&&item.time===last.time)bars[bars.length-1]=item;else bars.push(item);
- let trimmed=false;if(bars.length>2200){bars.shift();trimmed=true;}
+ let trimmed=false;if(bars.length>2200){bars.shift();trimmed=true;if(manualShortPosition){manualShortPosition.startIndex=Math.max(0,manualShortPosition.startIndex-1);manualShortPosition.endIndex=Math.max(0,manualShortPosition.endIndex-1);}}
  if(!ready||!chart)return;
  if(trimmed){drawAll();return;}
  try{
@@ -295,8 +295,8 @@ function drawManualShortBox(){
  root.textContent='';
  const p=manualShortPosition;
  if(!chart||!candleSeries||!wrap||!bars.length||!p)return;
- const scale=chart.timeScale(),lastLogical=bars.length-1;
- const startLogical=lastLogical+p.startOffset,endLogical=lastLogical+p.endOffset;
+ const scale=chart.timeScale();
+ const startLogical=p.startIndex,endLogical=p.endIndex;
  const x1=scale.logicalToCoordinate(startLogical),x2=scale.logicalToCoordinate(endLogical);
  const entryY=candleSeries.priceToCoordinate(p.entry),stopY=candleSeries.priceToCoordinate(p.stop),targetY=candleSeries.priceToCoordinate(p.target);
  if(![x1,x2,entryY,stopY,targetY].every(Number.isFinite))return;
@@ -337,7 +337,7 @@ function drawShortPosition(){
  if(!Number.isInteger(p.startOffset)||!Number.isInteger(p.endOffset)||p.startOffset>=p.endOffset){positionStatus('Start/end offsets must be whole numbers, with the end offset greater than the start.');return;}
  const lastLogical=bars.length-1,startLogical=lastLogical+p.startOffset,endLogical=lastLogical+p.endOffset;
  if(startLogical<0){positionStatus('The start bar is older than the loaded candle history. Choose a smaller negative offset.');return;}
- manualShortPosition={entry:p.entry,stop:p.stop,target:p.target,startOffset:p.startOffset,endOffset:p.endOffset,extension:p.extension,symbol:symbolLabel,timeframe};
+ manualShortPosition={entry:p.entry,stop:p.stop,target:p.target,startOffset:p.startOffset,endOffset:p.endOffset,startIndex:startLogical,endIndex:endLogical,extension:p.extension,symbol:symbolLabel,timeframe};
  syncTradeBounds();
  const scale=chart.timeScale(),range=scale.getVisibleLogicalRange();
  const from=Math.min(range?.from??startLogical,startLogical-3);
