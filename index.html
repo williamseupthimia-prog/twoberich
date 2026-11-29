@@ -22,6 +22,30 @@
 .short-target-zone{background:rgba(43,196,172,.40);color:#e1fff8}
 @media(max-width:1050px){.short-position-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.position-label-options{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.short-position-fields,.position-label-options{grid-template-columns:repeat(2,minmax(0,1fr))}.short-position-head{align-items:flex-start;flex-direction:column}.position-label-options .short-position-check{min-height:40px}}
+
+.auto-scanner-card .cardhead{align-items:flex-start}
+.auto-scan-controls{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+.auto-scan-timeframes{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.auto-scan-timeframes label{display:inline-flex;align-items:center;gap:5px;color:#b5c7d8;font-size:12px}
+.auto-scan-timeframes input{accent-color:#48d9d0}
+.auto-scan-actions{display:flex;gap:8px;align-items:center}
+.auto-scan-actions button:disabled{opacity:.5;cursor:not-allowed}
+.auto-scan-progress-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;background:#091725;border:1px solid var(--line);border-radius:9px;margin:8px 0 12px;color:#8fa5bb;font-size:11px}
+.auto-scan-status{flex:1;min-width:220px}
+.auto-scan-status[data-good="1"]{color:#49d6a3}
+.auto-setup-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.auto-setup-card{background:#091725;border:1px solid #20364c;border-radius:10px;padding:12px;min-width:0}
+.auto-setup-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px}
+.auto-setup-top>span:first-of-type{color:#8fa5bb}
+.auto-long{color:#49d6a3}.auto-short{color:#ff7185}
+.auto-setup-score{margin-left:auto;border:1px solid #2c5364;color:#8df2e5;border-radius:6px;padding:3px 7px}
+.auto-setup-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0;font-size:10px;color:#8fa5bb}
+.auto-setup-levels span{min-width:0}
+.auto-setup-levels b{display:block;color:#e6f0f8;font-size:11px;margin-top:3px;overflow-wrap:anywhere}
+.auto-setup-reasons{font-size:10px;color:#9ab2c8;border-top:1px solid #20364c;padding-top:8px;line-height:1.4}
+.auto-setup-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#8fa5bb;font-size:10px;margin-top:10px}
+.auto-scan-note{margin-top:12px}
+@media(max-width:760px){.auto-setup-list{grid-template-columns:1fr}.auto-scan-controls{align-items:flex-start}.auto-scan-actions{width:100%}.auto-scan-actions button{flex:1}.auto-setup-levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body><main class="app">
 <header class="top"><div class="brand"><div class="mark">T</div><div><h1>TWOBERICH</h1><small>PERSONAL TRADING INTELLIGENCE</small></div></div><div class="status"><i></i>Analysis engine not connected</div></header>
@@ -66,6 +90,22 @@
 <div class="chart-wrap"><div id="tvChart"></div><div class="trade-box-layer" id="tradeBoxLayer"></div><div class="short-position-layer" id="shortPositionLayer"></div><div class="chart-overlay" id="chartOverlay">Choose a Deriv market and press Start analysis to load live candles.</div></div>
 <p class="chart-footnote">Interactive chart powered by TradingView Lightweight Charts™. Market prices are supplied by Deriv. Candlestick history is OHLC only; this feed does not provide exchange volume for these instruments.</p>
 </div>
+<div class="card full auto-scanner-card" id="autoScannerCard">
+ <div class="cardhead"><div><h3>Automated multi-market scanner</h3><p class="notice">Continuously scans the available Deriv instruments and selected timeframes. Only confirmed setups receive fixed entry, stop-loss and target levels.</p></div><span class="chip">Rules-based confluence</span></div>
+ <div class="auto-scan-controls">
+  <div class="auto-scan-timeframes" aria-label="Timeframes to scan">
+   <label><input type="checkbox" data-scan-timeframe value="M1" checked> 1m</label>
+   <label><input type="checkbox" data-scan-timeframe value="M5" checked> 5m</label>
+   <label><input type="checkbox" data-scan-timeframe value="M15" checked> 15m</label>
+   <label><input type="checkbox" data-scan-timeframe value="H1" checked> 1h</label>
+   <label><input type="checkbox" data-scan-timeframe value="H4" checked> 4h</label>
+  </div>
+  <div class="auto-scan-actions"><button class="btn primary" id="autoScanToggle" type="button">Start full scan</button><button class="btn" id="autoScanStop" type="button" disabled>Pause scanner</button></div>
+ </div>
+ <div class="auto-scan-progress-row"><span id="autoScanStatus" class="auto-scan-status">Automatic scanner is stopped.</span><span id="autoScanProgress">Waiting to start</span><strong id="autoScanSetupCount">0 ready</strong></div>
+ <div id="autoScanResults"><div class="empty"><strong>No scan completed yet</strong>Start the scanner to analyse all available instruments across the selected timeframes.</div></div>
+ <p class="notice auto-scan-note">The scanner sends one history request at a time to avoid flooding the market-data connection. Keep this browser tab open while it works. It refreshes after each complete scan cycle. Scanning and drawing are automatic; demo orders are never placed automatically. Fixed entry is the close of the confirmation candle and will not follow the live price.</p>
+</div>
 <div class="card wide"><div class="cardhead"><h3>Market scanner</h3><span class="chip">25-strategy confluence</span></div><div class="controls">
 <div class="field"><label for="assetSearch">Search Deriv assets</label><input id="assetSearch" type="search" placeholder="Search name or symbol (e.g. Volatility, EURUSD, XAUUSD)" autocomplete="off"><small id="assetCount" class="asset-count">Loading complete Deriv market catalogue…</small><label for="symbol">Market</label><select id="symbol" size="1"><option value="">Loading Deriv assets…</option></select></div>
 <div class="field"><label for="timeframe">Timeframe</label><select id="timeframe"><option>M1</option><option>M5</option><option>M15</option><option>H1</option><option>H4</option></select></div>
@@ -89,4 +129,4 @@
 <script>
 let deferredPrompt;const installBtn=document.getElementById('installBtn');window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.hidden=false});installBtn.addEventListener('click',async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.hidden=true});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script><script src="https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js"></script><script src="./src/detectors/liquidity-sweep.js?v=2"></script><script src="./src/detectors/market-structure.js?v=1"></script><script src="./src/detectors/fair-value-gap.js?v=1"></script><script src="./strategy-engine.js?v=7"></script><script src="./chart.js?v=12"></script><script src="./market.js?v=11"></script></body></html>
+</script><script src="https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js"></script><script src="./src/detectors/liquidity-sweep.js?v=2"></script><script src="./src/detectors/market-structure.js?v=1"></script><script src="./src/detectors/fair-value-gap.js?v=1"></script><script src="./strategy-engine.js?v=7"></script><script src="./src/engine/confirmation-engine.js?v=1"></script><script src="./chart.js?v=12"></script><script src="./market.js?v=12"></script></body></html>
