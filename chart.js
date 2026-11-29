@@ -153,8 +153,9 @@ function updateBar(bar){
  if(!ready||!chart)return;
  if(trimmed){drawAll();return;}
  try{
-  const series=activeType==='Candles'?candleSeries:activeType==='Bars'?barSeries:lineSeries;
-  if(activeType==='Line')series.update({time:item.time,value:item.close});else series.update(item);
+  candleSeries.update(item);
+  barSeries.update(item);
+  lineSeries.update({time:item.time,value:item.close});
   const sma20=latestMa(bars,20),sma50=latestMa(bars,50);
   if(sma20)ma20Series.update(sma20);
   if(sma50)ma50Series.update(sma50);
