@@ -302,7 +302,7 @@ function addOrMaintainSetup(analysis,barsForSetup,periodSeconds){
  if(previous&&!maintainSetup(previous,barsForSetup,periodSeconds)){
   autoScanSetups.delete(identity);
  }
- if(analysis.state==='QUALIFIED'){
+ if(analysis.state==='QUALIFIED'&&Number(analysis.expiresAt)>Date.now()/1000){
   const existing=autoScanSetups.get(identity);
   if(!existing||existing.signalId!==analysis.signalId){
    autoScanSetups.set(identity,Object.assign({},analysis,{lastCheckedBarTime:analysis.barTime}));
@@ -313,6 +313,8 @@ function addOrMaintainSetup(analysis,barsForSetup,periodSeconds){
 }
 function renderAutoScanSetups(){
  const root=$('autoScanResults');if(!root)return;
+ const now=Date.now()/1000;
+ for(const [key,setup] of autoScanSetups){if(Number(setup.expiresAt)<=now)autoScanSetups.delete(key);}
  const items=[...autoScanSetups.values()].sort((a,b)=>b.score-a.score||b.barTime-a.barTime).slice(0,30);
  if(!items.length){
   root.innerHTML='<div class="empty"><strong>No fully confirmed setups yet</strong>The scanner will list a setup only after the core strategy engine and at least two institutional confirmations agree. No setup is not a failure; it means the filters have not aligned.</div>';
