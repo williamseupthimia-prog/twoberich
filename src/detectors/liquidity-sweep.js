@@ -68,7 +68,7 @@
 
       if (methods.has('pivot')) {
         // Only pivots whose right-hand confirmation candles have closed are eligible.
-        for (let p = Math.max(left, i - right - 1); p < i; p++) {
+        for (let p = left; p + right < i; p++) {
           if (p + right >= i) continue;
           if (isPivotHigh(data, p, left, right)) {
             const level = data[p].high;
