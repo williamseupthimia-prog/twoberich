@@ -200,7 +200,7 @@ function startSelectedMarket(run=generation){
  selectedName=symbolName(selected);
  period=TIMEFRAMES[$('timeframe')?.value||'M1']||60;
  bars=[];historyLoaded=false;lastBarSeen=null;
- if(window.TWBChart){window.TWBChart.setMeta({symbol:selectedName,timeframe:$('timeframe').value});window.TWBChart.setStatus('Loading '+selectedName+' · '+$('timeframe').value+' history…')}
+ if(window.TWBChart){window.TWBChart.setMeta({symbol:selectedName,timeframe:$('timeframe').value});window.TWBChart.setBars([],{symbol:selectedName,timeframe:$('timeframe').value});window.TWBChart.setStatus('Loading '+selectedName+' · '+$('timeframe').value+' history…')}
  const socket=ws;
  if(activeSubscription){try{socket.send(JSON.stringify({forget:activeSubscription}))}catch(_){}activeSubscription=null;}
  if(!socket||socket.readyState!==WebSocket.OPEN){connect();return}
