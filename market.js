@@ -170,6 +170,7 @@ function connect(){
    historyLoaded=true;
    setStatus('Live data · '+selectedName,true);
    setMessage('Market data connected','Loaded '+bars.length+' candles for '+selectedName+' ('+$('timeframe').value+'). The 25 strategy modules will evaluate completed candles only.');
+   if(window.TWBChart){window.TWBChart.setBars(bars,{symbol:selectedName,timeframe:$('timeframe').value});window.TWBChart.setStatus('Live price stream connected',true)}
    send({ticks:selectedCode,subscribe:1,req_id:3});
    evaluateClosed();
    return;
@@ -199,6 +200,7 @@ function startSelectedMarket(run=generation){
  selectedName=symbolName(selected);
  period=TIMEFRAMES[$('timeframe')?.value||'M1']||60;
  bars=[];historyLoaded=false;lastBarSeen=null;
+ if(window.TWBChart){window.TWBChart.setMeta({symbol:selectedName,timeframe:$('timeframe').value});window.TWBChart.setStatus('Loading '+selectedName+' · '+$('timeframe').value+' history…')}
  const socket=ws;
  if(activeSubscription){try{socket.send(JSON.stringify({forget:activeSubscription}))}catch(_){}activeSubscription=null;}
  if(!socket||socket.readyState!==WebSocket.OPEN){connect();return}
@@ -246,6 +248,7 @@ function evaluateClosed(){
   symbol:selectedName,timeframe:$('timeframe').value,profile:$('strategy').value
  });
  window.TWOBERICH_ENGINE.render(result,{symbol:selectedName,timeframe:$('timeframe').value});
+ if(window.TWBChart)window.TWBChart.setSignal(result);
  const meta=$('feedMeta');
  if(meta)meta.textContent=selectedName+' ('+selectedCode+') · '+$('timeframe').value+' · Last completed candle: '+new Date(time*1000).toLocaleString();
 }
@@ -257,12 +260,18 @@ function onTick(tick){
  if(!Number.isFinite(quote)||!Number.isFinite(epoch))return;
  updatePrice(quote);
  const bucket=Math.floor(epoch/period)*period,last=bars[bars.length-1];
- if(!last){bars.push({time:bucket,open:quote,high:quote,low:quote,close:quote});return}
+ if(!last){
+  bars.push({time:bucket,open:quote,high:quote,low:quote,close:quote});
+  if(window.TWBChart)window.TWBChart.updateBar(bars[bars.length-1]);
+  return;
+ }
  if(bucket===last.time){
   last.high=Math.max(last.high,quote);last.low=Math.min(last.low,quote);last.close=quote;
+  if(window.TWBChart)window.TWBChart.updateBar(last);
  }else if(bucket>last.time){
   bars.push({time:bucket,open:quote,high:quote,low:quote,close:quote});
   if(bars.length>2200)bars.shift();
+  if(window.TWBChart)window.TWBChart.updateBar(bars[bars.length-1]);
   evaluateClosed();
  }
 }
