@@ -155,6 +155,79 @@ function saveHistory(r,meta){
  try{const key='twoberich-signals-v1',arr=JSON.parse(localStorage.getItem(key)||'[]');arr.unshift({time:new Date(r.barTime*1000).toISOString(),symbol:meta.symbol||'',timeframe:meta.timeframe||'',side:r.side,score:r.score,entry:r.entry,sl:r.sl,tp1:r.tp1,tp2:r.tp2,confirmations:r.confirmations,why:r.signals.map(x=>x.reason)});localStorage.setItem(key,JSON.stringify(arr.slice(0,50)));renderHistory(arr);if('Notification'in window&&Notification.permission==='granted')new Notification('TWOBERICH '+r.side+' candidate',{body:(meta.symbol||'Market')+' · '+r.score+'/100 · Entry '+fmt(r.entry)})}catch(e){console.warn('Could not save signal history',e)}
 }
 function renderHistory(arr){const root=$('signalLog');if(!root)return;root.innerHTML=arr.slice(0,12).map(x=>'<div style="padding:8px 0;border-bottom:1px solid #20364c;font-size:11px"><b style="color:'+(x.side==='BUY'?'#49d6a3':'#ff7185')+'">'+x.side+' '+x.symbol+'</b> · '+x.score+'/100<br>'+new Date(x.time).toLocaleString()+' · '+x.timeframe+' · Entry '+fmt(x.entry)+'</div>').join('')||'<strong>No qualified signals yet</strong>'}
-window.TWOBERICH_ENGINE={evaluate,render,names:NAMES,formatPrice:fmt,drawHistory(){try{renderHistory(JSON.parse(localStorage.getItem('twoberich-signals-v1')||'[]'))}catch(_){}}};
+
+function backtest(allCandles,ctx={},options={}){
+ const cs=(allCandles||[]).filter(x=>Number.isFinite(x.time)&&Number.isFinite(x.open)&&Number.isFinite(x.high)&&Number.isFinite(x.low)&&Number.isFinite(x.close));
+ if(cs.length<100)return{error:'At least 100 historical candles are required; received '+cs.length+'.',rows:[],candleCount:cs.length};
+ const hold=clamp(Math.floor(options.maxHoldBars||48),5,200),warmup=65,split=Math.floor(cs.length*.7);
+ const ledgers=Array.from({length:26},()=>[]),nextFree=Array(26).fill(warmup);
+ function simulate(i,side){
+  const hist=cs.slice(0,i+1),n=hist.length,a=atr(hist),c=hist[n-1],next=cs[i+1];
+  if(!next||!a)return null;
+  const lo=lowest(hist,n-8,n),hi=highest(hist,n-8,n),buffer=a*.15;
+  const risk=side==='BUY'?clamp(Math.max(c.close-lo+buffer,a*1.15),a*1.15,a*2.6):clamp(Math.max(hi-c.close+buffer,a*1.15),a*1.15,a*2.6);
+  const entry=next.open,sl=side==='BUY'?entry-risk:entry+risk;
+  const tp1=side==='BUY'?entry+1.5*risk:entry-1.5*risk,tp2=side==='BUY'?entry+2.5*risk:entry-2.5*risk;
+  const last=Math.min(cs.length-1,i+hold);let partial=false,reason='TIMEOUT',r=0,exit=i+1;
+  for(let j=i+1;j<=last;j++){
+   exit=j;const b=cs[j],stop=side==='BUY'?b.low<=sl:b.high>=sl;
+   const one=side==='BUY'?b.high>=tp1:b.low<=tp1;
+   const two=side==='BUY'?b.high>=tp2:b.low<=tp2;
+   // If a candle contains both stop and target, pessimistically assume stop first.
+   if(stop){reason=partial?'SL_AFTER_TP1':'SL';r=partial?.25:-1;break}
+   if(!partial&&one){partial=true;continue}
+   if(partial&&two){reason='TP2';r=2;break}
+   if(j===last){
+    const exitR=side==='BUY'?(b.close-entry)/risk:(entry-b.close)/risk;
+    r=partial?.75+.5*clamp(exitR,-1,2.5):clamp(exitR,-1,2.5);
+   }
+  }
+  return{signalIndex:i,signalTime:c.time,entryTime:next.time,exitTime:cs[exit].time,side,entry,sl,tp1,tp2,risk,r,reason,tp1Hit:partial,tp2Hit:reason==='TP2'};
+ }
+ for(let i=warmup;i<cs.length-1;i++){
+  const result=evaluate(cs.slice(0,i+1),{...ctx,profile:'Adaptive confluence'});
+  const votes=result.modules||[];
+  for(let k=0;k<25;k++){
+   const vote=votes[k];
+   if((vote.state==='BUY'||vote.state==='SELL')&&i>=nextFree[k]){
+    const t=simulate(i,vote.state);
+    if(t){ledgers[k].push(t);const idx=cs.findIndex(x=>x.time>t.exitTime);nextFree[k]=idx<0?cs.length:idx}
+   }
+  }
+  if(result.state==='QUALIFIED'&&i>=nextFree[25]){
+   const t=simulate(i,result.side);
+   if(t){ledgers[25].push(t);const idx=cs.findIndex(x=>x.time>t.exitTime);nextFree[25]=idx<0?cs.length:idx}
+  }
+ }
+ function stats(trades,start=0){
+  const list=trades.filter(t=>t.signalIndex>=start),wins=list.filter(t=>t.r>0),losses=list.filter(t=>t.r<0);
+  const net=list.reduce((s,t)=>s+t.r,0),grossWin=wins.reduce((s,t)=>s+t.r,0),grossLoss=Math.abs(losses.reduce((s,t)=>s+t.r,0));
+  let equity=0,peak=0,dd=0;
+  for(const t of list){equity+=t.r;peak=Math.max(peak,equity);dd=Math.max(dd,peak-equity)}
+  return{trades:list.length,wins:wins.length,losses:losses.length,winRate:list.length?100*wins.length/list.length:0,
+   netR:net,avgR:list.length?net/list.length:0,profitFactor:grossLoss?grossWin/grossLoss:grossWin?null:0,maxDrawdownR:dd,
+   tp1Hits:list.filter(t=>t.tp1Hit).length,tp2Hits:list.filter(t=>t.tp2Hit).length,
+   stopHits:list.filter(t=>t.reason==='SL').length,stopAfterTp1:list.filter(t=>t.reason==='SL_AFTER_TP1').length,
+   timeouts:list.filter(t=>t.reason==='TIMEOUT').length};
+ }
+ const rows=NAMES.map((name,k)=>({name,all:stats(ledgers[k]),outOfSample:stats(ledgers[k],split)}));
+ rows.push({name:'COMBINED · 25-strategy confluence',all:stats(ledgers[25]),outOfSample:stats(ledgers[25],split)});
+ rows.sort((a,b)=>b.outOfSample.netR-a.outOfSample.netR);
+ return{rows,candleCount:cs.length,firstTime:cs[0].time,lastTime:cs.at(-1).time,splitIndex:split,
+  outOfSampleStartsAt:cs[split]?.time||null,holdBars:hold,
+  assumptions:'Signals use completed candles; entry is next candle open. Simulation closes 50% at TP1 (1.5R) and 50% at TP2 (2.5R), without assuming a break-even stop. When stop and target occur inside one candle, stop is assumed first. Gross R excludes spread, slippage, commission and swaps.',
+  methodology:'Walk-forward: each evaluation uses only candles available at that signal. The first 70% of history is in-sample; the final 30% is reported separately as out-of-sample. Each strategy has its own non-overlapping trade ledger.'};
+}
+function renderBacktest(report,meta={}){
+ const root=$('backtestResults');if(!root)return;
+ if(report.error){root.textContent=report.error;return}
+ const pct=x=>Number(x||0).toFixed(1)+'%',fmtR=x=>Number(x||0).toFixed(2);
+ const safe=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ root.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;color:#8fa5bb;font-size:11px"><span>'+safe(meta.symbol||'Selected asset')+'</span><span>'+safe(meta.timeframe||'')+'</span><span>'+report.candleCount+' candles</span><span>Out-of-sample begins '+(report.outOfSampleStartsAt?new Date(report.outOfSampleStartsAt*1000).toLocaleString():'—')+'</span><span>Max hold '+report.holdBars+' bars</span></div>'+
+ '<div style="overflow-x:auto"><table style="width:100%;min-width:860px;border-collapse:collapse;font-size:11px"><thead><tr style="text-align:left;color:#8fa5bb"><th>Strategy</th><th>Trades</th><th>Win %</th><th>Net R</th><th>Avg R</th><th>PF</th><th>Max DD</th><th>OOS trades</th><th>OOS win %</th><th>OOS Net R</th></tr></thead><tbody>'+
+ report.rows.map(x=>'<tr style="border-top:1px solid #20364c"><td style="padding:8px">'+safe(x.name)+'</td><td>'+x.all.trades+'</td><td>'+pct(x.all.winRate)+'</td><td style="color:'+(x.all.netR>=0?'#49d6a3':'#ff7185')+'">'+fmtR(x.all.netR)+'</td><td>'+fmtR(x.all.avgR)+'</td><td>'+(x.all.profitFactor===null?'∞':fmtR(x.all.profitFactor))+'</td><td>'+fmtR(x.all.maxDrawdownR)+'</td><td>'+x.outOfSample.trades+'</td><td>'+pct(x.outOfSample.winRate)+'</td><td style="color:'+(x.outOfSample.netR>=0?'#49d6a3':'#ff7185')+'">'+fmtR(x.outOfSample.netR)+'</td></tr>').join('')+
+ '</tbody></table></div><p style="font-size:11px;color:#8fa5bb;margin-top:12px">'+safe(report.methodology)+'</p><p style="font-size:11px;color:#8fa5bb">'+safe(report.assumptions)+'</p><p style="font-size:11px;color:#f4c96b">Do not rank a strategy as reliable on a small sample. Require at least 30 out-of-sample trades, positive net R, acceptable drawdown and realistic costs before considering it for live use.</p>';
+}
+window.TWOBERICH_ENGINE={evaluate,render,backtest,renderBacktest,names:NAMES,formatPrice:fmt,drawHistory(){try{renderHistory(JSON.parse(localStorage.getItem('twoberich-signals-v1')||'[]'))}catch(_){}}};
 renderMatrix(NAMES.map(name=>({name,state:'WAIT'})));
 })();
