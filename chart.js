@@ -5,7 +5,7 @@
 const $=id=>document.getElementById(id);
 let chart=null,candleSeries=null,barSeries=null,lineSeries=null,ma20Series=null,ma50Series=null;
 let activeType='Candles',bars=[],symbolLabel='',timeframe='M1',priceLines=[],currentSignal=null;
-let ready=false,resizeObserver=null;
+let ready=false,resizeObserver=null,tradeLowSeries=null,tradeHighSeries=null;
 const priceFormat={type:'price',precision:8,minMove:0.00000001};
 function setStatus(text,good=false){
  const el=$('chartStatus');if(el){el.textContent=text;el.dataset.good=good?'1':'0';}
@@ -75,6 +75,16 @@ function createChart(){
   upColor:'#26a69a',downColor:'#ef5350',borderUpColor:'#26a69a',borderDownColor:'#ef5350',
   wickUpColor:'#26a69a',wickDownColor:'#ef5350',priceFormat
  });
+ // Transparent anchor series force the chart price scale to include the confirmed SL/TP range.
+ // They are drawn across the full visible history so the position boxes remain inside the plot.
+ tradeLowSeries=chart.addSeries(LW.LineSeries,{
+  color:'rgba(7,21,34,0)',lineWidth:1,priceLineVisible:false,lastValueVisible:false,
+  crosshairMarkerVisible:false,priceFormat
+ });
+ tradeHighSeries=chart.addSeries(LW.LineSeries,{
+  color:'rgba(7,21,34,0)',lineWidth:1,priceLineVisible:false,lastValueVisible:false,
+  crosshairMarkerVisible:false,priceFormat
+ });
  barSeries=chart.addSeries(LW.BarSeries,{
   upColor:'#26a69a',downColor:'#ef5350',openVisible:true,thinBars:false,priceFormat,visible:false
  });
@@ -131,14 +141,30 @@ function applyIndicators(){
 function clearSignalDrawings(){
  for(const line of priceLines){try{line.series.removePriceLine(line.ref)}catch(_){}}
  priceLines=[];
+ if(tradeLowSeries)tradeLowSeries.setData([]);
+ if(tradeHighSeries)tradeHighSeries.setData([]);
  const root=$('tradeBoxLayer');if(root)root.textContent='';
+}
+function syncTradeBounds(){
+ if(!tradeLowSeries||!tradeHighSeries)return;
+ const r=currentSignal;
+ if(!r||r.state!=='QUALIFIED'||r.confirmed!==true||!bars.length||
+    ![r.entry,r.sl,r.tp1,r.tp2].every(Number.isFinite)){
+  tradeLowSeries.setData([]);tradeHighSeries.setData([]);return;
+ }
+ const lo=Math.min(r.entry,r.sl,r.tp1,r.tp2);
+ const hi=Math.max(r.entry,r.sl,r.tp1,r.tp2);
+ const first=bars[0].time,last=bars[bars.length-1].time;
+ const lowData=first===last?[{time:first,value:lo}]:[{time:first,value:lo},{time:last,value:lo}];
+ const highData=first===last?[{time:first,value:hi}]:[{time:first,value:hi},{time:last,value:hi}];
+ tradeLowSeries.setData(lowData);tradeHighSeries.setData(highData);
 }
 function drawTradeBox(){
  const root=$('tradeBoxLayer'),wrap=$('tvChart');
  if(!root)return;
  root.textContent='';
  const r=currentSignal;
- if(!chart||!candleSeries||!wrap||!bars.length||!r||r.state!=='QUALIFIED')return;
+ if(!chart||!candleSeries||!wrap||!bars.length||!r||r.state!=='QUALIFIED'||r.confirmed!==true)return;
  if(![r.entry,r.sl,r.tp1,r.tp2].every(Number.isFinite))return;
  if(!['BUY','SELL','LONG','SHORT'].includes(r.side))return;
  const entryY=candleSeries.priceToCoordinate(r.entry);
@@ -150,17 +176,19 @@ function drawTradeBox(){
  if(!(risk>0&&reward>0))return;
  const rr=reward/risk,isLong=r.side==='BUY'||r.side==='LONG';
  const start=chart.timeScale().timeToCoordinate(r.barTime);
- const left=Math.max(8,Math.min(Number.isFinite(start)?Math.round(start):8,Math.max(8,wrap.clientWidth-190)));
- const width=Math.max(90,wrap.clientWidth-left-66),height=wrap.clientHeight;
+ const maxLeft=Math.max(8,wrap.clientWidth-140);
+ const left=Math.max(8,Math.min(Number.isFinite(start)?Math.round(start):8,maxLeft));
+ const width=Math.max(90,wrap.clientWidth-left-62),height=wrap.clientHeight;
  const addZone=(className,yA,yB,label)=>{
   const top=Math.max(0,Math.min(yA,yB)),bottom=Math.min(height,Math.max(yA,yB));
-  if(bottom<0||top>height||bottom-top<1)return;
+  if(bottom<0||top>height||bottom-top<2)return;
   const el=document.createElement('div');el.className='trade-zone '+className;
   el.style.left=left+'px';el.style.width=width+'px';el.style.top=top+'px';el.style.height=Math.max(2,bottom-top)+'px';
   el.textContent=label;root.appendChild(el);
  };
- addZone('trade-reward',entryY,tp2Y,'TARGET ZONE · TP2 '+fmt(r.tp2));
- addZone('trade-risk',entryY,slY,'RISK ZONE · SL '+fmt(r.sl));
+ // The two filled rectangles share the entry edge, like TradingView's Long/Short Position tool.
+ addZone('trade-reward',entryY,tp2Y,'TAKE PROFIT ZONE · TP2 '+fmt(r.tp2));
+ addZone('trade-risk',entryY,slY,'STOP LOSS ZONE · SL '+fmt(r.sl));
  const addLevel=(className,y,label)=>{
   if(y<0||y>height)return;
   const el=document.createElement('div');el.className='trade-level '+className;
@@ -169,6 +197,7 @@ function drawTradeBox(){
  };
  addLevel('trade-entry-level',entryY,(isLong?'LONG':'SHORT')+' · ENTRY '+fmt(r.entry)+' · RR 1:'+rr.toFixed(2));
  addLevel('trade-tp1-level',tp1Y,'TP1 '+fmt(r.tp1));
+ addLevel('trade-tp2-level',tp2Y,'TP2 '+fmt(r.tp2));
 }
 function drawAll(){
  if(!ready||!chart)return;
@@ -180,7 +209,7 @@ function drawAll(){
  const label=$('chartAsset');if(label)label.textContent=(symbolLabel||'Select a Deriv asset')+' · '+timeframe;
  chart.timeScale().fitContent();applyType();applyIndicators();
  const overlay=$('chartOverlay');if(overlay)overlay.hidden=bars.length>0;
- if(currentSignal)setSignal(currentSignal);drawTradeBox();
+ if(currentSignal){syncTradeBounds();setSignal(currentSignal)}else drawTradeBox();
 }
 function setBars(data,meta={}){
  bars=normalise(data);setMeta(meta);
@@ -204,15 +233,18 @@ function updateBar(bar){
   const sma20=latestMa(bars,20),sma50=latestMa(bars,50);
   if(sma20)ma20Series.update(sma20);
   if(sma50)ma50Series.update(sma50);
-  updateLegend(item);drawTradeBox();
+  updateLegend(item);if(currentSignal)syncTradeBounds();drawTradeBox();
  }catch(error){console.warn('Chart update skipped',error)}
 }
 function setSignal(result){
+ if(!result||result.state!=='QUALIFIED'||result.confirmed!==true){
+  currentSignal=null;clearSignalDrawings();return;
+ }
  currentSignal=result;
- if(!ready||!candleSeries){drawTradeBox();return;}
+ if(!ready||!candleSeries)return;
  for(const line of priceLines){try{line.series.removePriceLine(line.ref)}catch(_){}}
  priceLines=[];
- if(!result||result.state!=='QUALIFIED'){drawTradeBox();return;}
+ syncTradeBounds();
  const target=activeType==='Line'?lineSeries:activeType==='Bars'?barSeries:candleSeries;
  const LW=window.LightweightCharts,lines=[
   ['ENTRY',result.entry,'#48d9d0'],
