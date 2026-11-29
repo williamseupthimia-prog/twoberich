@@ -6,7 +6,7 @@
 const $=id=>document.getElementById(id);
 const TIMEFRAMES={M1:60,M5:300,M15:900,H1:3600,H4:14400};
 let ws=null,heartbeat=null,generation=0,bars=[],period=60,selectedName='',selectedCode='';
-let catalogue=[],scanRequested=false,historyLoaded=false,lastBarSeen=null,activeSubscription=null;
+let catalogue=[],scanRequested=false,backtestRequested=false,backtestBusy=false,historyLoaded=false,lastBarSeen=null,activeSubscription=null;
 
 function setStatus(text,good=false){
  const el=document.querySelector('.status');
@@ -109,8 +109,15 @@ function connect(){
   if(run!==generation)return;
   let data;try{data=JSON.parse(event.data)}catch(_){return}
   if(data.error){
+   const errorText=String(data.error.message||'Unable to retrieve market data.');
    setStatus('Deriv data error');
-   setMessage('Deriv returned an error',String(data.error.message||'Unable to retrieve market data.'));
+   if(backtestBusy){
+    backtestBusy=false;backtestRequested=false;
+    const button=$('runBacktest');if(button){button.disabled=false;button.textContent='Backtest selected asset'}
+    const statusText=$('backtestStatus');if(statusText)statusText.textContent='Backtest could not retrieve this history: '+errorText;
+    if(window.TWOBERICH_ENGINE)window.TWOBERICH_ENGINE.renderBacktest({error:errorText});
+   }
+   setMessage('Deriv returned an error',errorText);
    return;
   }
   if(Array.isArray(data.active_symbols)){
@@ -123,8 +130,30 @@ function connect(){
     return;
    }
    setStatus(available+' Deriv markets loaded',true);
-   if(scanRequested)startSelectedMarket(run);
+   if(backtestRequested)startBacktestSelected(run);
+   else if(scanRequested)startSelectedMarket(run);
    else setMessage('All Deriv markets loaded',available+' active instruments are available. Search or browse the grouped market list, select an instrument, then press Start analysis.');
+   return;
+  }
+  if(data.candles&&Number(data.req_id??data.echo_req?.req_id)===4){
+   const testCandles=data.candles.map(c=>({time:Number(c.epoch??c.open_time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close)}))
+    .filter(c=>Number.isFinite(c.time)&&Number.isFinite(c.open)&&Number.isFinite(c.high)&&Number.isFinite(c.low)&&Number.isFinite(c.close));
+   const button=$('runBacktest');if(button){button.disabled=true;button.textContent='Running historical test…'}
+   const statusText=$('backtestStatus');if(statusText)statusText.textContent='Received '+testCandles.length+' candles. Running all 25 strategy modules and the combined confluence test…';
+   setTimeout(()=>{
+    try{
+     const report=window.TWOBERICH_ENGINE.backtest(testCandles,{symbol:selectedName,timeframe:$('timeframe').value},{maxHoldBars:Number($('backtestHold')?.value||48)});
+     window.TWOBERICH_ENGINE.renderBacktest(report,{symbol:selectedName,timeframe:$('timeframe').value});
+     if(statusText)statusText.textContent=report.error||'Backtest completed for '+selectedName+' on '+$('timeframe').value+'. Inspect the out-of-sample columns before judging any strategy.';
+     setStatus('Backtest completed · '+selectedName,true);
+    }catch(error){
+     if(statusText)statusText.textContent='Backtest failed: '+String(error);
+     window.TWOBERICH_ENGINE.renderBacktest({error:String(error)});
+    }finally{
+     backtestBusy=false;backtestRequested=false;
+     if(button){button.disabled=false;button.textContent='Run backtest again'}
+    }
+   },50);
    return;
   }
   if(data.candles){
@@ -180,6 +209,28 @@ function startSelectedMarket(run=generation){
   granularity:period,req_id:2
  }));
 }
+
+function startBacktestSelected(){
+ const selected=getSelected();
+ if(!selected){setMessage('No market selected','Choose an instrument before running a backtest.');return}
+ selectedCode=symbolCode(selected);selectedName=symbolName(selected);
+ period=TIMEFRAMES[$('timeframe')?.value||'M1']||60;
+ if(activeSubscription){try{ws.send(JSON.stringify({forget:activeSubscription}))}catch(_){}activeSubscription=null}
+ const count=Math.max(100,Math.min(2000,Number($('backtestBars')?.value||2000)));
+ const statusText=$('backtestStatus');
+ if(statusText)statusText.textContent='Requesting '+count+' historical '+$('timeframe').value+' candles for '+selectedName+'…';
+ setStatus('Downloading backtest history…');
+ if(!ws||ws.readyState!==WebSocket.OPEN){connect();return}
+ ws.send(JSON.stringify({ticks_history:selectedCode,count,end:'latest',style:'candles',granularity:period,req_id:4}));
+}
+function runBacktest(){
+ if(backtestBusy)return;
+ backtestRequested=true;backtestBusy=true;
+ const button=$('runBacktest');if(button){button.disabled=true;button.textContent='Loading historical data…'}
+ const result=$('backtestResults');if(result)result.textContent='Waiting for historical candles…';
+ if(catalogue.length&&ws&&ws.readyState===WebSocket.OPEN)startBacktestSelected();
+ else connect();
+}
 function evaluateClosed(){
  if(!window.TWOBERICH_ENGINE||!historyLoaded||bars.length<66)return;
  const closed=bars.slice(0,-1);if(!closed.length)return;
@@ -210,6 +261,8 @@ function onTick(tick){
  }
 }
 document.addEventListener('DOMContentLoaded',()=>{
+ const btButton=$('runBacktest');
+ if(btButton)btButton.addEventListener('click',runBacktest);
  const button=$('scanBtn');
  if(button)button.addEventListener('click',event=>{
   event.preventDefault();scanRequested=true;
