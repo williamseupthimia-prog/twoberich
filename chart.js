@@ -205,6 +205,25 @@ function drawTradeBox(){
  addLevel('trade-entry-level',entryY,(isLong?'LONG':'SHORT')+' · ENTRY '+fmt(r.entry)+' · RR 1:'+rr.toFixed(2));
  addLevel('trade-tp1-level',tp1Y,'TP1 '+fmt(r.tp1));
  addLevel('trade-tp2-level',tp2Y,'TP2 '+fmt(r.tp2));
+
+ // Entry-trigger arrow is anchored to the confirmed signal candle and its entry price.
+ const markerX=scale.timeToCoordinate(signalTime);
+ if(Number.isFinite(markerX)&&entryY>=0&&entryY<=height){
+  const marker=document.createElement('div');
+  marker.className='entry-trigger-marker '+(isLong?'entry-trigger-long':'entry-trigger-short');
+  marker.style.left=markerX+'px';
+  marker.style.top=(isLong?entryY+3:entryY-34)+'px';
+  marker.setAttribute('aria-label',isLong?'Long entry triggered':'Short entry triggered');
+  const label=document.createElement('span');
+  label.className='entry-trigger-label';
+  label.textContent=isLong?'LONG ENTRY':'SHORT ENTRY';
+  const arrow=document.createElement('span');
+  arrow.className='entry-trigger-arrow';
+  arrow.textContent=isLong?'▲':'▼';
+  if(isLong){marker.appendChild(arrow);marker.appendChild(label);}
+  else{marker.appendChild(label);marker.appendChild(arrow);}
+  root.appendChild(marker);
+ }
 }
 function drawAll(){
  if(!ready||!chart)return;
