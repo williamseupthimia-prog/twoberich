@@ -24,6 +24,25 @@ details summary{cursor:pointer;color:var(--muted);font-size:10px;padding:11px 0}
 @media(max-width:1180px){.workspace{grid-template-columns:minmax(0,1fr) 245px}.mainnav{display:none}.brand{min-width:auto}.market-controls{grid-template-columns:1fr 1fr auto}.market-controls .strategy-field{grid-column:1/-1}.position-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:860px){.workspace{grid-template-columns:1fr;padding:9px}.rightcol{position:static;max-height:none;display:grid;grid-template-columns:1fr 1fr}.rightcol .watch-panel{grid-column:1/-1}.chart-wrap{height:420px}.lower-grid{grid-template-columns:1fr}.appbar{padding:0 10px}.ticker{padding:0 12px}.appbar-right .connection{display:none}}
 @media(max-width:560px){.appbar{height:52px}.brandtag{display:none}.brandname{font-size:12px}.appbar-right{gap:6px}.appbar-right .plain-btn{padding:7px}.workspace{padding:7px;gap:8px}.instrument-panel{padding:10px}.market-controls{grid-template-columns:1fr 1fr}.market-controls .primary-btn{width:100%}.market-controls .field:first-child{grid-column:1/-1}.instrument-price{font-size:18px}.toolbar{padding:8px}.toolbar-group{width:100%}.chart-wrap{height:360px;min-height:300px}.rightcol{grid-template-columns:1fr}.rightcol .watch-panel{grid-column:auto}.scanner-results{grid-template-columns:1fr}.position-fields,.position-options,.backtest-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.metric-row{grid-template-columns:repeat(3,1fr)}.section-head,.section-body{padding:10px}.strategy-matrix{grid-template-columns:1fr}}
+
+.mt4-indicator-panel{margin:12px 0}
+.mt4-bridge-status{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:#0a121d;color:var(--muted);font-size:11px;margin-bottom:12px}
+.mt4-bridge-status[data-good="1"]{border-color:#245947;color:#75d7b4}
+.mt4-input-grid{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(150px,1fr) 88px 110px 135px auto;gap:8px;align-items:end}
+.mt4-input-grid .field input[type="color"]{height:34px;padding:3px;width:100%}
+.mt4-input-grid input[type="file"]{font-size:10px;height:auto;min-height:34px;padding:7px}
+.mt4-note{font-size:10px;line-height:1.6;color:var(--muted);margin-top:10px}
+.mt4-indicator-list{display:grid;gap:6px;margin-top:12px}
+.mt4-indicator-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#0b131e;min-width:0}
+.mt4-swatch{width:4px;height:28px;flex:0 0 4px;border-radius:4px}
+.mt4-indicator-label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;flex:1;min-width:0;align-items:center}
+.mt4-indicator-label input{grid-row:span 2}
+.mt4-indicator-label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--text)}
+.mt4-indicator-label small{font-size:9px;color:var(--muted)}
+.mt4-remove{padding:6px 9px}
+.mt4-empty{color:var(--muted);font-size:11px;padding:12px;border:1px dashed var(--line2);border-radius:7px}
+@media(max-width:900px){.mt4-input-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mt4-input-grid .mt4-add-wrap{grid-column:1/-1}.mt4-input-grid button{width:100%}}
+@media(max-width:480px){.mt4-input-grid{grid-template-columns:1fr 1fr}.mt4-input-grid .field:first-child,.mt4-input-grid .field:nth-child(2){grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -63,7 +82,26 @@ details summary{cursor:pointer;color:var(--muted);font-size:10px;padding:11px 0}
    <div class="chart-bottomline"><span>Crosshair · zoom · pan · autoscale</span><span>Charting library: Lightweight Charts™</span></div>
    <div class="chart-footnote">This is an independent charting workspace, not an official TradingView product. Market-data availability depends on Deriv's public feed.</div>
   </section>
-  <div class="lower-grid">
+    <section class="panel mt4-indicator-panel" id="mt4IndicatorPanel">
+   <div class="section-head">
+    <div><div class="section-title">MT4 Indicator Bridge</div><div class="section-sub">Load indicator buffers from your connected MT4 terminal onto this chart</div></div>
+    <span class="position-preview">MT4</span>
+   </div>
+   <div class="section-body">
+    <div class="mt4-bridge-status" id="mt4BridgeStatus">Waiting for MT4 terminal data…</div>
+    <div class="mt4-input-grid">
+     <div class="field"><label for="mt4IndicatorFile">Choose indicator file</label><input id="mt4IndicatorFile" type="file" accept=".mq4,.ex4"></div>
+     <div class="field"><label for="mt4IndicatorName">Indicator name</label><input id="mt4IndicatorName" type="text" placeholder="e.g. CustomMA or RSI"></div>
+     <div class="field"><label for="mt4IndicatorBuffer">Buffer</label><input id="mt4IndicatorBuffer" type="number" min="0" max="7" step="1" value="0"></div>
+     <div class="field"><label for="mt4IndicatorColor">Plot colour</label><input id="mt4IndicatorColor" type="color" value="#f6bd60"></div>
+     <div class="field"><label for="mt4ScaleMode">Chart scale</label><select id="mt4ScaleMode"><option value="overlay">Price overlay</option><option value="independent">Separate axis</option></select></div>
+     <div class="mt4-add-wrap"><button class="primary-btn" id="mt4AddIndicator" type="button">Add to chart</button></div>
+    </div>
+    <div class="mt4-note">Maximum 5 indicator plots. The file must already be installed/compiled in MT4 under MQL4/Indicators. The browser only reads the filename to prefill the name; it does not install the indicator into MT4. Match each website slot's indicator name and buffer to the same numbered inputs in the MT4 Bridge EA. Custom indicators run with their default MT4 input values. Oscillators such as RSI/MACD are best shown on the separate axis.</div>
+    <div class="mt4-indicator-list" id="mt4IndicatorList"></div>
+   </div>
+  </section>
+<div class="lower-grid">
    <section class="panel" id="signalPanel">
     <div class="section-head"><div><div class="section-title">Institutional setup analysis</div><div class="section-sub">Deterministic confluence engine · confirmed candle only</div></div><span class="position-preview" id="qualified">—</span></div>
     <div class="section-body">
