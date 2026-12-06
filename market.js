@@ -32,9 +32,11 @@ function getSelected(){
 }
 function setCount(filtered=catalogue.length){
  const el=$('assetCount');
+ const activeCount=catalogue.filter(item=>!item._twoberichManualEntry).length;
+ const hasZec=catalogue.some(item=>String(symbolCode(item)).toUpperCase()==='ZECUSD');
  if(el)el.textContent=filtered===catalogue.length
-  ? catalogue.length+' Deriv instruments found'
-  : filtered+' of '+catalogue.length+' markets match your search';
+  ? activeCount+' active Deriv instruments'+(hasZec?' · ZECUSD quick-add available':'')
+  : filtered+' matching markets · '+activeCount+' active Deriv instruments';
 }
 function syncChartAssetPicker(){
  const source=$('symbol'),target=$('chartSymbol');if(!source||!target)return;
@@ -52,7 +54,9 @@ function renderAssetOptions(){
  });
  const groups=new Map();
  for(const item of filtered){
-  const group=getMarket(item)+' / '+getSubmarket(item);
+  const group=String(symbolCode(item)).toUpperCase()==='ZECUSD'
+   ? '00 / Featured Crypto'
+   : getMarket(item)+' / '+getSubmarket(item);
   if(!groups.has(group))groups.set(group,[]);
   groups.get(group).push(item);
  }
@@ -69,7 +73,7 @@ function renderAssetOptions(){
    const name=symbolName(item);
    const isClosed=Number(item.exchange_is_open)===0;
    const isSuspended=Number(item.is_trading_suspended)===1;
-   option.textContent=name+(isSuspended?' — Suspended':isClosed?' — Market closed':'');
+   option.textContent=name+(item._twoberichManualEntry?' — Deriv MT5 CFD · public-feed check':isSuspended?' — Suspended':isClosed?' — Market closed':'');
    option.title=code+' · '+groupName;
    group.appendChild(option);
   }
@@ -90,6 +94,21 @@ function normaliseSymbols(raw){
   const code=symbolCode(x),name=symbolName(x);
   if(!code||!name||seen.has(code))continue;
   seen.add(code);out.push({...x,underlying_symbol:code,underlying_symbol_name:name});
+ }
+ // Deriv lists ZEC/USD for CFD trading on MT5, Deriv X and cTrader.
+ // The public options WebSocket may not expose every MT5 CFD symbol. Keep a
+ // clearly marked manual fallback so users can try the exact symbol without
+ // fabricating price data or treating it as confirmed active market metadata.
+ if(!out.some(x=>String(symbolCode(x)).toUpperCase()==='ZECUSD')){
+  out.push({
+   underlying_symbol:'ZECUSD',
+   underlying_symbol_name:'Zcash vs US Dollar',
+   market:'cryptocurrency',
+   submarket:'crypto',
+   subgroup:'ZECUSD',
+   underlying_symbol_type:'cryptocurrency',
+   _twoberichManualEntry:true
+  });
  }
  return out;
 }
@@ -128,19 +147,23 @@ function connect(){
     const statusText=$('backtestStatus');if(statusText)statusText.textContent='Backtest could not retrieve this history: '+errorText;
     if(window.TWOBERICH_ENGINE)window.TWOBERICH_ENGINE.renderBacktest({error:errorText});
    }
-   setMessage('Deriv returned an error',errorText);
+   if(selectedCode==='ZECUSD'){
+    setMessage('ZECUSD public-feed check failed', 'Deriv lists ZEC/USD as a CFD instrument on MT5, Deriv X and cTrader, but this public chart endpoint did not return its market data. Use the supported broker feed/MT5 connection for ZECUSD candles; no synthetic price data has been substituted. Details: '+errorText);
+   }else{
+    setMessage('Deriv returned an error',errorText);
+   }
    return;
   }
   if(Array.isArray(data.active_symbols)){
    catalogue=normaliseSymbols(data.active_symbols);
    renderAssetOptions();
-   const available=catalogue.length;
+   const available=catalogue.filter(item=>!item._twoberichManualEntry).length;
    if(!available){
     setStatus('No active markets returned');
     setMessage('No active markets found','Deriv did not return any active symbols for the public catalogue.');
     return;
    }
-   setStatus(available+' Deriv markets loaded',true);
+   setStatus(available+' active Deriv markets loaded'+(catalogue.some(item=>item._twoberichManualEntry)?' · ZECUSD quick-add available':''),true);
    if(autoScanWanted)startAutoScanner();
    if(backtestRequested)startBacktestSelected(run);
    else if(scanRequested)startSelectedMarket(run);
@@ -347,7 +370,7 @@ function finishAutoScanCycle(){
 }
 function buildAutoScanQueue(){
  const tfs=scanTimeframes();
- const markets=catalogue.filter(item=>Number(item.is_trading_suspended)!==1);
+ const markets=catalogue.filter(item=>!item._twoberichManualEntry&&Number(item.is_trading_suspended)!==1);
  autoScanQueue=[];
  for(const item of markets){
   for(const tf of tfs){
