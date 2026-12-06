@@ -229,7 +229,88 @@ function connect(){
   historyLoaded=false;setStatus('Deriv feed disconnected');
  };
 }
+let mt5BridgeTimer=null,mt5BridgeBusy=false,mt5BridgeGeneration=0;
+
+function stopMT5Bridge(){
+ if(mt5BridgeTimer){clearInterval(mt5BridgeTimer);mt5BridgeTimer=null;}
+ mt5BridgeGeneration++;
+ mt5BridgeBusy=false;
+}
+
+async function pollMT5Bridge(run,symbol,timeframe,bridgeGeneration){
+ if(mt5BridgeBusy)return;
+ mt5BridgeBusy=true;
+ try{
+  if(!window.TWBMT5Bridge||typeof window.TWBMT5Bridge.getMarket!=='function')throw new Error('MT5 bridge browser client did not load.');
+  const feed=await window.TWBMT5Bridge.getMarket(symbol,timeframe);
+  if(run!==generation||bridgeGeneration!==mt5BridgeGeneration)return;
+  const incoming=(feed.bars||[]).map(x=>({
+   time:Number(x.time),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close)
+  })).filter(x=>Number.isFinite(x.time)&&[x.open,x.high,x.low,x.close].every(Number.isFinite))
+    .sort((a,b)=>a.time-b.time);
+  if(!incoming.length)throw new Error('MT5 bridge has not published candle history for '+symbol+' '+timeframe+'.');
+
+  const priorLast=bars.length?bars[bars.length-1].time:0;
+  if(!historyLoaded||!bars.length){
+   bars=incoming.slice(-2200);
+   historyLoaded=true;
+   if(window.TWBChart){
+    window.TWBChart.setBars(bars,{symbol:selectedName,timeframe});
+    window.TWBChart.setStatus('MT5 live feed connected · '+symbol,true);
+   }
+   setMessage('MT5 market data connected','Received '+bars.length+' candles from your Deriv MT5 terminal for '+symbol+' ('+timeframe+'). Analysis uses the terminal candle feed.');
+  }else{
+   const merged=new Map(bars.map(bar=>[bar.time,bar]));
+   for(const bar of incoming)merged.set(bar.time,bar);
+   bars=[...merged.values()].sort((a,b)=>a.time-b.time).slice(-2200);
+   const latest=bars[bars.length-1];
+   if(window.TWBChart)window.TWBChart.updateBar(latest);
+   if(latest.time>priorLast)evaluateClosed();
+  }
+
+  historyLoaded=bars.length>=66;
+  if(feed.last!==null&&feed.last!==undefined)updatePrice(feed.last);
+  else updatePrice(bars[bars.length-1].close);
+  const age=Number(feed.age_seconds||0);
+  if(feed.stale||age>15){
+   setStatus('MT5 bridge connected · waiting for fresh ZECUSD ticks');
+   if(window.TWBChart)window.TWBChart.setStatus('MT5 data is stale · check the MT5 terminal');
+  }else{
+   setStatus('MT5 live · '+symbol+' · '+timeframe,true);
+   if(window.TWBChart)window.TWBChart.setStatus('Live Deriv MT5 candles connected',true);
+  }
+  const meta=$('feedMeta');
+  if(meta)meta.textContent=symbol+' · '+timeframe+' · Deriv MT5 terminal · received '+age+'s ago';
+ }catch(error){
+  if(run!==generation||bridgeGeneration!==mt5BridgeGeneration)return;
+  const message=String(error&&error.message||error);
+  if(error&&error.status===404){
+   setStatus('Waiting for MT5 Expert Advisor');
+   setMessage('Connect your Deriv MT5 terminal','Attach TWOBERICH_MT5_Bridge.mq5 to your ZECUSD chart in MT5, enable WebRequest for the TWOBERICH bridge URL, and enter the bridge token. This chart will load as soon as MT5 publishes its candles.');
+   if(window.TWBChart)window.TWBChart.setStatus('Waiting for Deriv MT5 bridge data');
+  }else{
+   setStatus('MT5 bridge unavailable');
+   setMessage('Could not read MT5 market data',message);
+   if(window.TWBChart)window.TWBChart.setStatus('MT5 bridge connection error');
+  }
+ }finally{
+  if(bridgeGeneration===mt5BridgeGeneration)mt5BridgeBusy=false;
+ }
+}
+
+function startMT5Bridge(symbol,timeframe,run=generation){
+ stopMT5Bridge();
+ const bridgeGeneration=mt5BridgeGeneration;
+ setStatus('Connecting to Deriv MT5 bridge…');
+ setMessage('Waiting for your MT5 terminal','This symbol is routed to the MT5 bridge, not the Deriv public options feed.');
+ if(window.TWBChart)window.TWBChart.setStatus('Waiting for Deriv MT5 market data');
+ const poll=()=>pollMT5Bridge(run,symbol,timeframe,bridgeGeneration);
+ poll();
+ mt5BridgeTimer=setInterval(poll,1500);
+}
+
 function startSelectedMarket(run=generation){
+ stopMT5Bridge();
  const selected=getSelected();
  if(!selected){
   setStatus('Choose a market');
@@ -240,6 +321,14 @@ function startSelectedMarket(run=generation){
  selectedName=symbolName(selected);
  period=TIMEFRAMES[$('timeframe')?.value||'M1']||60;
  bars=[];historyLoaded=false;lastBarSeen=null;
+ if(selected._twoberichManualEntry&&String(selectedCode).toUpperCase()==='ZECUSD'){
+  if(window.TWBChart){
+   window.TWBChart.setMeta({symbol:selectedName,timeframe:$('timeframe').value});
+   window.TWBChart.setBars([],{symbol:selectedName,timeframe:$('timeframe').value});
+  }
+  startMT5Bridge(selectedCode,$('timeframe').value,run);
+  return;
+ }
  if(window.TWBChart){window.TWBChart.setMeta({symbol:selectedName,timeframe:$('timeframe').value});window.TWBChart.setBars([],{symbol:selectedName,timeframe:$('timeframe').value});window.TWBChart.setStatus('Loading '+selectedName+' · '+$('timeframe').value+' history…')}
  const socket=ws;
  if(activeSubscription){try{socket.send(JSON.stringify({forget:activeSubscription}))}catch(_){}activeSubscription=null;}
@@ -579,5 +668,5 @@ document.addEventListener('DOMContentLoaded',()=>{
  // Populate the asset catalogue on page load. The user still chooses when to start analysis.
  connect();
 });
-window.addEventListener('beforeunload',stopSocket);
+window.addEventListener('beforeunload',()=>{stopSocket();stopMT5Bridge();});
 })();
