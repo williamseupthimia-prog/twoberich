@@ -1,0 +1,157 @@
+import os
+import time
+import hmac
+import threading
+from typing import Any
+
+from fastapi import FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+app = FastAPI(
+    title="TWOBERICH MT5 Market Data Bridge",
+    version="1.0.0",
+    description="Receives market candles from an authorized MT5 Expert Advisor and serves them to TWOBERICH.",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+INGEST_TOKEN = os.getenv("TWOBERICH_MT5_TOKEN", "")
+MAX_BARS = 2500
+store: dict[str, dict[str, Any]] = {}
+lock = threading.Lock()
+
+
+def _clean_bar(raw: Any) -> dict[str, Any] | None:
+    if not isinstance(raw, dict):
+        return None
+    try:
+        bar = {
+            "time": int(raw["time"]),
+            "open": float(raw["open"]),
+            "high": float(raw["high"]),
+            "low": float(raw["low"]),
+            "close": float(raw["close"]),
+            "tick_volume": int(raw.get("tick_volume", 0)),
+        }
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+
+    values = (bar["open"], bar["high"], bar["low"], bar["close"])
+    if bar["time"] <= 0 or not all(v == v and abs(v) != float("inf") for v in values):
+        return None
+    if bar["high"] < max(bar["open"], bar["close"]):
+        return None
+    if bar["low"] > min(bar["open"], bar["close"]):
+        return None
+    return bar
+
+
+def _authorise(authorization: str | None) -> None:
+    if not INGEST_TOKEN:
+        raise HTTPException(status_code=503, detail="MT5 bridge ingestion is not configured.")
+    expected = "Bearer " + INGEST_TOKEN
+    if not authorization or not hmac.compare_digest(authorization.strip(), expected):
+        raise HTTPException(status_code=401, detail="Invalid MT5 bridge token.")
+
+
+@app.get("/")
+def root():
+    return {
+        "service": "TWOBERICH MT5 bridge",
+        "status": "online",
+        "ingest": "/api/mt5/ingest",
+        "market_data": "/api/mt5/market/{symbol}/{timeframe}",
+    }
+
+
+@app.get("/health")
+def health():
+    return {"ok": True, "service": "twoberich-mt5-bridge", "time": int(time.time())}
+
+
+@app.post("/api/mt5/ingest")
+def ingest(payload: dict[str, Any], authorization: str | None = Header(default=None)):
+    _authorise(authorization)
+
+    symbol = str(payload.get("symbol", "")).strip().upper()
+    frames = payload.get("timeframes")
+    if not symbol or len(symbol) > 32 or not isinstance(frames, dict):
+        raise HTTPException(status_code=400, detail="Payload must contain a symbol and timeframes object.")
+
+    accepted: dict[str, int] = {}
+    received_at = int(time.time())
+
+    with lock:
+        for timeframe, frame in frames.items():
+            tf = str(timeframe).upper()
+            if tf not in {"M1", "M5", "M15", "H1", "H4"} or not isinstance(frame, dict):
+                continue
+
+            raw_bars = frame.get("bars", [])
+            if not isinstance(raw_bars, list):
+                continue
+            clean = [bar for bar in (_clean_bar(item) for item in raw_bars) if bar is not None]
+            if not clean:
+                continue
+
+            key = symbol + "|" + tf
+            full = bool(frame.get("full", False))
+            current = store.get(key)
+            if full or current is None:
+                merged = {bar["time"]: bar for bar in clean}
+            else:
+                merged = {bar["time"]: bar for bar in current.get("bars", [])}
+                for bar in clean:
+                    merged[bar["time"]] = bar
+
+            ordered = [merged[t] for t in sorted(merged)][-MAX_BARS:]
+            store[key] = {
+                "symbol": symbol,
+                "timeframe": tf,
+                "bars": ordered,
+                "bid": _safe_number(frame.get("bid")),
+                "ask": _safe_number(frame.get("ask")),
+                "last": _safe_number(frame.get("last")),
+                "digits": int(frame.get("digits", 5) or 5),
+                "point": _safe_number(frame.get("point")),
+                "received_at": received_at,
+                "source": "Deriv MT5 terminal",
+            }
+            accepted[tf] = len(clean)
+
+    if not accepted:
+        raise HTTPException(status_code=400, detail="No valid candle frames were received.")
+
+    return {"ok": True, "symbol": symbol, "accepted": accepted, "received_at": received_at}
+
+
+def _safe_number(value: Any) -> float | None:
+    try:
+        number = float(value)
+        if number == number and abs(number) != float("inf"):
+            return number
+    except (TypeError, ValueError, OverflowError):
+        pass
+    return None
+
+
+@app.get("/api/mt5/market/{symbol}/{timeframe}")
+def market(symbol: str, timeframe: str):
+    key = symbol.strip().upper() + "|" + timeframe.strip().upper()
+    with lock:
+        item = store.get(key)
+        if item is None:
+            raise HTTPException(status_code=404, detail="Waiting for MT5 terminal data for this symbol and timeframe.")
+        result = dict(item)
+        result["bars"] = list(item["bars"])
+
+    age = max(0, int(time.time()) - int(result["received_at"]))
+    result["age_seconds"] = age
+    result["stale"] = age > 15
+    return result
