@@ -1,1 +1,10 @@
-{"name":"TWOBERICH Trading Intelligence","short_name":"TWOBERICH","start_url":"./","scope":"./","display":"standalone","background_color":"#07111f","theme_color":"#07111f","description":"Personal trading analysis workspace"}
+{
+  "name": "TWOBERICH Trading Terminal",
+  "short_name": "TWOBERICH",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080d16",
+  "theme_color": "#080d16",
+  "description": "TradingView-inspired market analysis terminal for Deriv markets."
+}
