@@ -6,6 +6,7 @@ const $=id=>document.getElementById(id);
 let chart=null,candleSeries=null,barSeries=null,lineSeries=null,ma20Series=null,ma50Series=null;
 let activeType='Candles',bars=[],symbolLabel='',timeframe='M1',priceLines=[],currentSignal=null;
 let ready=false,resizeObserver=null,tradeLowSeries=null,tradeHighSeries=null,manualPosition=null;
+const externalIndicatorSeries=new Map();
 const priceFormat={type:'price',precision:8,minMove:0.00000001};
 function setStatus(text,good=false){
  const el=$('chartStatus');if(el){el.textContent=text;el.dataset.good=good?'1':'0';}
@@ -262,6 +263,63 @@ function updateBar(bar){
   updateLegend(item);if(currentSignal||manualPosition)syncTradeBounds();drawTradeBox();drawManualShortBox();
  }catch(error){console.warn('Chart update skipped',error)}
 }
+function setExternalIndicators(items){
+ if(!chart||!ready){if(!createChart())return;}
+ const list=Array.isArray(items)?items:[];
+ const active=new Set();
+ const LW=window.LightweightCharts;
+ for(const item of list){
+  if(!item||!item.id)continue;
+  const values=(item.values||[]).map(point=>({
+   time:Math.floor(Number(point.time)),value:Number(point.value)
+  })).filter(point=>Number.isFinite(point.time)&&Number.isFinite(point.value)).sort((a,b)=>a.time-b.time);
+  if(!values.length)continue;
+  const key=String(item.id);
+  active.add(key);
+  let entry=externalIndicatorSeries.get(key);
+  const scaleId=item.scaleMode==='independent'?'mt4-independent':'right';
+  if(!entry){
+   const series=chart.addSeries(LW.LineSeries,{
+    color:item.color||'#f6bd60',
+    lineWidth:2,
+    title:String(item.name||'MT4 indicator')+' · '+String(item.buffer??0),
+    priceScaleId:scaleId,
+    priceLineVisible:false,
+    lastValueVisible:true,
+    crosshairMarkerVisible:true,
+    crosshairMarkerRadius:3
+   });
+   entry={series,scaleId};
+   externalIndicatorSeries.set(key,entry);
+  }else if(entry.scaleId!==scaleId){
+   try{chart.removeSeries(entry.series)}catch(_){}
+   const series=chart.addSeries(LW.LineSeries,{
+    color:item.color||'#f6bd60',lineWidth:2,
+    title:String(item.name||'MT4 indicator')+' · '+String(item.buffer??0),
+    priceScaleId:scaleId,priceLineVisible:false,lastValueVisible:true,
+    crosshairMarkerVisible:true,crosshairMarkerRadius:3
+   });
+   entry={series,scaleId};
+   externalIndicatorSeries.set(key,entry);
+  }
+  entry.series.applyOptions({
+   color:item.color||'#f6bd60',
+   title:String(item.name||'MT4 indicator')+' · '+String(item.buffer??0)
+  });
+  entry.series.setData(values);
+ }
+ for(const [key,entry] of externalIndicatorSeries){
+  if(active.has(key))continue;
+  try{chart.removeSeries(entry.series)}catch(_){}
+  externalIndicatorSeries.delete(key);
+ }
+ if(chart){
+  try{chart.priceScale('mt4-independent').applyOptions({visible:true,borderVisible:true,scaleMargins:{top:.1,bottom:.1}})}catch(_){}
+ }
+}
+function clearExternalIndicators(){
+ setExternalIndicators([]);
+}
 function setSignal(result){
  if(!result||result.state!=='QUALIFIED'||result.confirmed!==true){
   currentSignal=null;clearSignalDrawings();return;
@@ -455,7 +513,7 @@ function wireControls(){
  $('fullscreenChart')?.addEventListener('click',fullscreen);
  wirePositionTools();
 }
-window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setMeta,setType,setTimeframe,fit,drawPosition:drawShortPosition,drawShortPosition,clearPosition:clearManualShortPosition,clearShortPosition:clearManualShortPosition};
+window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setMeta,setType,setTimeframe,fit,setExternalIndicators,clearExternalIndicators,drawPosition:drawShortPosition,drawShortPosition,clearPosition:clearManualShortPosition,clearShortPosition:clearManualShortPosition};
 document.addEventListener('DOMContentLoaded',()=>{
  wireControls();
  const chosen=$('timeframe')?.value||'M1';
