@@ -264,8 +264,12 @@ async function pollMT5Bridge(run,symbol,timeframe,bridgeGeneration){
    for(const bar of incoming)merged.set(bar.time,bar);
    bars=[...merged.values()].sort((a,b)=>a.time-b.time).slice(-2200);
    const latest=bars[bars.length-1];
-   if(window.TWBChart)window.TWBChart.updateBar(latest);
-   if(latest.time>priorLast)evaluateClosed();
+   if(latest.time>priorLast){
+    if(window.TWBChart)window.TWBChart.setBars(bars,{symbol:selectedName,timeframe});
+    evaluateClosed();
+   }else if(window.TWBChart){
+    window.TWBChart.updateBar(latest);
+   }
   }
 
   historyLoaded=bars.length>=66;
@@ -342,6 +346,35 @@ function startSelectedMarket(run=generation){
  }));
 }
 
+function startBridgeBacktest(selected,count){
+ const timeframe=$('timeframe')?.value||'M1';
+ const statusText=$('backtestStatus');
+ if(statusText)statusText.textContent='Loading '+count+' historical '+timeframe+' candles from Deriv MT5 for '+symbolName(selected)+'…';
+ setStatus('Downloading MT5 backtest history…');
+ if(!window.TWBMT5Bridge){
+  if(statusText)statusText.textContent='MT5 bridge client did not load.';
+  backtestBusy=false;backtestRequested=false;
+  const button=$('runBacktest');if(button){button.disabled=false;button.textContent='Backtest selected asset'}
+  return;
+ }
+ window.TWBMT5Bridge.getMarket(symbolCode(selected),timeframe).then(feed=>{
+  const candles=(feed.bars||[]).map(x=>({
+   time:Number(x.time),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close)
+  })).filter(x=>Number.isFinite(x.time)&&[x.open,x.high,x.low,x.close].every(Number.isFinite)).sort((a,b)=>a.time-b.time).slice(-count);
+  if(candles.length<100)throw new Error('MT5 bridge has fewer than 100 candles for '+timeframe+'.');
+  const report=window.TWOBERICH_ENGINE.backtest(candles,{symbol:symbolName(selected),timeframe},{maxHoldBars:Number($('backtestHold')?.value||48),costR:Number($('backtestCostR')?.value||0)});
+  window.TWOBERICH_ENGINE.renderBacktest(report,{symbol:symbolName(selected),timeframe});
+  if(statusText)statusText.textContent=report.error||'Backtest completed using '+candles.length+' candles from the connected Deriv MT5 terminal.';
+  setStatus('MT5 backtest completed · '+symbolCode(selected),true);
+ }).catch(error=>{
+  if(statusText)statusText.textContent='MT5 backtest unavailable: '+String(error.message||error);
+  window.TWOBERICH_ENGINE.renderBacktest({error:String(error.message||error)});
+ }).finally(()=>{
+  backtestBusy=false;backtestRequested=false;
+  const button=$('runBacktest');if(button){button.disabled=false;button.textContent='Backtest selected asset'}
+ });
+}
+
 function startBacktestSelected(){
  const selected=getSelected();
  if(!selected){
@@ -352,6 +385,11 @@ function startBacktestSelected(){
  }
  selectedCode=symbolCode(selected);selectedName=symbolName(selected);
  period=TIMEFRAMES[$('timeframe')?.value||'M1']||60;
+ const count=Math.max(100,Math.min(2000,Number($('backtestBars')?.value||2000)));
+ if(selected._twoberichManualEntry&&String(selectedCode).toUpperCase()==='ZECUSD'){
+  startBridgeBacktest(selected,count);
+  return;
+ }
  if(activeSubscription){try{ws.send(JSON.stringify({forget:activeSubscription}))}catch(_){}activeSubscription=null}
  const count=Math.max(100,Math.min(2000,Number($('backtestBars')?.value||2000)));
  const statusText=$('backtestStatus');
@@ -463,11 +501,14 @@ function finishAutoScanCycle(){
 }
 function buildAutoScanQueue(){
  const tfs=scanTimeframes();
- const markets=catalogue.filter(item=>!item._twoberichManualEntry&&Number(item.is_trading_suspended)!==1);
+ const markets=catalogue.filter(item=>Number(item.is_trading_suspended)!==1);
  autoScanQueue=[];
  for(const item of markets){
   for(const tf of tfs){
-   autoScanQueue.push({symbol:symbolCode(item),name:symbolName(item),timeframe:tf,period:TIMEFRAMES[tf]});
+   autoScanQueue.push({
+    symbol:symbolCode(item),name:symbolName(item),timeframe:tf,
+    period:TIMEFRAMES[tf],manual:!!item._twoberichManualEntry
+   });
   }
  }
  autoScanStats={total:autoScanQueue.length,completed:0,failed:0,cycle:autoScanStats.cycle+1};
@@ -486,6 +527,60 @@ function requestNextAutoScanItem(){
  autoScanCurrent=Object.assign({reqId},item);
  autoScanRequestIds.add(reqId);
  setAutoScanStatus('Scanning '+item.name+' · '+item.timeframe+' · cycle '+autoScanStats.cycle);
+ if(item.manual){
+  autoScanTimeout=setTimeout(()=>{
+   if(!autoScanCurrent||autoScanCurrent.reqId!==reqId)return;
+   autoScanRequestIds.delete(reqId);autoScanCurrent=null;
+   autoScanStats.failed++;autoScanStats.completed++;
+   setAutoScanStatus(item.name+' · '+item.timeframe+' MT5 bridge timed out; continuing scan.');
+   if(autoScanRunning)autoScanTimer=setTimeout(requestNextAutoScanItem,180);
+  },20000);
+  if(!window.TWBMT5Bridge){
+   clearTimeout(autoScanTimeout);autoScanTimeout=null;
+   autoScanRequestIds.delete(reqId);autoScanCurrent=null;
+   autoScanStats.failed++;autoScanStats.completed++;
+   setAutoScanStatus('MT5 bridge client is not available for '+item.name+'.');
+   if(autoScanRunning)autoScanTimer=setTimeout(requestNextAutoScanItem,180);
+   return;
+  }
+  window.TWBMT5Bridge.getMarket(item.symbol,item.timeframe).then(feed=>{
+   if(!autoScanCurrent||autoScanCurrent.reqId!==reqId)return;
+   if(autoScanTimeout){clearTimeout(autoScanTimeout);autoScanTimeout=null;}
+   autoScanRequestIds.delete(reqId);autoScanCurrent=null;
+   const raw=(feed.bars||[]).map(bar=>({
+    time:Number(bar.time),open:Number(bar.open),high:Number(bar.high),low:Number(bar.low),close:Number(bar.close)
+   })).filter(bar=>Number.isFinite(bar.time)&&[bar.open,bar.high,bar.low,bar.close].every(Number.isFinite));
+   raw.sort((a,b)=>a.time-b.time);
+   const closed=raw.length>1?raw.slice(0,-1):[];
+   if(feed.stale||closed.length<100){
+    autoScanStats.failed++;autoScanStats.completed++;
+    setAutoScanStatus(item.name+' · '+item.timeframe+' MT5 feed is stale or has insufficient closed candles.');
+   }else{
+    try{
+     if(!window.TWBConfirmationEngine||typeof window.TWBConfirmationEngine.evaluate!=='function')throw new Error('Confirmation engine did not load');
+     const result=window.TWBConfirmationEngine.evaluate(closed,{symbol:item.symbol,timeframe:item.timeframe,period:item.period});
+     addOrMaintainSetup(result,closed,item.period);
+     autoScanLastBars.set(item.symbol+'|'+item.timeframe,closed[closed.length-1].time);
+    }catch(error){
+     autoScanStats.failed++;
+     setAutoScanStatus('MT5 analysis error for '+item.name+' · '+item.timeframe+': '+String(error));
+    }
+    autoScanStats.completed++;
+   }
+   if(autoScanRunning){
+    setAutoScanStatus('Scanning markets · '+autoScanStats.completed+' of '+autoScanStats.total+' checked',true);
+    autoScanTimer=setTimeout(requestNextAutoScanItem,180);
+   }
+  }).catch(error=>{
+   if(!autoScanCurrent||autoScanCurrent.reqId!==reqId)return;
+   if(autoScanTimeout){clearTimeout(autoScanTimeout);autoScanTimeout=null;}
+   autoScanRequestIds.delete(reqId);autoScanCurrent=null;
+   autoScanStats.failed++;autoScanStats.completed++;
+   setAutoScanStatus(item.name+' · '+item.timeframe+' MT5 data unavailable: '+String(error.message||error));
+   if(autoScanRunning)autoScanTimer=setTimeout(requestNextAutoScanItem,180);
+  });
+  return;
+ }
  try{
   ws.send(JSON.stringify({
    ticks_history:item.symbol,count:250,end:'latest',style:'candles',
