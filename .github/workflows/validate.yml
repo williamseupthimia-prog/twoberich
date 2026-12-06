@@ -28,6 +28,7 @@ jobs:
             terminal-ui.js \
             chart.js \
             market.js \
+            mt5-bridge-client.js \
             strategy-engine.js \
             src/detectors/liquidity-sweep.js \
             src/detectors/market-structure.js \
@@ -36,6 +37,9 @@ jobs:
           do
             node --check "$file"
           done
+
+      - name: Check Python bridge syntax
+        run: python -m compileall -q api/mt5_bridge
 
       - name: Check page DOM contract
         run: |
