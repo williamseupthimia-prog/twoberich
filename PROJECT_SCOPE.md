@@ -48,6 +48,7 @@ This project is not TradingView and is not affiliated with TradingView. It may u
 
 The hosted baseline currently includes:
 - Deriv public-market catalogue and live candle/quote feed.
+- ZECUSD quick-add for Zcash/USD, with a separate manual-entry marker when the public market-data catalogue does not return the CFD.
 - Lightweight Charts-based chart view.
 - M1, M5, M15, H1 and H4 timeframes.
 - SMA 20 and SMA 50 overlays.
@@ -58,6 +59,10 @@ The hosted baseline currently includes:
 - PWA shell with service-worker caching.
 
 The current baseline does not yet include universal multi-provider coverage, synchronized user accounts, cloud-saved layouts, broker order execution, or the complete TradingView-equivalent drawing/indicator/scripting catalogue.
+
+## ZECUSD pair handling
+
+Deriv's cryptocurrency market pages list ZEC/USD as a CFD instrument on Deriv MT5, Deriv X and cTrader. TWOBERICH now exposes the exact symbol code `ZECUSD` in a featured crypto selector. If the public Deriv WebSocket active-symbol catalogue omits it, the app retains it only as a clearly marked manual quick-add, tries the requested symbol for chart history when selected, and does not include this unverified fallback in the automatic scanner. If the public endpoint rejects the request or returns no candle data, a Deriv MT5/CFD broker-feed connector is required. No fake symbol status, OHLC history or price is generated.
 
 ## Market-data connector plan
 
