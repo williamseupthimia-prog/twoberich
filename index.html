@@ -1,132 +1,171 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07111f"><meta name="description" content="TWOBERICH personal trading analysis workspace">
-<link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon.svg">
-<title>TWOBERICH | Trading Intelligence</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d16">
+<meta name="description" content="TWOBERICH — a TradingView-inspired market analysis terminal for Deriv markets.">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg">
+<title>TWOBERICH | Trading Terminal</title>
 <style>
-:root{color-scheme:dark;--bg:#07111f;--panel:#0d1b2b;--panel2:#112338;--line:#20364c;--muted:#8fa5bb;--text:#edf5ff;--cyan:#48d9d0;--green:#49d6a3;--red:#ff7185;--gold:#f4c96b}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% -10%,#14324b 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}button,select{font:inherit}button{cursor:pointer}.app{max-width:1280px;margin:auto;padding:24px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--cyan),#2378a8);display:grid;place-items:center;color:#061522;font-weight:900;font-size:19px}.brand h1{font-size:19px;letter-spacing:.12em;margin:0}.brand small{color:var(--muted);display:block;font-size:11px;letter-spacing:.08em}.status{border:1px solid var(--line);border-radius:99px;padding:8px 12px;color:var(--muted);font-size:12px}.status i{display:inline-block;width:7px;height:7px;background:var(--gold);border-radius:50%;margin-right:7px}.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:24px 0}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:.16em;text-transform:uppercase}.hero h2{font-size:clamp(25px,4vw,38px);line-height:1.15;margin:8px 0}.hero p{color:var(--muted);margin:0;max-width:620px}.actions{display:flex;gap:9px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:11px 16px;border-radius:10px;font-weight:650}.btn.primary{background:var(--cyan);border-color:var(--cyan);color:#061522}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:linear-gradient(150deg,rgba(17,35,56,.96),rgba(10,24,39,.96));border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}.metric{grid-column:span 3}.wide{grid-column:span 8}.side{grid-column:span 4}.full{grid-column:1/-1}.label{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}.value{font-size:24px;font-weight:750;margin-top:8px}.sub{font-size:12px;color:var(--muted);margin-top:4px}.cardhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.cardhead h3{margin:0;font-size:15px}.chip{font-size:11px;color:var(--cyan);border:1px solid #245a66;background:#102f3d;padding:4px 8px;border-radius:99px}.controls{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px}.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.field select,.field input{width:100%;background:#071522;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px}.field input{margin:0 0 8px}.asset-count{display:block;color:var(--muted);font-size:10px;margin:-3px 0 10px}.backtest-controls{grid-template-columns:repeat(4,minmax(0,1fr))}.empty{border:1px dashed #29445c;border-radius:12px;padding:24px;text-align:center;color:var(--muted)}.empty strong{display:block;color:var(--text);margin-bottom:5px}.notice{color:var(--muted);font-size:12px;margin-top:12px}.signalrow{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.signalrow:last-child{border:0}.pill{font-size:11px;border-radius:6px;padding:4px 7px;background:#243448;color:var(--muted)}footer{color:#6f859a;text-align:center;font-size:11px;padding:24px 0}
-@media(max-width:760px){.app{padding:16px}.hero{display:block}.actions{margin-top:16px}.metric{grid-column:span 6}.wide,.side{grid-column:1/-1}.controls{grid-template-columns:1fr}.top{align-items:flex-start}}
-
-.chart-market-picker{display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,1.3fr) auto;gap:10px;align-items:end;padding:12px;background:#091725;border:1px solid var(--line);border-radius:10px;margin:10px 0}.chart-market-picker label{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}.chart-market-picker input,.chart-market-picker select{width:100%;background:#071522;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px}.chart-market-picker .btn{white-space:nowrap}@media(max-width:650px){.chart-market-picker{grid-template-columns:1fr}.chart-market-picker .btn{width:100%}}.chart-card{overflow:hidden}.chart-topmeta{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}.chart-asset{color:var(--muted);font-size:11px}.chart-last{font-size:21px;font-weight:750;font-variant-numeric:tabular-nums}.chart-status{color:var(--muted);font-size:11px}.chart-status[data-good="1"]{color:var(--green)}.chart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}.chart-toolbar-group{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.chart-toolbar-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-right:3px}.chart-btn{background:#0a1a29;border:1px solid var(--line);color:#b7c8d8;border-radius:7px;padding:6px 9px;font-size:11px;line-height:1.2}.chart-btn.active{border-color:#48d9d0;color:#48d9d0;background:#12303a}.chart-btn:hover{border-color:#48d9d0}.chart-toggle{display:inline-flex;align-items:center;gap:5px;color:#a9bdcf;font-size:11px;white-space:nowrap}.chart-toggle input{accent-color:#48d9d0;width:auto;margin:0}.chart-legend{font-size:11px;color:#b5c7d8;font-variant-numeric:tabular-nums;padding:2px 0 9px;letter-spacing:.02em}.chart-wrap{position:relative;width:100%;height:470px;background:#071522;border:1px solid #1b3044;border-radius:10px;overflow:hidden}#tvChart{position:absolute;inset:0;width:100%;height:100%}.trade-box-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}.trade-zone{position:absolute;box-sizing:border-box;border:0!important;background:rgba(44,196,174,.36);color:#9af7ed;font-size:10px;padding:0;white-space:nowrap}.trade-risk{background:rgba(255,91,115,.36)!important}.trade-risk{border-color:rgba(255,113,133,.65);background:rgba(255,113,133,.14);color:#ff9aaa}.trade-level{position:absolute;box-sizing:border-box;padding:2px 6px;font-size:10px;line-height:14px;font-weight:700;white-space:nowrap;border-top:1px dashed;pointer-events:none}.trade-entry-level{border-color:#48d9d0;background:rgba(7,21,34,.88);color:#e8ffff}.trade-tp1-level{border-color:#f4c96b;background:rgba(7,21,34,.82);color:#f4d98c}.trade-tp2-level{border-color:#49d6a3;background:rgba(7,21,34,.82);color:#8af0c4}.entry-trigger-marker{position:absolute;z-index:9;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none;white-space:nowrap;font-weight:800}.entry-trigger-label{font-size:9px;letter-spacing:.04em;padding:2px 5px;border-radius:4px;background:rgba(5,15,25,.92);text-shadow:0 1px 2px #000}.entry-trigger-arrow{font-size:22px;line-height:18px;text-shadow:0 1px 3px #000}.entry-trigger-long{color:#39dfa0}.entry-trigger-short{color:#ff657d}.entry-trigger-long .entry-trigger-label{border:1px solid rgba(57,223,160,.65)}.entry-trigger-short .entry-trigger-label{border:1px solid rgba(255,101,125,.65)}.chart-overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:rgba(7,21,34,.72);color:#a9bdcf;font-size:12px;pointer-events:none}.chart-overlay[hidden]{display:none}.chart-footnote{font-size:10px;color:#71879c;margin-top:9px}.chart-fallback{height:100%;display:grid;place-items:center;text-align:center;padding:24px;color:#ffbd75;font-size:12px}@media(max-width:760px){.chart-wrap{height:390px}.chart-toolbar{align-items:flex-start}.chart-toolbar-group{width:100%}.chart-topmeta{gap:7px}.chart-last{font-size:18px}}
-.short-position-panel{margin:10px 0 12px;padding:12px;background:#091725;border:1px solid var(--line);border-radius:10px}.short-position-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.short-position-head strong{font-size:12px;letter-spacing:.04em}.short-position-fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}.short-position-field label{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}.short-position-field input{width:100%;min-width:0;background:#071522;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit;font-size:12px}.short-position-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.short-position-preview{font-size:12px;color:#8af0c4;font-weight:700}.short-position-status{font-size:11px;color:var(--muted);margin-top:8px}.short-position-status[data-good="1"]{color:var(--green)}.short-position-check{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:11px}.short-position-check input{accent-color:#48d9d0}.short-position-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}.short-stop-zone,.short-target-zone{position:absolute;box-sizing:border-box;border:0!important;border-radius:0!important;padding:5px 7px;font-size:10px;font-weight:650;line-height:1.3;overflow:hidden;white-space:nowrap}.short-stop-zone{background:rgba(255,91,115,.36);color:#ffe8ec}.short-target-zone{background:rgba(43,196,172,.36);color:#e1fff8}.short-entry-line{position:absolute;height:0;border-top:1px solid rgba(244,250,255,.95);box-sizing:border-box;color:#fff;font-size:10px;font-weight:700;line-height:14px;padding:2px 6px;white-space:nowrap}.short-projection-strip{position:absolute;background:rgba(133,255,229,.24);pointer-events:none}@media(max-width:760px){.short-position-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.short-position-head{align-items:flex-start;flex-direction:column}}
-.short-position-fields{grid-template-columns:repeat(6,minmax(0,1fr))}
-.short-position-field select{width:100%;min-width:0;background:#071522;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit;font-size:12px}
-.position-label-options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;align-items:end;margin-top:10px}
-.position-label-options .short-position-check{min-height:36px;align-items:center;white-space:normal;line-height:1.25}
-.short-position-actions{margin-top:12px}
-.short-position-actions .chart-btn{min-height:34px;padding:8px 13px}
-.short-stop-zone{background:rgba(255,91,115,.36);color:#ffe8ec}
-.short-target-zone{background:rgba(43,196,172,.40);color:#e1fff8}
-@media(max-width:1050px){.short-position-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.position-label-options{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:760px){.short-position-fields,.position-label-options{grid-template-columns:repeat(2,minmax(0,1fr))}.short-position-head{align-items:flex-start;flex-direction:column}.position-label-options .short-position-check{min-height:40px}}
-
-.auto-scanner-card .cardhead{align-items:flex-start}
-.auto-scan-controls{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
-.auto-scan-timeframes{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.auto-scan-timeframes label{display:inline-flex;align-items:center;gap:5px;color:#b5c7d8;font-size:12px}
-.auto-scan-timeframes input{accent-color:#48d9d0}
-.auto-scan-actions{display:flex;gap:8px;align-items:center}
-.auto-scan-actions button:disabled{opacity:.5;cursor:not-allowed}
-.auto-scan-progress-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;background:#091725;border:1px solid var(--line);border-radius:9px;margin:8px 0 12px;color:#8fa5bb;font-size:11px}
-.auto-scan-status{flex:1;min-width:220px}
-.auto-scan-status[data-good="1"]{color:#49d6a3}
-.auto-setup-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.auto-setup-card{background:#091725;border:1px solid #20364c;border-radius:10px;padding:12px;min-width:0}
-.auto-setup-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px}
-.auto-setup-top>span:first-of-type{color:#8fa5bb}
-.auto-long{color:#49d6a3}.auto-short{color:#ff7185}
-.auto-setup-score{margin-left:auto;border:1px solid #2c5364;color:#8df2e5;border-radius:6px;padding:3px 7px}
-.auto-setup-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0;font-size:10px;color:#8fa5bb}
-.auto-setup-levels span{min-width:0}
-.auto-setup-levels b{display:block;color:#e6f0f8;font-size:11px;margin-top:3px;overflow-wrap:anywhere}
-.auto-setup-reasons{font-size:10px;color:#9ab2c8;border-top:1px solid #20364c;padding-top:8px;line-height:1.4}
-.auto-setup-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#8fa5bb;font-size:10px;margin-top:10px}
-.auto-scan-note{margin-top:12px}
-@media(max-width:760px){.auto-setup-list{grid-template-columns:1fr}.auto-scan-controls{align-items:flex-start}.auto-scan-actions{width:100%}.auto-scan-actions button{flex:1}.auto-setup-levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style></head>
-<body><main class="app">
-<header class="top"><div class="brand"><div class="mark">T</div><div><h1>TWOBERICH</h1><small>PERSONAL TRADING INTELLIGENCE</small></div></div><div class="status"><i></i>Analysis engine not connected</div></header>
-<section class="hero"><div><div class="eyebrow">Your trading command center</div><h2>Trade with clarity.<br>Wait for quality.</h2><p>A personal workspace for scanning Deriv markets, qualifying setups, and tracking signals. No-trade is a valid result.</p></div><div class="actions"><button class="btn" id="installBtn" hidden>Install app</button><button class="btn primary" id="scanBtn">Start analysis</button></div></section>
-<section class="grid">
-<div class="card metric"><div class="label">Markets watched</div><div class="value">Deriv</div><div class="sub">Synthetic indices · Forex · Gold · Crypto</div></div>
-<div class="card metric"><div class="label">Qualified setups</div><div class="value" id="qualified">—</div><div class="sub">Waiting for live market data</div></div>
-<div class="card metric"><div class="label">Signal precision</div><div class="value">Unverified</div><div class="sub">Requires tested signal history</div></div>
-<div class="card metric"><div class="label">Risk mode</div><div class="value">Manual</div><div class="sub">No orders are placed by this app</div></div>
-<div class="card full chart-card" id="chartCard">
-<div class="cardhead">
- <div><h3>Live market chart</h3><div class="chart-asset" id="chartAsset">Select a Deriv asset · M1</div></div>
- <div class="chart-topmeta"><div class="chart-last" id="chartLastPrice">—</div><div class="chart-status" id="chartStatus">Waiting for market data</div></div>
-</div>
-<div class="chart-market-picker" aria-label="Search and select a market to scan"><div class="chart-market-search"><label for="chartAssetSearch">Search Deriv asset</label><input id="chartAssetSearch" type="search" placeholder="Search asset name or symbol…" autocomplete="off"></div><div class="chart-market-select"><label for="chartSymbol">Select market</label><select id="chartSymbol"><option value="">Loading Deriv markets…</option></select></div><button class="btn primary" id="chartScanBtn" type="button">Scan this asset</button></div><div class="chart-toolbar">
- <div class="chart-toolbar-group"><span class="chart-toolbar-label">Chart</span><button class="chart-btn active" type="button" data-chart-type="Candles">Candles</button><button class="chart-btn" type="button" data-chart-type="Bars">Bars</button><button class="chart-btn" type="button" data-chart-type="Line">Line</button></div>
- <div class="chart-toolbar-group"><span class="chart-toolbar-label">Time</span><button class="chart-btn active" type="button" data-chart-tf="M1">1m</button><button class="chart-btn" type="button" data-chart-tf="M5">5m</button><button class="chart-btn" type="button" data-chart-tf="M15">15m</button><button class="chart-btn" type="button" data-chart-tf="H1">1h</button><button class="chart-btn" type="button" data-chart-tf="H4">4h</button></div>
- <div class="chart-toolbar-group"><span class="chart-toolbar-label">Indicators</span><label class="chart-toggle"><input type="checkbox" id="toggleSma20"> SMA 20</label><label class="chart-toggle"><input type="checkbox" id="toggleSma50"> SMA 50</label></div>
- <div class="chart-toolbar-group"><button class="chart-btn" id="fitChart" type="button">Fit chart</button><button class="chart-btn" id="fullscreenChart" type="button">Fullscreen</button></div>
-</div>
-<div class="chart-legend" id="chartLegend">O — &nbsp; H — &nbsp; L — &nbsp; C —</div><div class="short-position-panel" aria-label="Long and Short position drawing tools">
- <div class="short-position-head"><strong>LONG / SHORT POSITION TOOLS</strong><span class="short-position-preview" id="shortPositionRRPreview">RR 1:—</span></div>
- <div class="short-position-fields">
-  <div class="short-position-field"><label for="positionDirection">Position direction</label><select id="positionDirection"><option value="LONG" selected>Long Position</option><option value="SHORT">Short Position</option></select></div>
-  <div class="short-position-field"><label for="shortEntryPrice">Entry price</label><input id="shortEntryPrice" type="number" step="any" placeholder="Entry price"></div>
-  <div class="short-position-field"><label for="shortStopPrice">Stop loss</label><input id="shortStopPrice" type="number" step="any" placeholder="Stop price"></div>
-  <div class="short-position-field"><label for="shortTargetPrice">Take profit</label><input id="shortTargetPrice" type="number" step="any" placeholder="Target price"></div>
-  <div class="short-position-field"><label for="shortStartOffset">Start bar offset</label><input id="shortStartOffset" type="number" step="1" value="-5"></div>
-  <div class="short-position-field"><label for="shortEndOffset">End bar offset</label><input id="shortEndOffset" type="number" step="1" value="25"></div>
- </div>
- <div class="position-label-options">
-  <div class="short-position-field"><label for="positionEntryLabel">Entry label</label><input id="positionEntryLabel" type="text" maxlength="36" value="Entry"></div>
-  <div class="short-position-field"><label for="positionStopLabel">Stop label</label><input id="positionStopLabel" type="text" maxlength="36" value="Stop"></div>
-  <div class="short-position-field"><label for="positionTargetLabel">Target label</label><input id="positionTargetLabel" type="text" maxlength="36" value="Target"></div>
-  <div class="short-position-field"><label for="positionLabelFormat">Label display</label><select id="positionLabelFormat"><option value="full" selected>Name + price + distance</option><option value="price">Price only</option><option value="name">Name only</option><option value="hidden">Hide zone labels</option></select></div>
-  <label class="short-position-check"><input type="checkbox" id="positionShowRR" checked> Show risk / reward ratio</label>
-  <label class="short-position-check"><input type="checkbox" id="shortProjectionStrip"> Show teal projection strip</label>
- </div>
- <div class="short-position-actions"><button class="chart-btn active" id="drawShortPosition" type="button">Draw position box</button><button class="chart-btn" id="clearShortPosition" type="button">Clear position box</button></div>
- <div class="short-position-status" id="shortPositionStatus">Choose Long or Short, enter the three prices, and draw. Long: SL below entry and TP above. Short: SL above entry and TP below. Drag the chart to inspect the position; the box can be cleared and redrawn at any time.</div>
-</div>
-<div class="chart-wrap"><div id="tvChart"></div><div class="trade-box-layer" id="tradeBoxLayer"></div><div class="short-position-layer" id="shortPositionLayer"></div><div class="chart-overlay" id="chartOverlay">Choose a Deriv market and press Start analysis to load live candles.</div></div>
-<p class="chart-footnote">Interactive chart powered by TradingView Lightweight Charts™. Market prices are supplied by Deriv. Candlestick history is OHLC only; this feed does not provide exchange volume for these instruments.</p>
-</div>
-<div class="card full auto-scanner-card" id="autoScannerCard">
- <div class="cardhead"><div><h3>Automated multi-market scanner</h3><p class="notice">Continuously scans the available Deriv instruments and selected timeframes. Only confirmed setups receive fixed entry, stop-loss and target levels.</p></div><span class="chip">Rules-based confluence</span></div>
- <div class="auto-scan-controls">
-  <div class="auto-scan-timeframes" aria-label="Timeframes to scan">
-   <label><input type="checkbox" data-scan-timeframe value="M1" checked> 1m</label>
-   <label><input type="checkbox" data-scan-timeframe value="M5" checked> 5m</label>
-   <label><input type="checkbox" data-scan-timeframe value="M15" checked> 15m</label>
-   <label><input type="checkbox" data-scan-timeframe value="H1" checked> 1h</label>
-   <label><input type="checkbox" data-scan-timeframe value="H4" checked> 4h</label>
+:root{color-scheme:dark;--bg:#080d16;--surface:#0d1420;--surface2:#111c2a;--surface3:#172333;--line:#202d3d;--line2:#2a3a4e;--text:#e6edf5;--muted:#8b9bad;--faint:#637487;--cyan:#36c8cf;--green:#20bd86;--red:#ef6577;--gold:#d9ae59;--blue:#6696f5;--radius:9px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}a{color:inherit;text-decoration:none}
+.appbar{height:58px;display:flex;align-items:center;gap:22px;padding:0 18px;background:#0b111b;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}.brand{display:flex;align-items:center;gap:10px;min-width:210px}.brandmark{height:32px;width:32px;display:grid;place-items:center;border-radius:8px;background:linear-gradient(145deg,#43d6d0,#236f90);color:#06111a;font-weight:950;font-size:18px}.brandname{font-size:14px;font-weight:850;letter-spacing:.14em}.brandtag{display:block;color:var(--muted);font-size:9px;letter-spacing:.16em;margin-top:1px}.mainnav{display:flex;align-items:center;gap:5px}.mainnav a{padding:8px 11px;color:var(--muted);border-radius:6px;font-size:12px}.mainnav a:hover,.mainnav a.active{color:var(--text);background:var(--surface3)}.appbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}.connection{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px}.dot{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px #d9ae5918}.plain-btn,.primary-btn,.icon-btn{border:1px solid var(--line2);background:var(--surface2);color:var(--text);border-radius:6px;padding:8px 11px;font-size:11px;font-weight:650}.plain-btn:hover,.icon-btn:hover{border-color:#4a667f}.primary-btn{background:var(--cyan);border-color:var(--cyan);color:#061219}.primary-btn:hover{filter:brightness(1.08)}.icon-btn{width:34px;height:34px;display:grid;place-items:center;padding:0;font-size:15px}
+.ticker{height:34px;display:flex;align-items:center;gap:24px;padding:0 20px;background:#0a111b;border-bottom:1px solid var(--line);color:var(--muted);font-size:10px;overflow:hidden;white-space:nowrap}.ticker strong{color:var(--text);font-weight:700}.ticker .provider{color:var(--cyan);letter-spacing:.08em}
+.workspace{max-width:1800px;margin:0 auto;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:12px;align-items:start}.maincol{min-width:0}.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);min-width:0}.instrument-panel{padding:13px 14px 10px}.instrument-line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.instrument-identity{display:flex;align-items:center;gap:12px;min-width:0}.symbol-badge{width:36px;height:36px;border-radius:8px;background:#17303b;color:#73e4e0;display:grid;place-items:center;font-weight:850}.instrument-name{font-size:16px;font-weight:800;white-space:nowrap}.instrument-sub{font-size:10px;color:var(--muted);margin-top:1px}.instrument-price{font-size:21px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}.instrument-change{font-size:10px;color:var(--muted);margin-top:4px}.market-controls{display:grid;grid-template-columns:minmax(150px,1fr) minmax(170px,1.2fr) auto auto;gap:8px;align-items:end;margin-top:13px}.field label{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}.field input,.field select{width:100%;height:34px;background:#090f18;border:1px solid var(--line2);border-radius:6px;color:var(--text);padding:0 9px;min-width:0}.field select option{background:#0d1420}.count-note{color:var(--faint);font-size:9px;margin-top:4px}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 11px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#0b121d}.toolbar-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.toolbar-label{font-size:9px;color:var(--faint);letter-spacing:.1em;text-transform:uppercase;margin-right:4px}.chart-btn{height:28px;padding:0 9px;background:transparent;border:1px solid transparent;border-radius:5px;color:var(--muted);font-size:10px}.chart-btn:hover{color:var(--text);background:var(--surface3)}.chart-btn.active{background:#153039;border-color:#28535b;color:#6ce3df}.chart-toggle{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:10px;margin-left:6px}.chart-toggle input{accent-color:var(--cyan);margin:0}
+.chart-card{overflow:hidden}.chart-meta{padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#0b121d}.chart-ohlc{font-size:10px;color:#a9b7c6;font-variant-numeric:tabular-nums}.chart-state{font-size:10px;color:var(--muted)}.chart-wrap{position:relative;width:100%;height:500px;min-height:340px;background:#080f18;overflow:hidden}.chart-wrap:fullscreen{height:100vh!important;width:100vw!important}.chart-wrap #tvChart{position:absolute;inset:0;width:100%;height:100%}.chart-overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:#080f18aa;color:var(--muted);font-size:11px;pointer-events:none}.chart-overlay[hidden]{display:none}.trade-box-layer,.short-position-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}.short-projection-strip{position:absolute;background:#83ffe53d;pointer-events:none}.chart-bottomline{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 12px;color:var(--faint);font-size:9px;border-top:1px solid var(--line);flex-wrap:wrap}.trade-zone{position:absolute;box-sizing:border-box;border:0!important;background:#2cc4ae5c;color:#9af7ed;font-size:10px;padding:0;white-space:nowrap}.trade-risk{background:#ff5b735c!important;color:#ff9aaa}.trade-level{position:absolute;box-sizing:border-box;padding:2px 6px;font-size:10px;line-height:14px;font-weight:700;white-space:nowrap;border-top:1px dashed;pointer-events:none}.trade-entry-level{border-color:var(--cyan);background:#071522e0;color:#e8ffff}.trade-tp1-level{border-color:var(--gold);background:#071522d0;color:#f4d98c}.trade-tp2-level{border-color:var(--green);background:#071522d0;color:#8af0c4}.entry-trigger-marker{position:absolute;z-index:9;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none;white-space:nowrap;font-weight:800}.entry-trigger-label{font-size:9px;padding:2px 5px;border-radius:4px;background:#050f19eb}.entry-trigger-arrow{font-size:22px;line-height:18px}.entry-trigger-long{color:#39dfa0}.entry-trigger-short{color:#ff657d}.chart-footnote{font-size:9px;color:var(--faint);padding:0 12px 9px}
+.lower-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(250px,.7fr);gap:12px;margin-top:12px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}.section-title{font-size:12px;font-weight:750}.section-sub{font-size:9px;color:var(--muted);margin-top:2px}.section-body{padding:12px 14px}.muted{color:var(--muted)}.signal-result{background:#0a131e;border:1px solid var(--line);border-radius:7px;padding:12px;color:var(--muted);font-size:11px;min-height:60px}.metric-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.mini-metric{border:1px solid var(--line);background:#0a131e;border-radius:6px;padding:9px}.mini-metric span{display:block;color:var(--muted);font-size:9px}.mini-metric strong{display:block;font-size:15px;margin-top:4px}.feed-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.feed-cell{font-size:10px;color:var(--muted);padding:8px;background:#0a131e;border-radius:6px}.feed-cell strong{display:block;color:var(--text);font-size:11px;margin-top:3px}
+.rightcol{position:sticky;top:105px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 120px);overflow:auto;scrollbar-width:thin}.right-panel{padding:12px}.watch-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.watch-title{font-weight:750;font-size:12px}.watch-tools{display:flex;gap:5px}.watchlist{display:flex;flex-direction:column;gap:5px}.watch-empty{padding:14px 8px;border:1px dashed var(--line2);border-radius:7px;text-align:center;color:var(--muted);font-size:10px}.watch-row{width:100%;display:flex;align-items:center;gap:8px;text-align:left;background:transparent;border:1px solid transparent;border-radius:6px;padding:8px 7px;color:var(--text)}.watch-row-wrap{display:flex;align-items:center;gap:4px}.watch-row{flex:1;min-width:0}.watch-row:hover,.watch-row.selected{background:#122333;border-color:#294558}.watch-symbol{font-size:10px;font-weight:750;flex:1}.watch-name{font-size:9px;color:var(--muted);display:block;font-weight:400}.watch-arrow{color:var(--faint);font-size:13px}.watch-remove{background:transparent;border:1px solid transparent;color:var(--faint);font-size:15px;width:27px;height:30px;border-radius:5px}.watch-remove:hover{color:var(--red);border-color:var(--line2);background:#271923}.right-stat{display:flex;justify-content:space-between;gap:10px;font-size:10px;padding:8px 0;border-bottom:1px solid var(--line)}.right-stat:last-child{border:0}.right-stat span{color:var(--muted)}.right-stat strong{font-weight:650;text-align:right}
+.scanner-panel{margin-top:12px}.scanner-controls{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.scanner-help{font-size:10px;color:var(--muted);margin-top:9px}.scanner-progress{padding:9px 10px;border-radius:6px;background:#0a131e;color:var(--muted);font-size:10px;margin-top:10px}.scanner-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.auto-setup-card{background:#0a131e;border:1px solid var(--line);border-radius:7px;padding:10px;min-width:0}.auto-setup-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px}.auto-setup-top>span:first-of-type{color:var(--muted)}.auto-long{color:var(--green)}.auto-short{color:var(--red)}.auto-setup-score{margin-left:auto;color:#7ce3e0;border:1px solid #28535b;border-radius:5px;padding:2px 6px}.auto-setup-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0;font-size:9px;color:var(--muted)}.auto-setup-levels span{min-width:0}.auto-setup-levels b{display:block;color:var(--text);font-size:10px;margin-top:3px;overflow-wrap:anywhere}.auto-setup-reasons{font-size:9px;color:#a8b8c8;border-top:1px solid var(--line);padding-top:7px;line-height:1.4}.auto-setup-bottom{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:9px;margin-top:8px}.strategy-tools{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.strategy-tools .field{min-width:145px;flex:1}.strategy-matrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.strategy-matrix>div{padding:7px 4px!important;border-bottom:1px solid var(--line)!important;font-size:10px!important}
+.position-panel{margin-top:12px}.position-fields{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.position-fields .field input,.position-fields .field select{height:32px}.position-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.position-preview{font-size:10px;color:var(--green);font-weight:700}.position-status{font-size:10px;color:var(--muted);margin-top:8px}.position-check{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:10px}.position-check input{accent-color:var(--cyan)}
+.backtest-panel{margin-top:12px}.backtest-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.backtest-results{overflow-x:auto;margin-top:12px}.signal-log{max-height:250px;overflow:auto}.log-row{padding:8px 0;border-bottom:1px solid var(--line);font-size:10px;color:var(--muted)}
+details summary{cursor:pointer;color:var(--muted);font-size:10px;padding:11px 0}details[open] summary{color:var(--text)}.engine-contract{display:none!important}.position-preview{color:var(--green);font-weight:700;font-size:10px}.short-stop-zone,.short-target-zone{position:absolute;box-sizing:border-box;border:0!important;border-radius:0!important;padding:5px 7px;font-size:10px;font-weight:650;line-height:1.3;overflow:hidden;white-space:nowrap}.short-stop-zone{background:#ff5b735c;color:#ffe8ec}.short-target-zone{background:#2bc4ae66;color:#e1fff8}.short-entry-line{position:absolute;height:0;border-top:1px solid #f4faff;color:#fff;font-size:10px;font-weight:700;line-height:14px;padding:2px 6px;white-space:nowrap;box-sizing:border-box;overflow:visible}.chip{font-size:10px;color:var(--cyan);border:1px solid #28535b;border-radius:99px;padding:4px 7px}
+@media(max-width:1180px){.workspace{grid-template-columns:minmax(0,1fr) 245px}.mainnav{display:none}.brand{min-width:auto}.market-controls{grid-template-columns:1fr 1fr auto}.market-controls .strategy-field{grid-column:1/-1}.position-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:860px){.workspace{grid-template-columns:1fr;padding:9px}.rightcol{position:static;max-height:none;display:grid;grid-template-columns:1fr 1fr}.rightcol .watch-panel{grid-column:1/-1}.chart-wrap{height:420px}.lower-grid{grid-template-columns:1fr}.appbar{padding:0 10px}.ticker{padding:0 12px}.appbar-right .connection{display:none}}
+@media(max-width:560px){.appbar{height:52px}.brandtag{display:none}.brandname{font-size:12px}.appbar-right{gap:6px}.appbar-right .plain-btn{padding:7px}.workspace{padding:7px;gap:8px}.instrument-panel{padding:10px}.market-controls{grid-template-columns:1fr 1fr}.market-controls .primary-btn{width:100%}.market-controls .field:first-child{grid-column:1/-1}.instrument-price{font-size:18px}.toolbar{padding:8px}.toolbar-group{width:100%}.chart-wrap{height:360px;min-height:300px}.rightcol{grid-template-columns:1fr}.rightcol .watch-panel{grid-column:auto}.scanner-results{grid-template-columns:1fr}.position-fields,.position-options,.backtest-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.metric-row{grid-template-columns:repeat(3,1fr)}.section-head,.section-body{padding:10px}.strategy-matrix{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="appbar">
+ <a class="brand" href="./" aria-label="TWOBERICH home"><span class="brandmark">T</span><span><span class="brandname">TWOBERICH</span><span class="brandtag">MARKET INTELLIGENCE TERMINAL</span></span></a>
+ <nav class="mainnav" aria-label="Main navigation"><a class="active" href="#chartCard">Chart</a><a href="#autoScannerCard">Screener</a><a href="#backtestPanel">Strategy tester</a><a href="#signalPanel">Signals</a></nav>
+ <div class="appbar-right"><span class="connection"><i class="dot"></i><span id="headerConnection">Feed not started</span></span><button class="plain-btn" id="notificationBtn" type="button">Enable alerts</button><a class="icon-btn" href="https://github.com/williamseupthimia-prog/twoberich" target="_blank" rel="noopener" aria-label="Open GitHub repository">⌘</a></div>
+</header>
+<div class="ticker"><span class="provider">DERIV PUBLIC MARKET DATA</span><span>Live candles: <strong id="feedMeta">Waiting for connection</strong></span><span>Last price: <strong id="livePrice">—</strong></span><span>Execution: <strong>Disabled · Analysis only</strong></span></div>
+<main class="workspace">
+ <div class="maincol">
+  <section class="panel instrument-panel">
+   <div class="instrument-line">
+    <div class="instrument-identity"><div class="symbol-badge">FX</div><div><div class="instrument-name" id="chartAsset">Select a Deriv market</div><div class="instrument-sub">Deriv catalogue · chart timeframe</div></div></div>
+    <div><div class="instrument-price" id="chartLastPrice">—</div><div class="instrument-change" id="chartStatus">Waiting for market data</div></div>
+   </div>
+   <div class="market-controls">
+    <div class="field"><label for="chartAssetSearch">Find market</label><input id="chartAssetSearch" type="search" placeholder="Search Volatility, Step, Gold…" autocomplete="off"><div class="count-note" id="assetCount">Loading Deriv instruments…</div></div>
+    <div class="field"><label for="chartSymbol">Instrument</label><select id="chartSymbol"><option value="">Loading Deriv markets…</option></select></div>
+    <div class="field strategy-field"><label for="strategy">Analysis profile</label><select id="strategy"><option>Adaptive confluence</option><option>Structure + liquidity</option><option>Trend + momentum</option><option>Range / mean reversion</option></select></div>
+    <button class="primary-btn" id="chartScanBtn" type="button">Load chart</button>
+   </div>
+  </section>
+  <section class="panel chart-card" id="chartCard">
+   <div class="toolbar">
+    <div class="toolbar-group"><span class="toolbar-label">Style</span><button class="chart-btn active" type="button" data-chart-type="Candles">Candles</button><button class="chart-btn" type="button" data-chart-type="Bars">Bars</button><button class="chart-btn" type="button" data-chart-type="Line">Line</button></div>
+    <div class="toolbar-group"><span class="toolbar-label">Interval</span><button class="chart-btn active" type="button" data-chart-tf="M1">1m</button><button class="chart-btn" type="button" data-chart-tf="M5">5m</button><button class="chart-btn" type="button" data-chart-tf="M15">15m</button><button class="chart-btn" type="button" data-chart-tf="H1">1h</button><button class="chart-btn" type="button" data-chart-tf="H4">4h</button></div>
+    <div class="toolbar-group"><span class="toolbar-label">Indicators</span><label class="chart-toggle"><input type="checkbox" id="toggleSma20">SMA 20</label><label class="chart-toggle"><input type="checkbox" id="toggleSma50">SMA 50</label></div>
+    <div class="toolbar-group"><button class="chart-btn" id="fitChart" type="button">Fit</button><button class="chart-btn" id="fullscreenChart" type="button">Expand</button></div>
+   </div>
+   <div class="chart-meta"><span class="chart-ohlc" id="chartLegend">O — &nbsp; H — &nbsp; L — &nbsp; C —</span><span class="chart-state">Historical candles · live updates from Deriv</span></div>
+   <div class="chart-wrap" id="chartWrap">
+    <div id="tvChart" aria-label="Interactive market price chart"></div>
+    <div id="tradeBoxLayer" class="trade-box-layer"></div><div id="shortPositionLayer" class="short-position-layer"></div><div id="shortProjectionStrip" class="short-projection-strip"></div>
+    <div id="chartOverlay" class="chart-overlay">Choose a market, then select Load chart to start the Deriv feed.</div>
+   </div>
+   <div class="chart-bottomline"><span>Crosshair · zoom · pan · autoscale</span><span>Charting library: Lightweight Charts™</span></div>
+   <div class="chart-footnote">This is an independent charting workspace, not an official TradingView product. Market-data availability depends on Deriv's public feed.</div>
+  </section>
+  <div class="lower-grid">
+   <section class="panel" id="signalPanel">
+    <div class="section-head"><div><div class="section-title">Institutional setup analysis</div><div class="section-sub">Deterministic confluence engine · confirmed candle only</div></div><span class="position-preview" id="qualified">—</span></div>
+    <div class="section-body">
+     <div class="signal-result" id="scanResult">Select a market and start analysis. The engine will return NO TRADE when conditions are not strong enough.</div>
+     <div class="feed-grid"><div class="feed-cell">Feed status<strong id="feedMetaMirror">Waiting for connection</strong></div><div class="feed-cell">Last quote<strong id="livePriceMirror">—</strong></div></div>
+    </div>
+   </section>
+   <section class="panel">
+    <div class="section-head"><div><div class="section-title">Market state</div><div class="section-sub">Selected symbol and feed</div></div></div>
+    <div class="section-body"><div class="right-stat"><span>Data source</span><strong>Deriv WebSocket</strong></div><div class="right-stat"><span>Signal mode</span><strong>Closed candle</strong></div><div class="right-stat"><span>Order execution</span><strong>Off</strong></div><div class="right-stat"><span>Risk handling</span><strong>Manual review</strong></div></div>
+   </section>
   </div>
-  <div class="auto-scan-actions"><button class="btn primary" id="autoScanToggle" type="button">Start full scan</button><button class="btn" id="autoScanStop" type="button" disabled>Pause scanner</button></div>
+  <section class="panel position-panel">
+   <div class="section-head"><div><div class="section-title">Long / short position planner</div><div class="section-sub">Draw a manual risk and reward box over the chart</div></div><span class="position-preview" id="shortPositionRRPreview">RR 1:—</span></div>
+   <div class="section-body">
+    <div class="position-fields">
+     <div class="field"><label for="positionDirection">Direction</label><select id="positionDirection"><option value="LONG">Long</option><option value="SHORT">Short</option></select></div>
+     <div class="field"><label for="shortEntryPrice">Entry</label><input id="shortEntryPrice" type="number" step="any" placeholder="Entry price"></div>
+     <div class="field"><label for="shortStopPrice">Stop loss</label><input id="shortStopPrice" type="number" step="any" placeholder="Stop price"></div>
+     <div class="field"><label for="shortTargetPrice">Take profit</label><input id="shortTargetPrice" type="number" step="any" placeholder="Target price"></div>
+     <div class="field"><label for="shortStartOffset">Start offset</label><input id="shortStartOffset" type="number" value="-5"></div>
+     <div class="field"><label for="shortEndOffset">End offset</label><input id="shortEndOffset" type="number" value="25"></div>
+    </div>
+    <details><summary>Position box labels and display</summary>
+     <div class="position-options">
+      <div class="field"><label for="positionEntryLabel">Entry label</label><input id="positionEntryLabel" value="Entry" maxlength="36"></div>
+      <div class="field"><label for="positionStopLabel">Stop label</label><input id="positionStopLabel" value="Stop" maxlength="36"></div>
+      <div class="field"><label for="positionTargetLabel">Target label</label><input id="positionTargetLabel" value="Target" maxlength="36"></div>
+      <div class="field"><label for="positionLabelFormat">Label display</label><select id="positionLabelFormat"><option value="full">Name + price + distance</option><option value="price">Price only</option><option value="name">Name only</option><option value="hidden">Hide zone labels</option></select></div>
+      <label class="position-check"><input type="checkbox" id="positionShowRR" checked> Show risk/reward</label>
+     </div>
+    </details>
+    <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px"><button class="plain-btn" id="drawShortPosition" type="button">Draw position box</button><button class="plain-btn" id="clearShortPosition" type="button">Clear drawing</button><span id="shortPositionStatus" class="position-status">Enter prices to prepare a position box.</span></div>
+   </div>
+  </section>
+  <section class="panel scanner-panel" id="autoScannerCard">
+   <div class="section-head"><div><div class="section-title">Automated multi-market scanner</div><div class="section-sub">Scan the available Deriv catalogue across selected timeframes</div></div><span class="position-preview" id="autoScanSetupCount">0 setups</span></div>
+   <div class="section-body">
+    <div class="scanner-controls"><div class="muted" style="font-size:10px">A+ quality filter · closed-candle confirmation · no orders</div><div style="display:flex;gap:7px"><button class="primary-btn" id="autoScanToggle" type="button">Start full scan</button><button class="plain-btn" id="autoScanStop" type="button" disabled>Pause</button></div></div>
+    <div class="scanner-progress" id="autoScanProgress">Waiting to start</div><div class="scanner-progress" id="autoScanStatus">Automatic scanner is stopped.</div>
+    <div class="scanner-results auto-setup-list" id="autoScanResults"><div class="watch-empty">No scanner results yet. Start the full scan to inspect the catalogue.</div></div>
+    <p class="scanner-help">Scanner results are candidates from deterministic rules, not guaranteed trade outcomes. Inspect each setup and its current status before use.</p>
+   </div>
+  </section>
+  <section class="panel backtest-panel" id="backtestPanel">
+   <div class="section-head"><div><div class="section-title">Historical strategy tester</div><div class="section-sub">Walk-forward evaluation with an out-of-sample segment</div></div><button class="plain-btn" id="runBacktest" type="button">Run backtest</button></div>
+   <div class="section-body">
+    <div class="backtest-controls">
+     <div class="field"><label for="backtestBars">History size</label><select id="backtestBars"><option value="500">500 candles</option><option value="1000" selected>1,000 candles</option><option value="2000">2,000 candles</option></select></div>
+     <div class="field"><label for="backtestHold">Maximum hold</label><select id="backtestHold"><option value="24">24 candles</option><option value="48" selected>48 candles</option><option value="72">72 candles</option><option value="100">100 candles</option></select></div>
+     <div class="field"><label for="backtestCostR">Estimated cost (R)</label><input id="backtestCostR" type="number" step=".01" min="0" max="5" value=".05"></div>
+     <div class="field"><label>Status</label><div id="backtestStatus" class="count-note">Ready when history is available.</div></div>
+    </div>
+    <div class="backtest-results" id="backtestResults">Choose a market and load history before running a backtest.</div>
+   </div>
+  </section>
+  <section class="panel" style="margin-top:12px">
+   <div class="section-head"><div><div class="section-title">Strategy analysis matrix</div><div class="section-sub">Individual detector states from the latest completed candle</div></div></div>
+   <div class="section-body"><div class="strategy-matrix" id="strategyMatrix"></div></div>
+  </section>
+  <section class="panel" style="margin-top:12px">
+   <div class="section-head"><div><div class="section-title">Qualified signal history</div><div class="section-sub">Stored locally in this browser</div></div></div>
+   <div class="section-body"><div class="signal-log" id="signalLog">No qualified signals yet.</div></div>
+  </section>
+  <footer style="padding:18px 4px;text-align:center;color:var(--faint);font-size:9px">TWOBERICH · Independent TradingView-inspired analysis terminal · Not an official TradingView product · Signals are not guarantees.</footer>
  </div>
- <div class="auto-scan-progress-row"><span id="autoScanStatus" class="auto-scan-status">Automatic scanner is stopped.</span><span id="autoScanProgress">Waiting to start</span><strong id="autoScanSetupCount">0 ready</strong></div>
- <div id="autoScanResults"><div class="empty"><strong>No scan completed yet</strong>Start the scanner to analyse all available instruments across the selected timeframes.</div></div>
- <p class="notice auto-scan-note">The scanner sends one history request at a time to avoid flooding the market-data connection. Keep this browser tab open while it works. It refreshes after each complete scan cycle. Scanning and drawing are automatic; demo orders are never placed automatically. Fixed entry is the close of the confirmation candle and will not follow the live price.</p>
+ <aside class="rightcol">
+  <section class="panel right-panel watch-panel">
+   <div class="watch-head"><div><div class="watch-title">Watchlist</div><div class="section-sub">Your saved Deriv markets</div></div><div class="watch-tools"><button class="icon-btn" id="addToWatchlist" type="button" aria-label="Add selected market to watchlist">+</button><button class="icon-btn" id="clearWatchlist" type="button" aria-label="Clear watchlist">×</button></div></div>
+   <div class="watchlist" id="watchlistList"><div class="watch-empty">Your watchlist is empty. Select a market and press +.</div></div>
+   <div class="count-note" style="margin-top:9px">Click a saved market to load its chart.</div>
+  </section>
+  <section class="panel right-panel">
+   <div class="watch-head"><div class="watch-title">Workspace</div><span class="chip" style="font-size:9px;color:var(--cyan)">Analysis only</span></div>
+   <div class="right-stat"><span>Markets found</span><strong id="assetCountSide">—</strong></div>
+   <div class="right-stat"><span>Qualified setups</span><strong id="qualifiedSide">—</strong></div>
+   <div class="right-stat"><span>Timeframe</span><strong id="timeframeLabel">1 minute</strong></div>
+   <div class="right-stat"><span>Strategy profile</span><strong id="profileLabel">Adaptive</strong></div>
+  </section>
+  <section class="panel right-panel">
+   <div class="watch-title">Signal discipline</div>
+   <p class="section-sub" style="line-height:1.7;margin:7px 0 0">The scanner can return NO TRADE. A signal is a rule-based candidate, not a promise of profitability. Validate results on unseen data before risking capital.</p>
+  </section>
+ </aside>
+</main>
+<div class="engine-contract" aria-hidden="true">
+ <input id="assetSearch" type="search"><select id="symbol"><option value="">Loading Deriv assets…</option></select><select id="timeframe"><option value="M1" selected>M1</option><option value="M5">M5</option><option value="M15">M15</option><option value="H1">H1</option><option value="H4">H4</option></select><button id="scanBtn" type="button">Start analysis</button>
 </div>
-<div class="card wide"><div class="cardhead"><h3>Market scanner</h3><span class="chip">25-strategy confluence</span></div><div class="controls">
-<div class="field"><label for="assetSearch">Search Deriv assets</label><input id="assetSearch" type="search" placeholder="Search name or symbol (e.g. Volatility, EURUSD, XAUUSD)" autocomplete="off"><small id="assetCount" class="asset-count">Loading complete Deriv market catalogue…</small><label for="symbol">Market</label><select id="symbol" size="1"><option value="">Loading Deriv assets…</option></select></div>
-<div class="field"><label for="timeframe">Timeframe</label><select id="timeframe"><option>M1</option><option>M5</option><option>M15</option><option>H1</option><option>H4</option></select></div>
-<div class="field"><label for="strategy">Analysis profile</label><select id="strategy"><option>Adaptive confluence</option><option>Structure + liquidity</option><option>Trend + momentum</option><option>Range / mean reversion</option></select></div>
-</div><div class="empty" id="scanResult" style="margin-top:14px"><strong>Ready when data is connected</strong>Live candles and a verified analysis engine are required before TWOBERICH can produce entry, stop-loss, or take-profit levels.</div><p class="notice">Live Deriv candles feed the 25-module analysis engine. Signals are evaluated on closed candles only; the app never places orders.</p><p class="notice" id="feedMeta">Feed not connected yet</p><p class="notice">Latest live price: <strong id="livePrice">—</strong></p></div>
-<div class="card side"><div class="cardhead"><h3>Signal log</h3><span class="chip">Local session</span></div><div class="empty" id="signalLog"><strong>No qualified signals yet</strong>Confirmed candidates will be saved in this browser on this device.</div></div>
-<div class="card full"><div class="cardhead"><h3>Historical strategy validation</h3><span class="chip">Walk-forward backtest</span></div>
-<p class="notice">Backtest the selected Deriv asset and timeframe against historical candles. TWOBERICH tests each strategy separately and the combined 25-strategy confluence. The final 30% of candles is reported separately as out-of-sample data. Enter an estimated full round-trip cost in R units: 0.05R means costs equal 5% of the original stop-risk. Zero means a gross, no-cost comparison.</p>
-<div class="controls backtest-controls">
-<div class="field"><label for="backtestBars">Historical candles</label><select id="backtestBars"><option value="500">500 candles</option><option value="1000">1,000 candles</option><option value="2000" selected>2,000 candles</option></select></div>
-<div class="field"><label for="backtestHold">Maximum holding period</label><select id="backtestHold"><option value="24">24 candles</option><option value="48" selected>48 candles</option><option value="72">72 candles</option><option value="100">100 candles</option></select></div>
-<div class="field"><label for="backtestCostR">Estimated round-trip cost (R)</label><input id="backtestCostR" type="number" min="0" max="5" step="0.01" value="0" inputmode="decimal"></div>
-<div class="field"><label>Run validation</label><button class="btn primary" id="runBacktest" type="button">Backtest selected asset</button></div>
-</div>
-<p id="backtestStatus" class="notice">Choose an instrument and timeframe above, then run a historical test.</p>
-<div id="backtestResults" class="empty" style="margin-top:12px"><strong>No backtest completed yet</strong>Results will include trade count, win rate, net R, average R, profit factor, drawdown and out-of-sample performance.</div>
-</div>
-<div class="card full"><div class="cardhead"><h3>25-strategy analysis matrix</h3><span class="chip">Rule-based · Live evaluation</span></div><p class="notice">Each module evaluates the latest closed candle. Idle means its conditions were not met; BUY/SELL means it contributed a vote. A signal is only qualified when several modules and analysis families agree.</p><div id="strategyMatrix" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px"></div></div>
-<div class="card full"><div class="cardhead"><h3>Build status</h3><span class="chip">Stage 2 · Analysis</span></div><div class="signalrow"><span>Responsive dashboard and installable PWA</span><span class="pill">Ready</span></div><div class="signalrow"><span>Deriv public live market data</span><span class="pill">Connected on demand</span></div><div class="signalrow"><span>25 strategy analysis modules</span><span class="pill">Added</span></div><div class="signalrow"><span>Confluence qualification and adaptive ATR-based SL / TP</span><span class="pill">Added · Requires live validation</span></div><div class="signalrow"><span>Local qualified-signal history</span><span class="pill">Added</span></div></div>
-</section><footer>TWOBERICH · Personal use · Trading involves risk. Signals are not guarantees. | TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc. <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>.</footer></main>
 <script>
-let deferredPrompt;const installBtn=document.getElementById('installBtn');window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;installBtn.hidden=false});installBtn.addEventListener('click',async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.hidden=true});
+let deferredPrompt;const installBtn=document.getElementById('installBtn');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(installBtn)installBtn.hidden=false});
+if(installBtn)installBtn.addEventListener('click',async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBtn.hidden=true});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script><script src="https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js"></script><script src="./src/detectors/liquidity-sweep.js?v=2"></script><script src="./src/detectors/market-structure.js?v=1"></script><script src="./src/detectors/fair-value-gap.js?v=1"></script><script src="./strategy-engine.js?v=7"></script><script src="./src/engine/confirmation-engine.js?v=1"></script><script src="./chart.js?v=12"></script><script src="./market.js?v=12"></script></body></html>
+</script>
+<script src="https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js"></script>
+<script src="./src/detectors/liquidity-sweep.js?v=3"></script>
+<script src="./src/detectors/market-structure.js?v=2"></script>
+<script src="./src/detectors/fair-value-gap.js?v=2"></script>
+<script src="./strategy-engine.js?v=8"></script>
+<script src="./src/engine/confirmation-engine.js?v=2"></script>
+<script src="./chart.js?v=13"></script>
+<script src="./market.js?v=13"></script>
+<script src="./terminal-ui.js?v=1"></script>
+</body>
+</html>
