@@ -9,6 +9,7 @@ A mobile-responsive, TradingView-inspired charting and market-analysis terminal.
 
 - Interactive candlestick, bar and line charts powered by TradingView Lightweight Charts.
 - Public Deriv market catalogue and live candle/quote feed.
+- ZECUSD (Zcash/USD) quick-add in the featured crypto selector; when Deriv's public WebSocket does not expose this MT5 CFD, the terminal reports that broker/MT5 data is required rather than inventing quotes.
 - Searchable Deriv instrument selector and a browser-local watchlist.
 - M1, M5, M15, H1 and H4 chart intervals.
 - SMA 20 and SMA 50 overlays.
