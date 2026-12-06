@@ -1,8 +1,11 @@
 # TWOBERICH Trading Terminal
 
-A lightweight, mobile-responsive, TradingView-inspired market analysis terminal hosted directly from this GitHub repository.
+**Live application:** https://twoberich-terminal.onrender.com/  
+**Source archive:** https://github.com/williamseupthimia-prog/twoberich
 
-## Current build
+A mobile-responsive, TradingView-inspired charting and market-analysis terminal. The current hosted release is a working Deriv-focused analysis MVP; the broader multi-market and live-broker execution scope is documented in [PROJECT_SCOPE.md](./PROJECT_SCOPE.md).
+
+## Current hosted release
 
 - Interactive candlestick, bar and line charts powered by TradingView Lightweight Charts.
 - Public Deriv market catalogue and live candle/quote feed.
@@ -15,11 +18,17 @@ A lightweight, mobile-responsive, TradingView-inspired market analysis terminal 
 - Optional browser notifications for qualified analysis events.
 - Progressive Web App shell and offline caching for the application shell.
 
-## Important limits
+## Current release limitations
 
-This is an independent charting application, not TradingView and not affiliated with TradingView. The chart uses TradingView Lightweight Charts as a rendering library. TWOBERICH does not place trades, connect to a brokerage account, or request trading credentials. The strategy engine is deterministic rule-based analysis; it is not a trained machine-learning model. Live data availability depends on Deriv's public endpoints and the visitor's network connection. Browser notifications require permission.
+The deployed release is an **analysis terminal**, not a live brokerage terminal. It does not place live orders, connect to brokerage accounts, or request broker credentials. It currently retrieves market data from Deriv's public market-data service; coverage for all requested Forex, Gold, Crypto, Stocks/Indices and Commodities providers is not yet integrated. The strategy engine is deterministic rule-based analysis, not a trained AI model. Watchlists and qualified-signal history are stored in the browser only and do not synchronize across devices.
 
-The watchlist and qualified signal history are stored in the local browser only. They do not sync across devices.
+The platform software is intended to remain free with no feature paywalls. This does not make third-party market data, exchange licensing, broker execution, spreads, commissions, swaps, or scaled infrastructure free. See [PROJECT_SCOPE.md](./PROJECT_SCOPE.md) for the planned connector matrix and cost boundaries.
+
+## Deployment and internet access
+
+The public site is hosted as a static site on Render and is connected to this repository's `main` branch. New commits pushed to `main` trigger automatic deployment. The app requires an internet connection for the external charting library and live Deriv market-data feed; the PWA service worker caches the application shell for repeat visits, but live prices and broker functions are not available offline.
+
+A GitHub Pages workflow is also present as a secondary publishing route. The Render-hosted URL above is the current primary link.
 
 ## Local development
 
@@ -28,12 +37,6 @@ The watchlist and qualified signal history are stored in the local browser only.
 3. Open the local site in a browser.
 4. Select an instrument from the Deriv catalogue and choose **Load chart**.
 5. Start the multi-market scanner or run a backtest after candle history has loaded.
-
-The site loads Lightweight Charts from a CDN, so an internet connection is required for the charting library and public market data.
-
-## GitHub Pages deployment
-
-The repository includes `.github/workflows/pages.yml`. Merging changes into `main` triggers the GitHub Actions workflow to publish the repository root to GitHub Pages. Review the Actions run for the deployment result.
 
 ## Main files
 
@@ -49,4 +52,4 @@ The repository includes `.github/workflows/pages.yml`. Merging changes into `mai
 
 ## Risk notice
 
-Market analysis is educational software, not investment advice. A qualified setup can fail. Validate the engine with realistic costs, out-of-sample history and a demo account before considering any live decision.
+Market analysis is educational software, not investment advice. A qualified setup can fail. Validate the engine with realistic costs, out-of-sample history and a demo account before considering any live decision. Live trading, when added, must require explicit account authorization, risk limits and a demo-first validation path.
