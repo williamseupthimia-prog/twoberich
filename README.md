@@ -31,6 +31,10 @@ The public site is hosted as a static site on Render and is connected to this re
 
 A GitHub Pages workflow is also present as a secondary publishing route. The Render-hosted URL above is the current primary link.
 
+## Connect the actual Deriv MT5 ZECUSD feed
+
+Follow the [MT5 bridge installation guide](./MQL5/Experts/README.md). The bridge EA must be installed and running in your Deriv MT5 terminal before the ZECUSD chart in TWOBERICH can receive live candles.
+
 ## Local development
 
 1. Clone this repository.
@@ -46,6 +50,7 @@ A GitHub Pages workflow is also present as a secondary publishing route. The Ren
 - `market.js` — Deriv market catalogue, public WebSocket data feed, MT5-specific ZECUSD route and scanner orchestration.
 - `mt5-bridge-client.js` — Browser client for the cloud MT5 market-data bridge.
 - `MQL5/Experts/TWOBERICH_MT5_Bridge.mq5` — MT5 Expert Advisor that publishes actual terminal candles; it does not trade.
+- `MQL5/Experts/README.md` — MT5 bridge installation and troubleshooting guide.
 - `api/mt5_bridge/main.py` — Authenticated cloud ingestion API and read-only candle endpoint.
 - `chart.js` — Interactive chart, indicators and position drawings.
 - `strategy-engine.js` — Deterministic rule-based strategy modules and backtesting.
