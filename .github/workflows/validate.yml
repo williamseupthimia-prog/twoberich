@@ -29,6 +29,8 @@ jobs:
             chart.js \
             market.js \
             mt5-bridge-client.js \
+            mt4-bridge-client.js \
+            mt4-indicators.js \
             strategy-engine.js \
             src/detectors/liquidity-sweep.js \
             src/detectors/market-structure.js \
