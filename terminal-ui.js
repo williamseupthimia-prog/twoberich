@@ -29,8 +29,6 @@
       list.appendChild(empty);
       return;
     }
-    saved = saved.filter(code => !!optionFor(code));
-    try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (_) {}
     saved.forEach(code => {
       const option = optionFor(code);
       const row = document.createElement('div');
