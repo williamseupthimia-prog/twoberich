@@ -41,7 +41,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:10px;padding:11px 0}
     <div><div class="instrument-price" id="chartLastPrice">—</div><div class="instrument-change" id="chartStatus">Waiting for market data</div></div>
    </div>
    <div class="market-controls">
-    <div class="field"><label for="chartAssetSearch">Find market</label><input id="chartAssetSearch" type="search" placeholder="Search Volatility, Step, Gold…" autocomplete="off"><div class="count-note" id="assetCount">Loading Deriv instruments…</div></div>
+    <div class="field"><label for="chartAssetSearch">Find market</label><input id="chartAssetSearch" type="search" placeholder="Search ZECUSD, Volatility, Step, Gold…" autocomplete="off"><div class="count-note" id="assetCount">Loading Deriv instruments…</div></div>
     <div class="field"><label for="chartSymbol">Instrument</label><select id="chartSymbol"><option value="">Loading Deriv markets…</option></select></div>
     <div class="field strategy-field"><label for="strategy">Analysis profile</label><select id="strategy"><option>Adaptive confluence</option><option>Structure + liquidity</option><option>Trend + momentum</option><option>Range / mean reversion</option></select></div>
     <button class="primary-btn" id="chartScanBtn" type="button">Load chart</button>
@@ -165,7 +165,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./strategy-engine.js?v=8"></script>
 <script src="./src/engine/confirmation-engine.js?v=2"></script>
 <script src="./chart.js?v=13"></script>
-<script src="./market.js?v=13"></script>
+<script src="./market.js?v=14"></script>
 <script src="./terminal-ui.js?v=1"></script>
 </body>
 </html>
