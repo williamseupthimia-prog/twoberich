@@ -120,7 +120,7 @@ The current Render static-site deployment is a public static website. Hosting-pl
 - [ ] Smoke-test the public page in a normal browser and on a mobile browser.
 - [ ] Install and compile the TWOBERICH MT5 bridge EA in the user's Deriv MT5 terminal.
 - [ ] Allow the bridge URL in MT5 WebRequest settings and enter the ingestion token in EA inputs.
-- [ ] Verify incoming live ZECUSD candles from the connected MT5 terminal.
+- [ ] Verify incoming live ZECUSD candles from the connected MT5 terminal (requires user-side EA installation).
 - [ ] Verify live Deriv WebSocket connection from the deployed origin.
 - [ ] Add and test Forex/Gold provider connector.
 - [ ] Add and test Crypto provider connector.
