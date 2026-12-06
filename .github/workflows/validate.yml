@@ -1,0 +1,65 @@
+name: Validate Trading Terminal
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        run: |
+          set -e
+          for file in \
+            terminal-ui.js \
+            chart.js \
+            market.js \
+            strategy-engine.js \
+            src/detectors/liquidity-sweep.js \
+            src/detectors/market-structure.js \
+            src/detectors/fair-value-gap.js \
+            src/engine/confirmation-engine.js
+          do
+            node --check "$file"
+          done
+
+      - name: Check page DOM contract
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+          const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+          if (duplicates.length) {
+            console.error('Duplicate DOM ids:', [...new Set(duplicates)].join(', '));
+            process.exit(1);
+          }
+          const required = [
+            'tvChart', 'chartCard', 'chartStatus', 'chartOverlay',
+            'chartSymbol', 'chartAssetSearch', 'symbol', 'timeframe',
+            'strategy', 'scanBtn', 'scanResult', 'qualified',
+            'autoScanToggle', 'autoScanStop', 'autoScanResults',
+            'runBacktest', 'backtestResults', 'strategyMatrix',
+            'signalLog', 'shortPositionLayer', 'tradeBoxLayer'
+          ];
+          const missing = required.filter(id => !ids.includes(id));
+          if (missing.length) {
+            console.error('Missing required chart/engine elements:', missing.join(', '));
+            process.exit(1);
+          }
+          console.log('DOM contract passed:', required.length, 'required elements; no duplicate ids.');
+          NODE
