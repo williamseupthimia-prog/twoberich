@@ -46,10 +46,17 @@
       symbol.appendChild(name);
       button.appendChild(symbol);
       const marker = document.createElement('span');
-      marker.className = 'watch-remove';
+      marker.className = 'watch-arrow';
       marker.textContent = '›';
       button.appendChild(marker);
       row.appendChild(button);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'watch-remove';
+      remove.dataset.removeWatch = code;
+      remove.setAttribute('aria-label', 'Remove ' + code + ' from watchlist');
+      remove.textContent = '×';
+      row.appendChild(remove);
       list.appendChild(row);
     });
   }
@@ -79,6 +86,12 @@
   $('addToWatchlist')?.addEventListener('click', addSelected);
   $('clearWatchlist')?.addEventListener('click', () => { saved = []; save(); });
   list?.addEventListener('click', event => {
+    const remove = event.target.closest('[data-remove-watch]');
+    if (remove) {
+      saved = saved.filter(code => code !== remove.dataset.removeWatch);
+      save();
+      return;
+    }
     const button = event.target.closest('[data-watch-symbol]');
     if (button) choose(button.dataset.watchSymbol);
   });
