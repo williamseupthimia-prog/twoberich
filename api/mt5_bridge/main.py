@@ -85,6 +85,7 @@ def ingest(payload: dict[str, Any], authorization: str | None = Header(default=N
         raise HTTPException(status_code=400, detail="Payload must contain a symbol and timeframes object.")
 
     accepted: dict[str, int] = {}
+    need_full_history = False
     received_at = int(time.time())
 
     with lock:
@@ -103,6 +104,8 @@ def ingest(payload: dict[str, Any], authorization: str | None = Header(default=N
             key = symbol + "|" + tf
             full = bool(frame.get("full", False))
             current = store.get(key)
+            if current is None and not full:
+                need_full_history = True
             if full or current is None:
                 merged = {bar["time"]: bar for bar in clean}
             else:
@@ -128,7 +131,13 @@ def ingest(payload: dict[str, Any], authorization: str | None = Header(default=N
     if not accepted:
         raise HTTPException(status_code=400, detail="No valid candle frames were received.")
 
-    return {"ok": True, "symbol": symbol, "accepted": accepted, "received_at": received_at}
+    return {
+        "ok": True,
+        "symbol": symbol,
+        "accepted": accepted,
+        "received_at": received_at,
+        "need_full_history": need_full_history,
+    }
 
 
 def _safe_number(value: Any) -> float | None:
