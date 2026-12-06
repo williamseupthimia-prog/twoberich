@@ -391,7 +391,6 @@ function startBacktestSelected(){
   return;
  }
  if(activeSubscription){try{ws.send(JSON.stringify({forget:activeSubscription}))}catch(_){}activeSubscription=null}
- const count=Math.max(100,Math.min(2000,Number($('backtestBars')?.value||2000)));
  const statusText=$('backtestStatus');
  if(statusText)statusText.textContent='Requesting '+count+' historical '+$('timeframe').value+' candles for '+selectedName+'…';
  setStatus('Downloading backtest history…');
