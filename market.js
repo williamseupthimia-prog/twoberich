@@ -200,7 +200,11 @@ function connect(){
    })).filter(c=>Number.isFinite(c.time)&&Number.isFinite(c.open)&&Number.isFinite(c.high)&&Number.isFinite(c.low)&&Number.isFinite(c.close));
    if(!bars.length){
     setStatus('No candle history');
-    setMessage('No candles returned','This market may be closed, suspended, or may not provide candle history. Choose another instrument.');
+    if(selectedCode==='ZECUSD'){
+     setMessage('ZECUSD requires its broker feed', 'Deriv lists ZEC/USD as a CFD on MT5, Deriv X and cTrader, but this public chart endpoint returned no candles. The pair is available in the selector; a compatible Deriv MT5/CFD market-data connection is needed to display its live chart.');
+    }else{
+     setMessage('No candles returned','This market may be closed, suspended, or may not provide candle history. Choose another instrument.');
+    }
     return;
    }
    historyLoaded=true;
