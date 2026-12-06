@@ -60,6 +60,10 @@ The hosted baseline currently includes:
 
 The current baseline does not yet include universal multi-provider coverage, synchronized user accounts, cloud-saved layouts, broker order execution, or the complete TradingView-equivalent drawing/indicator/scripting catalogue.
 
+## MT4 indicator loading and chart attachment
+
+TWOBERICH includes an MT4 publisher EA and a web indicator panel. The MT4 EA publishes M1/M5/M15/H1/H4 candle bars plus up to five indicator buffer streams to the cloud MT4 endpoints. The website can register those streams by indicator name and buffer index and draw their real MT4 values over the currently selected chart. Custom .ex4 binaries are not executed by the browser: they must be installed in MT4's MQL4/Indicators folder, and the MT4 EA invokes them with iCustom using their default input values. Indicator-specific non-default inputs require an adapter. The web panel's file picker only reads a filename to prefill a name; it does not install or upload binaries to the terminal. The bridge EA only reads data and never sends trade requests.
+
 ## ZECUSD pair handling
 
 Deriv's cryptocurrency market pages list ZEC/USD as a CFD instrument on Deriv MT5, Deriv X and cTrader. TWOBERICH exposes the exact symbol `ZECUSD` in a featured crypto selector and routes it to a dedicated MT5 bridge. The user attaches `MQL5/Experts/TWOBERICH_MT5_Bridge.mq5` to the ZECUSD chart in their Deriv MT5 terminal. The EA publishes candle history and incremental updates for M1, M5, M15, H1 and H4 to the authenticated cloud endpoint. The hosted browser client reads those candles and feeds the existing chart and analysis engine. No Deriv account password is requested by the website, and the EA does not place or modify trades. The public-options market-data endpoint is not used as a substitute for the MT5 CFD feed.
