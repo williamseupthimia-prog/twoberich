@@ -62,7 +62,7 @@ The current baseline does not yet include universal multi-provider coverage, syn
 
 ## ZECUSD pair handling
 
-Deriv's cryptocurrency market pages list ZEC/USD as a CFD instrument on Deriv MT5, Deriv X and cTrader. TWOBERICH now exposes the exact symbol code `ZECUSD` in a featured crypto selector. If the public Deriv WebSocket active-symbol catalogue omits it, the app retains it only as a clearly marked manual quick-add, tries the requested symbol for chart history when selected, and does not include this unverified fallback in the automatic scanner. If the public endpoint rejects the request or returns no candle data, a Deriv MT5/CFD broker-feed connector is required. No fake symbol status, OHLC history or price is generated.
+Deriv's cryptocurrency market pages list ZEC/USD as a CFD instrument on Deriv MT5, Deriv X and cTrader. TWOBERICH exposes the exact symbol `ZECUSD` in a featured crypto selector and routes it to a dedicated MT5 bridge. The user attaches `MQL5/Experts/TWOBERICH_MT5_Bridge.mq5` to the ZECUSD chart in their Deriv MT5 terminal. The EA publishes candle history and incremental updates for M1, M5, M15, H1 and H4 to the authenticated cloud endpoint. The hosted browser client reads those candles and feeds the existing chart and analysis engine. No Deriv account password is requested by the website, and the EA does not place or modify trades. The public-options market-data endpoint is not used as a substitute for the MT5 CFD feed.
 
 ## Market-data connector plan
 
@@ -105,7 +105,9 @@ The current Render static-site deployment is a public static website. Hosting-pl
 - Public URL: https://twoberich-terminal.onrender.com/
 - Branch: `main`.
 - Auto-deploy: enabled for new commits to `main`.
-- Client assets: HTML, CSS/inline styles, JavaScript, PWA manifest and service worker.
+- Client assets: HTML, CSS/inline styles, JavaScript, PWA manifest, service worker and MT5 bridge browser client.
+- MT5 bridge service: FastAPI ingestion endpoint with bearer-token protection for data publishers and read-only candle endpoint for the website.
+- MT5 source: user's connected Deriv MT5 terminal via a dedicated non-trading MQL5 Expert Advisor.
 - External network dependencies: Lightweight Charts CDN and Deriv public market-data WebSocket.
 - Offline behavior: cached application shell only; live quotes and external APIs require internet.
 
@@ -116,6 +118,9 @@ The current Render static-site deployment is a public static website. Hosting-pl
 - [x] Automatic redeploy on pushes to `main` enabled.
 - [x] Existing analysis baseline documented.
 - [ ] Smoke-test the public page in a normal browser and on a mobile browser.
+- [ ] Install and compile the TWOBERICH MT5 bridge EA in the user's Deriv MT5 terminal.
+- [ ] Allow the bridge URL in MT5 WebRequest settings and enter the ingestion token in EA inputs.
+- [ ] Verify incoming live ZECUSD candles from the connected MT5 terminal.
 - [ ] Verify live Deriv WebSocket connection from the deployed origin.
 - [ ] Add and test Forex/Gold provider connector.
 - [ ] Add and test Crypto provider connector.
