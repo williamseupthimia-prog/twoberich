@@ -136,7 +136,15 @@ bool Publish()
    string response = CharArrayToString(result, 0, -1, CP_UTF8);
    if(status >= 200 && status < 300)
    {
-      InitialHistorySent = true;
+      if(StringFind(response, "\"need_full_history\":true") >= 0)
+      {
+         InitialHistorySent = false;
+         Print("TWOBERICH bridge: cloud cache needs full candle history; resending history on the next timer cycle.");
+      }
+      else
+      {
+         InitialHistorySent = true;
+      }
       Print("TWOBERICH bridge: ", ActiveSymbol, " candles published. HTTP ", status, ". ", response);
       return true;
    }
