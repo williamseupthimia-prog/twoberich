@@ -1,0 +1,126 @@
+# TWOBERICH TERMINAL — Product Scope and Delivery Archive
+
+## Product goal
+
+Build an independent, free-to-use TradingView-inspired terminal for charting, technical analysis, scanning, backtesting, paper trading and authorized live trading. The interface must work in a desktop browser, on mobile browsers and as an installable Progressive Web App (PWA). No subscription tiers or premium-only feature gates are intended.
+
+This project is not TradingView and is not affiliated with TradingView. It may use open-source chart-rendering libraries under their own licenses; chart-rendering libraries do not automatically provide market data, broker access, or every feature of TradingView.
+
+## Requested market coverage
+
+1. Forex
+2. Gold
+3. Crypto
+4. Deriv synthetic indices
+5. Stocks and indices
+6. Commodities
+
+## Platform capability target
+
+### Charting
+- Candlestick, bar, line and area views.
+- Intraday, daily, weekly and monthly timeframes where data sources support them.
+- Multiple charts, synchronized crosshairs, symbol linking and saved layouts.
+- Drawing tools: trendlines, horizontal/vertical lines, channels, Fibonacci tools, rectangles and text labels.
+- Indicator overlays and oscillators with adjustable parameters.
+- Historical chart navigation and replay where historical data is available.
+
+### Analysis and research
+- Built-in technical indicators and custom indicator framework.
+- Market structure, BOS/CHoCH/MSS, liquidity sweeps, order blocks, fair-value gaps, supply/demand and trend analysis.
+- Multi-timeframe confirmation and configurable signal rules.
+- Multi-symbol scanner, watchlists, alerts and browser notifications.
+- Strategy scripting, walk-forward and out-of-sample backtesting, trade journal and performance analytics.
+- A clear NO TRADE / WAIT state when conditions are not met; no fabricated entries.
+
+### Trading
+- Paper trading/simulation.
+- Broker connectors for supported providers.
+- Secure authorization flow; never ask users to paste account passwords or store raw broker secrets in source code.
+- Live order placement only after the user explicitly connects an account and enables live trading.
+- Pre-trade checks for symbol availability, volume/lot constraints, minimum stop distance, margin, spread, market hours and account risk limits.
+- Position management, order history, trade journal, stop-loss and take-profit controls.
+- Demo-first testing and visible confirmation before live execution.
+
+**Delivery status:** the currently deployed release is analysis-only. It does not connect to brokerage accounts or place orders. Live trading is a future integration milestone, not an available feature today.
+
+## Current release status
+
+The hosted baseline currently includes:
+- Deriv public-market catalogue and live candle/quote feed.
+- Lightweight Charts-based chart view.
+- M1, M5, M15, H1 and H4 timeframes.
+- SMA 20 and SMA 50 overlays.
+- Manual long/short risk-position drawings.
+- Rule-based market structure, liquidity sweep, fair-value-gap and 25-module confluence analysis.
+- Multi-market Deriv scanner and historical backtesting.
+- Browser-local watchlist and optional browser notifications.
+- PWA shell with service-worker caching.
+
+The current baseline does not yet include universal multi-provider coverage, synchronized user accounts, cloud-saved layouts, broker order execution, or the complete TradingView-equivalent drawing/indicator/scripting catalogue.
+
+## Market-data connector plan
+
+| Market group | Intended connection | Free-data boundary |
+|---|---|---|
+| Deriv synthetic indices | Deriv public market-data API/WebSocket; account-authorized trading API in a later phase | Public feed availability and terms are controlled by Deriv. Live order access needs an authorized account. |
+| Forex and Gold | Broker or market-data provider API | Free/demo or delayed data may be available; provider-specific real-time entitlements and execution charges can apply. |
+| Crypto | Exchange market-data WebSocket/REST APIs | Public market data is often available without a subscription, subject to exchange limits and terms. Trading fees still apply. |
+| Stocks and indices | Licensed exchange feed or broker market-data API | Real-time exchange data is commonly subject to exchange entitlements or fees; delayed data may be a free alternative. |
+| Commodities | Broker or licensed market-data API | Availability, delay and redistribution rights vary by provider and instrument. |
+
+No connector should be represented as integrated until it is implemented and tested against the provider's current API, terms and symbol specifications. Data-feed licensing must permit the intended display and redistribution model.
+
+## Costs that cannot honestly be promised away
+
+The application can keep its own source code and features free. Third-party costs may still apply:
+- Exchange real-time market-data subscriptions, entitlements and redistribution licenses.
+- Broker spreads, commissions, swaps/financing, conversion and withdrawal charges.
+- Exchange or broker trading fees and account-specific minimums.
+- Paid API plans or higher rate limits if free public endpoints are insufficient.
+- Optional paid hosting, storage, monitoring or database capacity as usage grows.
+- Domain registration if a custom domain is added.
+
+The current Render static-site deployment is a public static website. Hosting-plan limits and provider terms can change; a production launch should recheck them. A static host does not provide a secure trading backend by itself.
+
+## Security and reliability requirements for live trading
+
+- Use OAuth or the broker's official authorization flow where available.
+- Keep private API secrets out of GitHub, browser source, logs and public configuration.
+- Use a backend secret store for server-side broker credentials if the selected integration requires them.
+- Default to analysis/paper mode after account connection; require a separate explicit user action to enable live execution.
+- Apply per-trade risk limits, daily loss limits, max-position limits and an emergency disable switch.
+- Record order requests, broker responses and user-authorized settings without exposing secrets.
+- Test symbol mapping, precision, min/max volume, stop-distance and margin rules on demo accounts first.
+
+## Deployment architecture
+
+- Source of truth: GitHub repository `williamseupthimia-prog/twoberich`.
+- Primary public static host: Render static site `twoberich-terminal`.
+- Public URL: https://twoberich-terminal.onrender.com/
+- Branch: `main`.
+- Auto-deploy: enabled for new commits to `main`.
+- Client assets: HTML, CSS/inline styles, JavaScript, PWA manifest and service worker.
+- External network dependencies: Lightweight Charts CDN and Deriv public market-data WebSocket.
+- Offline behavior: cached application shell only; live quotes and external APIs require internet.
+
+## Release acceptance checklist
+
+- [x] Source archived in a public GitHub repository.
+- [x] Static site created and Render reports its first deployment as succeeded.
+- [x] Automatic redeploy on pushes to `main` enabled.
+- [x] Existing analysis baseline documented.
+- [ ] Smoke-test the public page in a normal browser and on a mobile browser.
+- [ ] Verify live Deriv WebSocket connection from the deployed origin.
+- [ ] Add and test Forex/Gold provider connector.
+- [ ] Add and test Crypto provider connector.
+- [ ] Add and test Stocks/Indices provider connector.
+- [ ] Add and test Commodities provider connector.
+- [ ] Add cloud accounts and cross-device synchronization.
+- [ ] Add paper-trading ledger and broker-independent execution simulator.
+- [ ] Integrate first broker through official authorization and demo environment.
+- [ ] Complete pre-trade risk, execution and audit tests before enabling live orders.
+
+## Risk statement
+
+This software is a technical tool, not financial advice or a guarantee of trading performance. Signals can fail and backtests can overstate real results. Users must validate strategies with realistic spreads, fees, slippage and out-of-sample data before making trading decisions.
