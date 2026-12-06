@@ -9,7 +9,7 @@ A mobile-responsive, TradingView-inspired charting and market-analysis terminal.
 
 - Interactive candlestick, bar and line charts powered by TradingView Lightweight Charts.
 - Public Deriv market catalogue and live candle/quote feed.
-- ZECUSD (Zcash/USD) quick-add in the featured crypto selector; when Deriv's public WebSocket does not expose this MT5 CFD, the terminal reports that broker/MT5 data is required rather than inventing quotes.
+- ZECUSD (Zcash/USD) is routed through the dedicated Deriv MT5 bridge, not the public options WebSocket. It receives real terminal candles after the MT5 Expert Advisor is installed and connected.
 - Searchable Deriv instrument selector and a browser-local watchlist.
 - M1, M5, M15, H1 and H4 chart intervals.
 - SMA 20 and SMA 50 overlays.
@@ -43,7 +43,10 @@ A GitHub Pages workflow is also present as a secondary publishing route. The Ren
 
 - `index.html` — Trading terminal interface.
 - `terminal-ui.js` — Watchlist, notification permission and UI synchronization.
-- `market.js` — Deriv market catalogue, public WebSocket data feed and scanner orchestration.
+- `market.js` — Deriv market catalogue, public WebSocket data feed, MT5-specific ZECUSD route and scanner orchestration.
+- `mt5-bridge-client.js` — Browser client for the cloud MT5 market-data bridge.
+- `MQL5/Experts/TWOBERICH_MT5_Bridge.mq5` — MT5 Expert Advisor that publishes actual terminal candles; it does not trade.
+- `api/mt5_bridge/main.py` — Authenticated cloud ingestion API and read-only candle endpoint.
 - `chart.js` — Interactive chart, indicators and position drawings.
 - `strategy-engine.js` — Deterministic rule-based strategy modules and backtesting.
 - `src/detectors/` — Market structure, liquidity sweep and fair-value-gap detectors.
