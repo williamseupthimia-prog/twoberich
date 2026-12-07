@@ -8,7 +8,7 @@ let ma20Series=null,ma50Series=null,ema20Series=null,ema50Series=null,bbUpperSer
 let activeType='Candles',bars=[],symbolLabel='',timeframe='M5',priceLines=[],currentSignal=null;
 let ready=false,resizeObserver=null,tradeLowSeries=null,tradeHighSeries=null,manualPosition=null;
 let indicatorState={ema20:false,ema50:false,bollinger:false};
-let oscillatorChart=null,oscillatorSeries=[],activeOscillator=null,oscillatorResizeObserver=null,syncingRange=false;
+let oscillatorChart=null,oscillatorSeries=[],activeOscillator=null,oscillatorResizeObserver=null,oscillatorHasFitted=false,syncingRange=false;
 let replayFullBars=null,replayIndex=-1,replayTimer=null,replaySpeed=1;
 const externalIndicatorSeries=new Map();
 const priceFormat={type:'price',precision:8,minMove:0.00000001};
@@ -263,6 +263,8 @@ function setIndicator(key,visible){
 function getIndicatorState(key){return !!indicatorState[key];}
 function refreshIndicatorData(){
  if(!chart||!bars.length)return;
+ areaSeries?.setData(bars.map(x=>({time:x.time,value:x.close})));
+ baselineSeries?.setData(bars.map(x=>({time:x.time,value:x.close})));
  ema20Series?.setData(emaValues(bars,20));
  ema50Series?.setData(emaValues(bars,50));
  const bands=bollingerValues(bars,20,2);
@@ -311,13 +313,14 @@ function refreshOscillator(){
  oscillatorSeries[0].setData(activeOscillator==='macd'?data.line:activeOscillator==='stochastic'?data.k:data.main);
  oscillatorSeries[1].applyOptions({visible:activeOscillator==='macd'||activeOscillator==='stochastic'});
  oscillatorSeries[1].setData(activeOscillator==='macd'?data.signal:activeOscillator==='stochastic'?data.d:[]);
- try{oscillatorChart.timeScale().fitContent();}catch(_){}
+ if(!oscillatorHasFitted){try{oscillatorChart.timeScale().fitContent();}catch(_){}oscillatorHasFitted=true;}
  const pane=$('tvOscillatorPane');if(pane)pane.hidden=false;
 }
 function setOscillator(type){
  const allowed=[null,'none','rsi','macd','stochastic','atr'];
  if(!allowed.includes(type))return false;
  activeOscillator=!type||type==='none'?null:type;
+ oscillatorHasFitted=false;
  const pane=$('tvOscillatorPane');if(pane)pane.hidden=!activeOscillator;
  if(activeOscillator)refreshOscillator();
  return true;
@@ -415,6 +418,8 @@ function drawAll(){
  bars=normalise(bars);
  candleSeries.setData(bars);barSeries.setData(bars);
  lineSeries.setData(bars.map(x=>({time:x.time,value:x.close})));
+ areaSeries.setData(bars.map(x=>({time:x.time,value:x.close})));
+ baselineSeries.setData(bars.map(x=>({time:x.time,value:x.close})));
  ma20Series.setData(movingAverage(bars,20));ma50Series.setData(movingAverage(bars,50));
  refreshIndicatorData();refreshOscillator();
  updateLegend(bars[bars.length-1]);
