@@ -8,7 +8,7 @@ let ma20Series=null,ma50Series=null,ema20Series=null,ema50Series=null,bbUpperSer
 let wma20Series=null,hma20Series=null,donchianUpperSeries=null,donchianLowerSeries=null,supertrendSeries=null,keltnerUpperSeries=null,keltnerLowerSeries=null,vwapSeries=null,ichimokuConversionSeries=null,ichimokuBaseSeries=null,sarSeries=null;
 let activeType='Candles',bars=[],symbolLabel='',timeframe='M5',priceLines=[],currentSignal=null;
 let ready=false,resizeObserver=null,tradeLowSeries=null,tradeHighSeries=null,manualPosition=null;
-let indicatorState={ema20:false,ema50:false,bollinger:false,wma20:false,hma20:false,donchian:false,supertrend:false,keltner:false,vwap:false,ichimoku:false,parabolicSar:false};
+let indicatorState={ema20:false,ema50:false,bollinger:false};
 let oscillatorChart=null,oscillatorSeries=[],activeOscillator=null,oscillatorResizeObserver=null,oscillatorHasFitted=false,syncingRange=false;
 let replayFullBars=null,replayIndex=-1,replayTimer=null,replaySpeed=1;
 const externalIndicatorSeries=new Map();
