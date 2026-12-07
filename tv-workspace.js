@@ -4,11 +4,13 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const bottomNames = ['trading','script','strategy','markets','indicators'];
-  const rightNames = ['watchlist','objects','alerts','details','news'];
+  const rightNames = ['trade','watchlist','objects','alerts','details','news'];
   const ALERT_KEY = 'twoberich-chart-alerts-v1';
   let alerts = readAlerts();
   let lastAlertPrice = null;
   let lastAlertSymbol = '';
+  const PAPER_KEY='twoberich-paper-trading-v1';
+  let paperState=readPaperState();
   let rightDrawerOpen = false;
 
   function readAlerts() {
@@ -76,7 +78,7 @@
     if(sidebar)sidebar.classList.add('open');
     rightDrawerOpen=true;
     const title=$('tvRightDrawerTitle');
-    if(title)title.textContent=({watchlist:'Watchlist',objects:'Object tree',alerts:'Alerts',details:'Symbol details',news:'Market news'})[name]||name;
+    if(title)title.textContent=({trade:'Paper trading',watchlist:'Watchlist',objects:'Object tree',alerts:'Alerts',details:'Symbol details',news:'Market news'})[name]||name;
     if (name==='details') updateDetails();
   }
   function closeRightDrawer() {
@@ -107,6 +109,162 @@
     const price = $('tvDetailPrice'); if(price) price.textContent = $('livePrice')?.textContent || $('chartLastPrice')?.textContent || '—';
     const connection = $('tvDetailConnection'); if(connection) connection.textContent = $('headerConnection')?.textContent || 'Waiting';
     const timeframe = $('tvDetailTimeframe'); if(timeframe) timeframe.textContent = activeTimeframe();
+  }
+  function readPaperState() {
+    try {
+      const raw=JSON.parse(localStorage.getItem(PAPER_KEY)||'null');
+      if(raw&&typeof raw==='object')return {
+        balance:Number.isFinite(Number(raw.balance))?Number(raw.balance):10000,
+        positions:Array.isArray(raw.positions)?raw.positions:[],
+        pending:Array.isArray(raw.pending)?raw.pending:[],
+        history:Array.isArray(raw.history)?raw.history.slice(0,100):[]
+      };
+    } catch (_) {}
+    return {balance:10000,positions:[],pending:[],history:[]};
+  }
+  function savePaperState() {
+    try { localStorage.setItem(PAPER_KEY,JSON.stringify(paperState)); } catch (_) {}
+  }
+  function paperPnl(position,price) {
+    const direction=position.side==='BUY'?1:-1;
+    return (Number(price)-Number(position.entry))*Number(position.quantity)*direction;
+  }
+  function numberText(value) {
+    const n=Number(value);
+    return Number.isFinite(n)?n.toFixed(2):'—';
+  }
+  function paperEmpty(root,message) {
+    const node=document.createElement('div');node.className='tv-paper-empty';node.textContent=message;root.appendChild(node);
+  }
+  function paperRow(root,title,detail,value,actionText,action) {
+    const row=document.createElement('div');row.className='tv-paper-row';
+    const main=document.createElement('div');
+    const strong=document.createElement('strong');strong.textContent=title;
+    const small=document.createElement('small');small.textContent=detail;
+    main.append(strong,small);
+    const amount=document.createElement('strong');amount.textContent=value.text;amount.className=value.className||'';
+    row.append(main,amount);
+    if(actionText){
+      const button=document.createElement('button');button.type='button';button.textContent=actionText;button.addEventListener('click',action);
+      row.appendChild(button);
+    }
+    root.appendChild(row);
+  }
+  function renderPaperTrading(price=numericPrice(),symbol=String($('chartSymbol')?.value||'')) {
+    const balance=$('tvPaperBalance'),equity=$('tvPaperEquity'),open=$('tvPaperOpenPnl');
+    const positionsRoot=$('tvPaperPositions'),pendingRoot=$('tvPaperPending'),historyRoot=$('tvPaperHistory');
+    if(!balance||!positionsRoot||!pendingRoot||!historyRoot)return;
+    let floating=0;
+    paperState.positions.forEach(position=>{
+      if(position.symbol===symbol&&Number.isFinite(price))floating+=paperPnl(position,price);
+    });
+    balance.textContent=numberText(paperState.balance);
+    equity.textContent=numberText(paperState.balance+floating);
+    open.textContent=(floating>=0?'+':'')+numberText(floating);
+    open.style.color=floating>=0?'#38c8a5':'#ef6d7a';
+    $('tvPaperSymbol').textContent=activeSymbol();
+    $('tvPaperPrice').textContent=Number.isFinite(price)?numberText(price):'Waiting for live price';
+    positionsRoot.textContent='';
+    if(!paperState.positions.length)paperEmpty(positionsRoot,'No open paper positions.');
+    paperState.positions.forEach(position=>{
+      const mark=position.symbol===symbol&&Number.isFinite(price)?price:position.entry;
+      const pnl=paperPnl(position,mark);
+      paperRow(positionsRoot,position.symbol+' · '+position.side,
+        'Qty '+position.quantity+' · Entry '+numberText(position.entry)+' · Mark '+numberText(mark),
+        {text:(pnl>=0?'+':'')+numberText(pnl),className:pnl>=0?'profit':'loss'},
+        'Close',()=>closePaperPosition(position.id,mark,'Manual close'));
+    });
+    pendingRoot.textContent='';
+    if(!paperState.pending.length)paperEmpty(pendingRoot,'No pending paper orders.');
+    paperState.pending.forEach(order=>{
+      paperRow(pendingRoot,order.symbol+' · '+order.side+' '+order.type,
+        'Qty '+order.quantity+' · Trigger '+numberText(order.entry),
+        {text:'Pending'},'Cancel',()=>{paperState.pending=paperState.pending.filter(item=>item.id!==order.id);savePaperState();renderPaperTrading();});
+    });
+    historyRoot.textContent='';
+    if(!paperState.history.length)paperEmpty(historyRoot,'Closed paper trades appear here.');
+    paperState.history.slice(0,12).forEach(item=>{
+      paperRow(historyRoot,item.symbol+' · '+item.side,
+        (item.reason||'Closed')+' · '+new Date(item.closedAt).toLocaleString(),
+        {text:(item.pnl>=0?'+':'')+numberText(item.pnl),className:item.pnl>=0?'profit':'loss'});
+    });
+  }
+  function closePaperPosition(id,price,reason) {
+    const index=paperState.positions.findIndex(position=>position.id===id);
+    if(index<0)return;
+    const position=paperState.positions[index],pnl=paperPnl(position,price);
+    paperState.balance+=pnl;
+    paperState.history.unshift({...position,exit:Number(price),pnl,reason,closedAt:Date.now()});
+    paperState.history=paperState.history.slice(0,100);
+    paperState.positions.splice(index,1);
+    savePaperState();renderPaperTrading();
+    const status=$('tvPaperStatus');if(status)status.textContent=position.symbol+' paper position closed · '+reason+' · P/L '+numberText(pnl)+' price units.';
+  }
+  function processPaperTrading(price,symbol) {
+    if(!Number.isFinite(price)||!symbol)return;
+    const pendingKeep=[];
+    paperState.pending.forEach(order=>{
+      if(order.symbol!==symbol){pendingKeep.push(order);return;}
+      const triggered=order.type==='LIMIT'
+        ? (order.side==='BUY'?price<=order.entry:price>=order.entry)
+        : (order.side==='BUY'?price>=order.entry:price<=order.entry);
+      if(triggered){
+        paperState.positions.push({...order,id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),openedAt:Date.now()});
+        const status=$('tvPaperStatus');if(status)status.textContent='Pending '+order.type+' paper order filled from the live quote.';
+      }else pendingKeep.push(order);
+    });
+    paperState.pending=pendingKeep;
+    const toClose=[];
+    paperState.positions.forEach(position=>{
+      if(position.symbol!==symbol)return;
+      const stop=Number(position.stop),target=Number(position.target);
+      if(Number.isFinite(stop)&&stop>0){
+        if(position.side==='BUY'&&price<=stop)toClose.push([position.id,stop,'Stop loss']);
+        if(position.side==='SELL'&&price>=stop)toClose.push([position.id,stop,'Stop loss']);
+      }
+      if(Number.isFinite(target)&&target>0){
+        if(position.side==='BUY'&&price>=target)toClose.push([position.id,target,'Take profit']);
+        if(position.side==='SELL'&&price<=target)toClose.push([position.id,target,'Take profit']);
+      }
+    });
+    toClose.forEach(([id,exit,reason])=>closePaperPosition(id,exit,reason));
+    savePaperState();renderPaperTrading(price,symbol);
+  }
+  function placePaperOrder() {
+    const symbol=String($('chartSymbol')?.value||''),price=numericPrice();
+    const side=$('tvPaperSide')?.value||'BUY',type=$('tvPaperOrderType')?.value||'MARKET';
+    const quantity=Number($('tvPaperQuantity')?.value);
+    const inputPrice=Number($('tvPaperEntry')?.value);
+    const stopText=$('tvPaperStop')?.value, targetText=$('tvPaperTarget')?.value;
+    const stop=stopText===''?null:Number(stopText),target=targetText===''?null:Number(targetText);
+    const entry=type==='MARKET'?price:inputPrice;
+    const status=$('tvPaperStatus');
+    const fail=message=>{if(status)status.textContent=message;};
+    if(!symbol)return fail('Choose a market first.');
+    if(!Number.isFinite(price))return fail('Waiting for a live market price. No paper order placed.');
+    if(!Number.isFinite(quantity)||quantity<=0)return fail('Enter a quantity greater than zero.');
+    if(!Number.isFinite(entry)||entry<=0)return fail(type==='MARKET'?'Live price is not available.':'Enter a valid order trigger price.');
+    if(stop!==null&&!Number.isFinite(stop)||target!==null&&!Number.isFinite(target))return fail('Stop-loss and take-profit must be valid prices.');
+    if(stop!==null&&(side==='BUY'?stop>=entry:stop<=entry))return fail('Stop-loss is on the wrong side of the entry price.');
+    if(target!==null&&(side==='BUY'?target<=entry:target>=entry))return fail('Take-profit is on the wrong side of the entry price.');
+    const order={id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),symbol,side,type,quantity,entry,stop,target,createdAt:Date.now()};
+    if(type==='MARKET'){
+      paperState.positions.unshift({...order,id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),openedAt:Date.now()});
+      fail('Paper '+side+' opened at '+numberText(price)+'. This is a simulation; no real order was sent.');
+    }else{
+      paperState.pending.unshift(order);
+      fail('Paper '+type+' order is waiting for its live price trigger.');
+    }
+    savePaperState();renderPaperTrading(price,symbol);
+  }
+  function bindPaperTrading() {
+    $('tvPaperPlace')?.addEventListener('click',placePaperOrder);
+    $('tvPaperOrderType')?.addEventListener('change',()=>{
+      const market=$('tvPaperOrderType').value==='MARKET';
+      const entry=$('tvPaperEntry');
+      if(entry){entry.disabled=market;entry.placeholder=market?'Filled at current live price':'Enter trigger price';}
+    });
+    renderPaperTrading();
   }
   function renderAlerts() {
     const root=$('tvAlertList');
@@ -155,7 +313,8 @@
   }
   function pollPriceAlerts() {
     const price=numericPrice(),symbol=String($('chartSymbol')?.value || '');
-    if(price===null){updateDetails();return;}
+    if(price===null){updateDetails();renderPaperTrading(null,symbol);return;}
+    processPaperTrading(price,symbol);
     if(symbol!==lastAlertSymbol){lastAlertSymbol=symbol;lastAlertPrice=price;updateDetails();return;}
     if(lastAlertPrice!==null){
       alerts.forEach(alert=>{
@@ -359,7 +518,7 @@
     document.querySelectorAll('input[name="tvOscillator"]').forEach(input=>input.addEventListener('change',event=>{
       if(event.target.checked)window.TWBChart?.setOscillator?.(event.target.value==='none'?null:event.target.value);
     }));
-    $('tvTradeBtn')?.addEventListener('click',()=>showToast('Connect a broker before placing or managing trades.'));
+    $('tvTradeBtn')?.addEventListener('click',()=>setRightTab('trade'));
     $('tvFullscreen')?.addEventListener('click',()=>$('fullscreenChart')?.click());
     $('tvSaveLayout')?.addEventListener('click',saveLayout);
     $('tvRightClose')?.addEventListener('click',closeRightDrawer);
@@ -438,6 +597,7 @@
     renderScreener();
     updateDetails();
     setBottomTab('trading');
+    bindPaperTrading();
     closeRightDrawer();
     bindReferenceToolbar();
     bindReplayControls();
