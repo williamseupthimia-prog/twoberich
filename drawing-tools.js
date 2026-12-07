@@ -422,6 +422,7 @@
     }
     if(type==='measure'||type==='priceRange'||type==='dateRange'||type==='datePriceRange'){
       if(a&&b){
+        if(type==='measure')addLine(a,b,style,group);
         const box=bounds(a,b);
         if(type!=='measure')svgNode('rect',{...box,fill:'rgba(246,189,96,.08)',stroke:color,'stroke-width':1.2,'stroke-dasharray':'4 4'},group);
         const pa=drawing.anchors[0],pb=drawing.anchors[1];
@@ -452,6 +453,10 @@
   function render() {
     if (!svg || !ctx) return;
     const {width,height}=dimensions();
+    const wrapRect=svg.parentElement.getBoundingClientRect();
+    const chartRect=chartRoot.getBoundingClientRect();
+    svg.style.left=(chartRect.left-wrapRect.left)+'px';
+    svg.style.top=(chartRect.top-wrapRect.top)+'px';
     svg.setAttribute('width',width);svg.setAttribute('height',height);
     svg.setAttribute('viewBox','0 0 '+width+' '+height);
     svg.textContent='';
