@@ -190,9 +190,8 @@
     const button=document.querySelector('[data-chart-tf].active');
     return button?.dataset.chartTf || $('timeframe')?.value || 'M1';
   }
-  function activeSymbol() {
-    return $('chartSymbol')?.selectedOptions?.[0]?.textContent?.split(' — ')[0] ||
-      $('chartSymbol')?.value || $('chartAsset')?.textContent || '—';
+  function activeSymbolCode() { return window.TWBExternalChart?.active===true?window.TWBExternalChart.symbol:String($('chartSymbol')?.value||''); }
+  function activeSymbol() { return window.TWBExternalChart?.active===true?window.TWBExternalChart.displayName||window.TWBExternalChart.symbol:$('chartSymbol')?.selectedOptions?.[0]?.textContent?.split(' — ')[0]||$('chartSymbol')?.value||$('chartAsset')?.textContent||'—';
   }
   function numericPrice() {
     const text=String($('livePrice')?.textContent || $('chartLastPrice')?.textContent || '').replace(/,/g,'').trim();
@@ -295,7 +294,7 @@
     }
     root.appendChild(row);
   }
-  function renderPaperTrading(price=numericPrice(),symbol=String($('chartSymbol')?.value||'')) {
+  function renderPaperTrading(price=numericPrice(),symbol=activeSymbolCode()) {
     const balance=$('tvPaperBalance'),equity=$('tvPaperEquity'),open=$('tvPaperOpenPnl');
     const positionsRoot=$('tvPaperPositions'),pendingRoot=$('tvPaperPending'),historyRoot=$('tvPaperHistory');
     if(!balance||!positionsRoot||!pendingRoot||!historyRoot)return;
@@ -378,7 +377,7 @@
     savePaperState();renderPaperTrading(price,symbol);
   }
   function placePaperOrder() {
-    const symbol=String($('chartSymbol')?.value||''),price=numericPrice();
+    const symbol=activeSymbolCode(),price=numericPrice();
     const side=$('tvPaperSide')?.value||'BUY',type=$('tvPaperOrderType')?.value||'MARKET';
     const quantity=Number($('tvPaperQuantity')?.value);
     const inputPrice=Number($('tvPaperEntry')?.value);
@@ -436,7 +435,7 @@
     if(needsPrice&&(!Number.isFinite(price)||price<=0)){
       const input=$('tvAlertPrice');if(input){input.setCustomValidity('Enter a valid positive threshold.');input.reportValidity();input.setCustomValidity('');}return;
     }
-    const symbol=String($('chartSymbol')?.value||'');
+    const symbol=activeSymbolCode();
     const current=numericPrice();
     if(!symbol)return;
     if(!alertIsIndicator(condition)&&!Number.isFinite(current)){showToast('Wait for a valid price before creating this alert.');return;}
@@ -544,11 +543,12 @@
   function updateChartHeader() {
     const source=$('chartSymbol');
     const option=source?.selectedOptions?.[0];
-    const symbol=source?.value||'';
+    const external=window.TWBExternalChart?.active===true?window.TWBExternalChart:null;
+    const symbol=external?.symbol||source?.value||'';
     const title=$('tvChartTitle');
     if(title)title.textContent=symbol||'Select a market';
     const subtitle=$('tvChartSubtitle');
-    if(subtitle)subtitle.textContent=option?.textContent?.trim()||'Deriv · chart feed';
+    if(subtitle)subtitle.textContent=external?.source||option?.textContent?.trim()||'Deriv · chart feed';
     const statusText=String($('chartStatus')?.textContent||'Waiting for market data');
     const state=$('tvChartFeedState');
     if(state)state.textContent=/connected|live|streaming/i.test(statusText)?'● Live':'Waiting';
