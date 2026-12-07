@@ -491,6 +491,22 @@
       button?.setAttribute('aria-expanded',menu.hidden?'false':'true');
       if(!menu.hidden)syncIndicatorMenu();
     });
+    $('tvScaleBtn')?.addEventListener('click',()=>{
+      const menu=$('tvScaleMenu'),button=$('tvScaleBtn');if(!menu)return;
+      menu.hidden=!menu.hidden;button?.setAttribute('aria-expanded',menu.hidden?'false':'true');
+      if(!menu.hidden){
+        const state=window.TWBChart?.getPriceScaleState?.()||{};
+        if($('tvInvertScale'))$('tvInvertScale').checked=!!state.inverted;
+        if($('tvAutoScale'))$('tvAutoScale').checked=state.autoScale!==false;
+      }
+    });
+    document.querySelectorAll('[data-scale-mode]').forEach(button=>button.addEventListener('click',()=>{
+      window.TWBChart?.setPriceScaleMode?.(button.dataset.scaleMode);
+      document.querySelectorAll('[data-scale-mode]').forEach(item=>item.classList.toggle('active',item===button));
+      $('tvScaleMenu').hidden=true;
+    }));
+    $('tvInvertScale')?.addEventListener('change',event=>window.TWBChart?.setPriceScaleInverted?.(event.target.checked));
+    $('tvAutoScale')?.addEventListener('change',event=>window.TWBChart?.setPriceScaleAuto?.(event.target.checked));
     $('tvChartStyleBtn')?.addEventListener('click',()=>{
       const menu=$('tvChartStyleMenu'),button=$('tvChartStyleBtn');
       if(!menu)return;
@@ -549,7 +565,7 @@
     const clock=()=>{const node=$('tvUtcTime');if(node)node.textContent=new Date().toISOString().slice(11,19)+' UTC';};
     clock();setInterval(clock,1000);
     document.addEventListener('pointerdown',event=>{
-      [['tvIndicatorMenu','tvIndicatorsBtn'],['tvChartStyleMenu','tvChartStyleBtn']].forEach(([menuId,buttonId])=>{
+      [['tvIndicatorMenu','tvIndicatorsBtn'],['tvChartStyleMenu','tvChartStyleBtn'],['tvScaleMenu','tvScaleBtn']].forEach(([menuId,buttonId])=>{
         const menu=$(menuId);
         if(menu&&!menu.hidden&&!menu.contains(event.target)&&!$(buttonId)?.contains(event.target)){
           menu.hidden=true;$(buttonId)?.setAttribute('aria-expanded','false');
