@@ -359,7 +359,6 @@
     document.querySelectorAll('input[name="tvOscillator"]').forEach(input=>input.addEventListener('change',event=>{
       if(event.target.checked)window.TWBChart?.setOscillator?.(event.target.value==='none'?null:event.target.value);
     }));
-    bindReplayControls();
     $('tvTradeBtn')?.addEventListener('click',()=>showToast('Connect a broker before placing or managing trades.'));
     $('tvFullscreen')?.addEventListener('click',()=>$('fullscreenChart')?.click());
     $('tvSaveLayout')?.addEventListener('click',saveLayout);
