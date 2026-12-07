@@ -4,7 +4,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const bottomNames = ['trading','script','strategy','markets','indicators'];
-  const rightNames = ['trade','screener','watchlist','lists','portfolio','heatmap','calendar','news','fundamentals','macro','providers','objects','alerts','details'];
+  const rightNames = ['trade','screener','watchlist','lists','portfolio','heatmap','calendar','options','news','fundamentals','macro','providers','objects','alerts','details','ratings'];
   const ALERT_KEY = 'twoberich-chart-alerts-v1';
   let alerts = readAlerts();
   let lastAlertPrice = null;
@@ -78,8 +78,9 @@
     if(sidebar)sidebar.classList.add('open');
     rightDrawerOpen=true;
     const title=$('tvRightDrawerTitle');
-    if(title)title.textContent=({trade:'Paper trading',screener:'Market screener',watchlist:'Watchlist',lists:'Multiple watchlists',portfolio:'Portfolio tracker',heatmap:'Market heatmap',calendar:'Economic & earnings calendar',news:'Market news',fundamentals:'Company fundamentals',macro:'Macro & yield data',providers:'Data providers',objects:'Object tree',alerts:'Price alerts',details:'Symbol details'})[name]||name;
+    if(title)title.textContent=({trade:'Paper trading',screener:'Market screener',watchlist:'Watchlist',lists:'Multiple watchlists',portfolio:'Portfolio tracker',heatmap:'Market heatmap',calendar:'Economic & earnings calendar',options:'Options chain',news:'Market news',fundamentals:'Company fundamentals',macro:'Macro & yield data',providers:'Data providers',objects:'Object tree',alerts:'Price alerts',details:'Symbol details',ratings:'Technical analysis summary'})[name]||name;
     if (name==='details') updateDetails();
+    if (name==='ratings') renderTechnicalRatings();
   }
   function closeRightDrawer() {
     rightNames.forEach(tab=>{
@@ -104,9 +105,59 @@
     const value=Number(text.replace(/[^0-9eE.+-]/g,''));
     return Number.isFinite(value) ? value : null;
   }
+  function ratingLabel(score,total) {
+    if(!total)return {label:'No rating',kind:'neutral'};
+    const ratio=score/total;
+    return ratio>=.6?{label:'Buy',kind:'buy'}:ratio<=.4?{label:'Sell',kind:'sell'}:{label:'Neutral',kind:'neutral'};
+  }
+  function voteChip(label,result) {
+    const node=document.createElement('div');node.className='mt-rating-chip '+result.kind;
+    const small=document.createElement('small');small.textContent=label;
+    const strong=document.createElement('strong');strong.textContent=result.label;
+    node.append(small,strong);return node;
+  }
+  function renderTechnicalRatings() {
+    const snapshot=window.TWBChart?.getIndicatorSnapshot?.();
+    const total=$('tvRatingTotal'),ma=$('tvMaRating'),osc=$('tvOscRating'),trend=$('tvTrendRating');
+    if(!total||!ma||!osc||!trend)return;
+    [ma,osc,trend].forEach(node=>node.textContent='');
+    if(!snapshot){
+      total.textContent='Waiting for chart history';
+      [ma,osc,trend].forEach(node=>node.appendChild(voteChip('Status',{label:'Waiting',kind:'neutral'})));
+      return;
+    }
+    const score=(tests)=>{let valid=tests.filter(t=>t!==null),buy=valid.filter(Boolean).length;return {buy,total:valid.length,...ratingLabel(buy,valid.length)};};
+    const maVote=score([
+      Number.isFinite(snapshot.close)&&Number.isFinite(snapshot.sma20)?snapshot.close>snapshot.sma20:null,
+      Number.isFinite(snapshot.close)&&Number.isFinite(snapshot.sma50)?snapshot.close>snapshot.sma50:null,
+      Number.isFinite(snapshot.sma20)&&Number.isFinite(snapshot.sma50)?snapshot.sma20>snapshot.sma50:null,
+      Number.isFinite(snapshot.ema20)&&Number.isFinite(snapshot.ema50)?snapshot.ema20>snapshot.ema50:null
+    ]);
+    const oscVote=score([
+      Number.isFinite(snapshot.rsi)?snapshot.rsi>=50:null,
+      Number.isFinite(snapshot.macd)&&Number.isFinite(snapshot.macdSignal)?snapshot.macd>snapshot.macdSignal:null,
+      Number.isFinite(snapshot.stochastic)?snapshot.stochastic>=50:null,
+      Number.isFinite(snapshot.stochastic)&&Number.isFinite(snapshot.stochasticSignal)?snapshot.stochastic>snapshot.stochasticSignal:null
+    ]);
+    const trendVote=score([
+      snapshot.supertrendTrend? snapshot.supertrendTrend==='bull':null,
+      Number.isFinite(snapshot.close)&&Number.isFinite(snapshot.sma20)?snapshot.close>snapshot.sma20:null
+    ]);
+    const overall=score([
+      ...Array(maVote.total).fill(null).map((_,i)=>i<maVote.buy),
+      ...Array(oscVote.total).fill(null).map((_,i)=>i<oscVote.buy),
+      ...Array(trendVote.total).fill(null).map((_,i)=>i<trendVote.buy)
+    ]);
+    total.textContent=overall.label.toUpperCase()+' · '+overall.buy+'/'+overall.total+' bullish votes';
+    const maDescriptor={label:maVote.label,kind:maVote.kind},oscDescriptor={label:oscVote.label,kind:oscVote.kind},trendDescriptor={label:trendVote.label,kind:trendVote.kind};
+    ma.append(voteChip('Moving averages',maDescriptor),voteChip('SMA 20',ratingLabel(Number(snapshot.close)>Number(snapshot.sma20)?1:0,Number.isFinite(snapshot.sma20)?1:0)),voteChip('EMA 20/50',ratingLabel(Number(snapshot.ema20)>Number(snapshot.ema50)?1:0,Number.isFinite(snapshot.ema20)&&Number.isFinite(snapshot.ema50)?1:0)));
+    osc.append(voteChip('Oscillators',oscDescriptor),voteChip('RSI 14',ratingLabel(Number(snapshot.rsi)>=50?1:0,Number.isFinite(snapshot.rsi)?1:0)),voteChip('MACD',ratingLabel(Number(snapshot.macd)>Number(snapshot.macdSignal)?1:0,Number.isFinite(snapshot.macd)&&Number.isFinite(snapshot.macdSignal)?1:0)));
+    trend.append(voteChip('Trend',trendDescriptor),voteChip('Supertrend',ratingLabel(snapshot.supertrendTrend==='bull'?1:0,snapshot.supertrendTrend?1:0)),voteChip('Close vs SMA',ratingLabel(Number(snapshot.close)>Number(snapshot.sma20)?1:0,Number.isFinite(snapshot.close)&&Number.isFinite(snapshot.sma20)?1:0)));
+  }
   function updateDetails() {
     const symbol = $('tvDetailSymbol'); if(symbol) symbol.textContent = activeSymbol();
     const price = $('tvDetailPrice'); if(price) price.textContent = $('livePrice')?.textContent || $('chartLastPrice')?.textContent || '—';
+    renderTechnicalRatings();
     const connection = $('tvDetailConnection'); if(connection) connection.textContent = $('headerConnection')?.textContent || 'Waiting';
     const timeframe = $('tvDetailTimeframe'); if(timeframe) timeframe.textContent = activeTimeframe();
   }
