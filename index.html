@@ -59,6 +59,84 @@ details summary{cursor:pointer;color:var(--muted);font-size:10px;padding:11px 0}
 .drawing-status[data-good="1"]{color:#75d7b4;border-color:#245947}
 #drawingSvgOverlay{user-select:none;touch-action:none}
 @media(max-width:720px){.drawing-toolbar{gap:8px;padding:8px}.draw-toolbar-row select{max-width:100%;min-width:150px;flex:1}.draw-toolbar-row input[type="text"]{min-width:110px;max-width:100%;flex:1}.draw-toolbar-row{gap:6px}.draw-toolbar-row .chart-btn{flex:0 0 auto}}
+
+/* Drawing workspace: left tools, chart canvas, selected-object controls and object tree */
+.draw-default-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--line);background:#0b121d}
+.draw-default-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.draw-default-label{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.draw-default-group label,.drawing-selection-toolbar label{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:10px;white-space:nowrap}
+.draw-default-group input[type=color],.drawing-selection-toolbar input[type=color]{width:34px;height:29px;padding:2px;background:#0d1927;border:1px solid var(--line2);border-radius:5px}
+.draw-default-group input[type=number],.drawing-selection-toolbar input[type=number]{width:54px;min-height:29px;padding:4px 6px;background:#0d1927;border:1px solid var(--line2);border-radius:5px;color:var(--text)}
+.draw-default-group input[type=text],.drawing-selection-toolbar input[type=text],.draw-tree-search input{min-width:130px;max-width:190px;min-height:29px;padding:5px 8px;background:#0d1927;border:1px solid var(--line2);border-radius:5px;color:var(--text);font-size:11px}
+.draw-default-group select{min-height:29px;padding:4px 7px;background:#0d1927;border:1px solid var(--line2);border-radius:5px;color:var(--text);font-size:10px}
+.draw-default-group input[type=checkbox],.drawing-selection-toolbar input[type=checkbox]{accent-color:var(--cyan)}
+.drawing-status{font-size:10px;color:var(--muted);padding:5px 8px;min-width:190px}
+.drawing-status[data-good="1"]{color:#75d7b4}
+.drawing-stage{display:grid;grid-template-columns:52px minmax(0,1fr) 258px;min-height:500px;background:#080f18;position:relative}
+.drawing-left-sidebar{position:relative;z-index:12;display:flex;flex-direction:column;align-items:stretch;background:#0a121d;border-right:1px solid var(--line);min-height:500px}
+.draw-sidebar-caption{font-size:8px;font-weight:800;letter-spacing:.12em;color:var(--faint);text-align:center;padding:10px 2px 7px}
+.drawing-category-rail{display:grid;gap:4px;padding:0 5px}
+.draw-category-btn{display:grid;place-items:center;min-height:39px;width:40px;border:1px solid transparent;border-radius:7px;background:transparent;color:#a9b8c7;font-size:18px}
+.draw-category-btn:hover,.draw-category-btn.active{background:#162a3c;color:#e8f3ff;border-color:#2b4962}
+.draw-sidebar-tools{display:grid;gap:4px;border-top:1px solid var(--line);margin-top:auto;padding:8px 5px}
+.draw-sidebar-action{min-height:40px;border:1px solid transparent;background:transparent;color:#9aabba;border-radius:6px;display:grid;place-items:center;font-size:16px}
+.draw-sidebar-action span{font-size:8px;line-height:10px}
+.draw-sidebar-action:hover,.draw-sidebar-action.active{background:#172638;border-color:#2c4358;color:#e7f2ff}
+.draw-sidebar-action.danger{color:#e78b94}
+.drawing-tool-flyout{position:absolute;left:51px;top:8px;bottom:8px;width:222px;z-index:50;overflow:auto;padding:10px;background:#0d1826;border:1px solid #2a3a4e;border-radius:8px;box-shadow:0 12px 32px #0009}
+.drawing-tool-flyout[hidden]{display:none}
+.draw-flyout-title{font-size:11px;text-transform:uppercase;font-weight:800;letter-spacing:.08em;color:var(--muted);padding:5px 7px 10px;border-bottom:1px solid var(--line);margin-bottom:7px}
+.draw-tool-choice{display:block;width:100%;text-align:left;padding:8px 9px;border:1px solid transparent;border-radius:5px;background:transparent;color:#c8d4df;font-size:11px;min-height:34px}
+.draw-tool-choice:hover,.draw-tool-choice.active{background:#19324a;border-color:#31536e;color:#fff}
+.drawing-chart-center{min-width:0;position:relative;background:#080f18}
+.drawing-chart-center .chart-wrap{height:500px;min-height:340px;width:100%}
+.drawing-object-tree{display:flex;flex-direction:column;min-width:0;min-height:500px;max-height:500px;border-left:1px solid var(--line);background:#0a121d}
+.draw-tree-header{display:flex;align-items:center;justify-content:space-between;padding:12px 11px 10px;border-bottom:1px solid var(--line)}
+.draw-tree-header strong{display:block;font-size:11px;color:#e6eef6}
+.draw-tree-header small{display:block;font-size:9px;color:var(--muted);margin-top:2px}
+.draw-tree-header>span{font-variant-numeric:tabular-nums;color:var(--cyan);font-size:10px}
+.draw-tree-search{padding:8px 9px;border-bottom:1px solid var(--line)}
+.draw-tree-search input{width:100%;max-width:none}
+.draw-object-tree-list{overflow:auto;min-height:80px;max-height:235px;padding:6px;display:grid;align-content:start;gap:4px}
+.draw-object-row{min-width:0;display:grid;grid-template-columns:20px minmax(0,1fr) 24px 24px 24px;align-items:center;gap:3px;padding:4px 3px;border:1px solid transparent;border-radius:5px}
+.draw-object-row:hover{background:#111f2d;border-color:#20374c}
+.draw-object-row.selected{background:#152b40;border-color:#3a6588}
+.draw-object-row.is-hidden{opacity:.55}
+.draw-object-type{color:#aab9c8;text-align:center;font-size:13px}
+.draw-object-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;color:#cbd8e4;background:transparent;border:0;padding:5px 2px;font-size:10px}
+.draw-icon-action{height:23px;width:23px;padding:0;border:0;border-radius:4px;background:transparent;color:#91a4b7;font-size:12px}
+.draw-icon-action:hover{background:#23374b;color:white}
+.draw-icon-action.danger{color:#df858f}
+.draw-object-empty{padding:14px 9px;color:var(--muted);font-size:10px;line-height:1.6}
+.drawing-inspector{display:none;overflow:auto;border-top:1px solid var(--line);padding:9px;min-height:0;flex:1}
+.drawing-inspector.open{display:block}
+.draw-inspector-heading{font-weight:800;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#dbe7f2;margin-bottom:9px}
+.draw-inspector-subheading{font-weight:700;font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:9px 0 6px}
+.draw-inspector-fields{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.draw-field-label{display:grid;gap:4px;font-size:9px;color:var(--muted);min-width:0}
+.draw-field-label:nth-child(1),.draw-field-label:nth-child(2),.draw-field-label:nth-child(3),.draw-field-label:nth-child(7){grid-column:1/-1}
+.draw-field-label input:not([type=color]):not([type=checkbox]),.draw-field-label select{width:100%;min-height:29px;min-width:0;padding:5px 6px;background:#0d1927;color:var(--text);border:1px solid var(--line2);border-radius:5px;font-size:10px}
+.draw-field-label input[type=color]{height:28px;width:100%;padding:2px;background:#0d1927;border:1px solid var(--line2);border-radius:5px}
+.draw-field-label input[type=checkbox]{accent-color:var(--cyan);justify-self:start}
+.draw-anchor-editor{margin-top:9px}
+.draw-anchor-row{display:grid;grid-template-columns:16px minmax(0,1.3fr) minmax(0,1fr);gap:5px;align-items:end;margin:5px 0}
+.draw-anchor-index{font-size:10px;color:var(--cyan);padding-bottom:8px;font-weight:800}
+.draw-action-btn,.draw-ui-btn{min-height:29px;padding:5px 8px;border:1px solid var(--line2);border-radius:5px;background:#132235;color:#d5e0ec;font-size:10px}
+.draw-action-btn:hover,.draw-ui-btn:hover{background:#1d354b}
+.draw-action-btn.danger,.draw-ui-btn.danger{background:#321b25;border-color:#66323b;color:#ffadb7}
+.draw-full-btn{width:100%;margin-top:7px}
+.drawing-selection-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:7px 10px;background:#101c2b;border-bottom:1px solid #34485d}
+.drawing-selection-toolbar[hidden]{display:none}
+.draw-selected-title{display:grid;grid-template-columns:8px auto;gap:0 6px;align-items:center;margin-right:5px}
+.draw-selected-title strong{font-size:10px;color:#e9f2f9}
+.draw-selected-title small{grid-column:2;font-size:8px;color:var(--muted)}
+.draw-selected-dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);grid-row:span 2}
+.drawing-context-menu{position:fixed;z-index:2000;display:grid;min-width:190px;padding:5px;background:#101d2b;border:1px solid #38506a;border-radius:7px;box-shadow:0 12px 32px #000b}
+.drawing-context-menu .draw-ui-btn{text-align:left;background:transparent;border:0;min-height:32px}
+.drawing-context-menu .draw-ui-btn:hover{background:#1d3449}
+.drawing-context-menu .draw-ui-btn.danger{color:#ff9da7}
+@media(max-width:1150px){.drawing-stage{grid-template-columns:48px minmax(0,1fr)}.drawing-object-tree{grid-column:1/-1;max-height:340px;min-height:160px;border-left:0;border-top:1px solid var(--line)}.draw-object-tree-list{max-height:150px}.drawing-inspector{max-height:250px}.drawing-tool-flyout{left:47px}}
+@media(max-width:700px){.drawing-stage{grid-template-columns:44px minmax(0,1fr)}.drawing-category-rail{padding:0 3px}.draw-category-btn{width:36px;min-height:38px}.drawing-chart-center .chart-wrap{height:440px;min-height:350px}.drawing-left-sidebar{min-height:440px}.drawing-selection-toolbar{gap:6px}.drawing-selection-toolbar input[type=text]{flex:1;max-width:140px}.draw-default-group{gap:6px}.draw-default-label{width:100%}.drawing-status{width:100%;padding:3px 0}}
 </style>
 </head>
 <body>
@@ -83,37 +161,17 @@ details summary{cursor:pointer;color:var(--muted);font-size:10px;padding:11px 0}
    </div>
   </section>
   <section class="panel chart-card" id="chartCard">
-   <div class="drawing-toolbar" id="drawingToolbar">
-    <div class="draw-toolbar-row">
-     <span class="draw-label">Draw</span>
-     <select id="drawingToolSelect" aria-label="Drawing tool"><option value="select">Select / move</option></select>
-     <button class="chart-btn active" type="button" data-drawing-tool="select">Select</button>
-     <button class="chart-btn" type="button" data-drawing-tool="trendline">Trendline</button>
-     <button class="chart-btn" type="button" data-drawing-tool="hline">Horizontal</button>
-     <button class="chart-btn" type="button" data-drawing-tool="fibRetracement">Fib</button>
-     <button class="chart-btn" type="button" data-drawing-tool="rectangle">Rectangle</button>
-     <button class="chart-btn" type="button" data-drawing-tool="brush">Brush</button>
-     <button class="chart-btn" type="button" data-drawing-tool="text">Text</button>
-    </div>
-    <div class="draw-toolbar-row">
-     <span class="draw-label">Style</span>
+   <div class="draw-default-toolbar" id="drawingToolbar">
+    <div class="draw-default-group">
+     <span class="draw-default-label">New drawing defaults</span>
      <label for="drawingColor">Colour</label><input id="drawingColor" type="color" value="#f6bd60">
      <label for="drawingWidth">Width</label><input id="drawingWidth" type="number" min="1" max="6" step="1" value="2">
      <label for="drawingDash"><input id="drawingDash" type="checkbox"> Dashed</label>
-     <label for="drawMagnet">Magnet</label><select id="drawMagnet"><option value="off">Off</option><option value="weak">Weak</option><option value="strong">Strong</option></select>
+     <input id="drawingText" type="text" placeholder="Default text / annotation" aria-label="Default drawing text">
      <label for="drawStay"><input id="drawStay" type="checkbox"> Keep drawing</label>
-     <input id="drawingText" type="text" placeholder="Text / note label" aria-label="Text or annotation label">
+     <label for="drawMagnet">Magnet</label><select id="drawMagnet"><option value="off">Off</option><option value="weak">Weak</option><option value="strong">Strong</option></select>
     </div>
-    <div class="draw-toolbar-row">
-     <button class="chart-btn" type="button" id="drawUndo">Undo</button>
-     <button class="chart-btn" type="button" id="drawDuplicate">Duplicate</button>
-     <button class="chart-btn" type="button" id="drawLockAll">Lock all</button>
-     <button class="chart-btn" type="button" id="drawHideAll">Hide all</button>
-     <button class="chart-btn" type="button" id="drawDeleteSelected">Delete selected</button>
-     <button class="chart-btn" type="button" id="drawClearAll">Remove all</button>
-     <span class="draw-label" id="drawingCount">0 drawings</span>
-    </div>
-    <div class="drawing-status" id="drawingStatus">Select a tool, then draw directly on the chart. Use Esc to cancel and Ctrl/Cmd+Z to undo.</div>
+    <div class="drawing-status" id="drawingStatus">Select an object to edit it. Right-click a drawing for its actions. Ctrl/Cmd+Z undoes the last change.</div>
    </div>
    <div class="toolbar">
     <div class="toolbar-group"><span class="toolbar-label">Style</span><button class="chart-btn active" type="button" data-chart-type="Candles">Candles</button><button class="chart-btn" type="button" data-chart-type="Bars">Bars</button><button class="chart-btn" type="button" data-chart-type="Line">Line</button></div>
@@ -122,10 +180,43 @@ details summary{cursor:pointer;color:var(--muted);font-size:10px;padding:11px 0}
     <div class="toolbar-group"><button class="chart-btn" id="fitChart" type="button">Fit</button><button class="chart-btn" id="fullscreenChart" type="button">Expand</button></div>
    </div>
    <div class="chart-meta"><span class="chart-ohlc" id="chartLegend">O — &nbsp; H — &nbsp; L — &nbsp; C —</span><span class="chart-state">Historical candles · live updates from Deriv</span></div>
-   <div class="chart-wrap" id="chartWrap">
+   <div class="drawing-selection-toolbar" id="selectedDrawingToolbar" hidden>
+    <div class="draw-selected-title"><span class="draw-selected-dot"></span><strong id="selectedDrawingName">Selected drawing</strong><small>Selected object</small></div>
+    <label>Colour<input id="selectedDrawingColor" type="color" value="#f6bd60" aria-label="Selected drawing colour"></label>
+    <label>Width<input id="selectedDrawingWidth" type="number" min="1" max="6" value="2" aria-label="Selected drawing width"></label>
+    <label class="draw-check"><input id="selectedDrawingDash" type="checkbox"> Dashed</label>
+    <label class="draw-check"><input id="selectedDrawingFill" type="checkbox"> Fill</label>
+    <input id="selectedDrawingText" type="text" placeholder="Object label" aria-label="Selected drawing text">
+    <button class="draw-action-btn" id="selectedDrawingSettings" type="button">Settings</button>
+    <button class="draw-action-btn" id="selectedDrawingDuplicate" type="button">Duplicate</button>
+    <button class="draw-action-btn" id="selectedDrawingLock" type="button">Lock</button>
+    <button class="draw-action-btn" id="selectedDrawingHide" type="button">Hide</button>
+    <button class="draw-action-btn danger" id="selectedDrawingDelete" type="button">Delete</button>
+   </div>
+   <div class="drawing-stage">
+    <aside class="drawing-left-sidebar" aria-label="Chart drawing tools">
+     <div class="draw-sidebar-caption">TOOLS</div>
+     <div class="drawing-category-rail" id="drawingCategoryRail"></div>
+     <div class="draw-sidebar-tools">
+      <button class="draw-sidebar-action" type="button" id="drawUndo" title="Undo (Ctrl+Z)">↶<span>Undo</span></button>
+      <button class="draw-sidebar-action" type="button" id="drawLockAll" title="Lock all drawings">⌑<span>Lock</span></button>
+      <button class="draw-sidebar-action" type="button" id="drawHideAll" title="Hide all drawings">◉<span>Hide</span></button>
+      <button class="draw-sidebar-action danger" type="button" id="drawClearAll" title="Remove all drawings">⌫<span>Remove</span></button>
+     </div>
+     <div class="drawing-tool-flyout" id="drawingToolFlyout" hidden></div>
+    </aside>
+    <div class="drawing-chart-center">
     <div id="tvChart" aria-label="Interactive market price chart"></div>
     <div id="tradeBoxLayer" class="trade-box-layer"></div><div id="shortPositionLayer" class="short-position-layer"></div><div id="shortProjectionStrip" class="short-projection-strip"></div>
     <div id="chartOverlay" class="chart-overlay">Choose a market, then select Load chart to start the Deriv feed.</div>
+
+    </div>
+    <aside class="drawing-object-tree" aria-label="Drawing object tree">
+     <div class="draw-tree-header"><div><strong>Object Tree</strong><small>Manage chart drawings</small></div><span id="drawingCount">0</span></div>
+     <div class="draw-tree-search"><input id="drawingObjectSearch" type="search" placeholder="Find drawing…" aria-label="Search drawings"></div>
+     <div class="draw-object-tree-list" id="drawObjectTree"></div>
+     <div class="drawing-inspector" id="drawingInspector"><div class="draw-object-empty">Select a drawing to edit its properties.</div></div>
+    </aside>
    </div>
    <div class="chart-bottomline"><span>Crosshair · zoom · pan · autoscale</span><span>Charting library: Lightweight Charts™</span></div>
    <div class="chart-footnote">This is an independent charting workspace, not an official TradingView product. Market-data availability depends on Deriv's public feed.</div>
