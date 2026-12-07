@@ -174,6 +174,20 @@ body{background:#080d14}
 .tv-script-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 #tvScriptEditor{width:100%;height:125px;resize:vertical;background:#080f18;color:#ced9e4;border:1px solid var(--line2);border-radius:4px;padding:9px;font:11px/1.6 ui-monospace,monospace}
 .tv-script-foot{font-size:9px;color:var(--muted);padding-top:5px}
+.tv-screener-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.tv-screener-toolbar strong{display:block;font-size:11px}
+.tv-screener-toolbar small{display:block;color:var(--muted);font-size:9px;margin-top:2px}
+.tv-screener-toolbar input,.tv-screener-toolbar select{min-height:30px;background:#0d1927;border:1px solid var(--line2);border-radius:5px;color:var(--text);padding:5px 8px;font-size:10px}
+.tv-screener-toolbar input{min-width:180px;flex:1}
+.tv-screener-table-wrap{overflow:auto}
+.tv-screener-table{border-collapse:collapse;width:100%;font-size:10px}
+.tv-screener-table th,.tv-screener-table td{text-align:left;border-bottom:1px solid var(--line);padding:7px 9px;white-space:nowrap}
+.tv-screener-table th{color:var(--muted);font-weight:600;background:#0a121c;position:sticky;top:0}
+.tv-screener-table td{color:#d6e1eb}
+.tv-screener-table tbody tr:hover{background:#132234}
+.tv-screener-table .tv-screener-open{background:transparent;color:#7ec3ef;border:1px solid #34516a;border-radius:4px;padding:4px 8px;font-size:9px}
+.tv-screener-table .tv-screener-open:hover{background:#1a354d}
+
 .tv-right-sidebar{display:flex;flex-direction:column;min-width:0;background:#0a121d;border-left:1px solid var(--line)}
 .tv-right-tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);background:#0c141e}
 .tv-right-tab{border:0;border-bottom:2px solid transparent;background:transparent;color:#8b9bad;padding:9px 8px;font-size:9px;white-space:nowrap}
@@ -417,7 +431,6 @@ body{background:#080d14}
      <button type="button" class="tv-bottom-tab" data-bottom-tab="strategy">Strategy Tester</button>
      <button type="button" class="tv-bottom-tab" data-bottom-tab="markets">Market Screener</button>
      <button type="button" class="tv-bottom-tab" data-bottom-tab="indicators">Indicators</button>
-     <button type="button" class="tv-bottom-tab" data-bottom-tab="analysis">Analysis</button>
     </div>
     <button type="button" class="tv-bottom-collapse" id="tvBottomCollapse">Collapse</button>
    </div>
@@ -432,7 +445,19 @@ body{background:#080d14}
      <div class="tv-script-foot" id="tvScriptStatus">Script editor UI. A Pine Script-compatible compiler/runtime is a separate development milestone.</div>
     </div>
     <div class="tv-bottom-pane" id="tvBottomStrategy" hidden></div>
-    <div class="tv-bottom-pane" id="tvBottomMarkets" hidden></div>
+    <div class="tv-bottom-pane" id="tvBottomMarkets" hidden>
+     <div class="tv-screener-toolbar">
+      <div><strong>Symbol Screener</strong><small>Browse instruments returned by the connected market-data feed</small></div>
+      <input id="tvScreenerSearch" type="search" placeholder="Search symbols or names" aria-label="Search available symbols">
+      <select id="tvScreenerCategory" aria-label="Filter symbol category"><option value="">All categories</option></select>
+     </div>
+     <div class="tv-screener-table-wrap">
+      <table class="tv-screener-table">
+       <thead><tr><th>Symbol</th><th>Instrument</th><th>Market group</th><th></th></tr></thead>
+       <tbody id="tvScreenerRows"><tr><td colspan="4">Waiting for the instrument catalogue…</td></tr></tbody>
+      </table>
+     </div>
+    </div>
     <div class="tv-bottom-pane" id="tvBottomIndicators" hidden></div>
     <div class="tv-bottom-pane" id="tvBottomAnalysis" hidden></div>
    </div>
