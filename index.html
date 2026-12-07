@@ -233,7 +233,7 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
 .tv-top-mark{width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#6e5aa8;color:#fff;font-size:13px;font-weight:850;flex:0 0 27px}
 .tv-top-symbol-group{display:flex;align-items:center;gap:4px;min-width:0}
 #tvTopSymbolSelect{height:27px;max-width:180px;min-width:110px;border:1px solid transparent;background:#171717;color:#eee;border-radius:4px;padding:0 7px;font-size:11px;font-weight:750}
-.tv-top-icon,.tv-top-action,.tv-top-save,.tv-top-trade,.tv-top-upgrade{height:28px;border:0;background:transparent;color:#c4c4c4;border-radius:4px;padding:0 7px;font-size:11px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.tv-top-icon,.tv-top-action,.tv-top-save,.tv-top-trade,
 .tv-top-icon{width:27px;padding:0;font-size:16px}
 .tv-top-icon:hover,.tv-top-action:hover,.tv-top-save:hover{background:#222;color:#fff}
 .tv-top-action{font-size:11px;padding:0 8px}
@@ -247,7 +247,7 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
 .tv-top-save{display:flex;flex-direction:column;align-items:center;gap:0;padding:0 9px;line-height:12px;font-size:10px}
 .tv-top-save small{font-size:8px;color:#8db3f5}
 .tv-top-trade{padding:0 13px;border-radius:16px;background:#181818;border:1px solid #363636;color:#fff}
-.tv-top-upgrade{padding:0 12px;border-radius:16px;background:#f0f0f0;color:#111;font-weight:700}
+
 .tv-indicator-menu{position:fixed;z-index:500;top:37px;left:365px;width:245px;padding:12px;background:#151515;border:1px solid #383838;border-radius:6px;box-shadow:0 8px 24px #000b;display:grid;gap:10px}
 .tv-indicator-menu[hidden]{display:none!important}
 .tv-indicator-menu strong{font-size:11px}
@@ -326,7 +326,7 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
  #tvTopSymbolSelect{max-width:120px;min-width:90px}
  .tv-top-save{display:none}
  .tv-top-trade{padding:0 8px}
- .tv-top-upgrade{display:none}
+ 
  .tv-chart-subtitle{display:none}
  .tv-chart-head .chart-ohlc{font-size:8px}
 }
@@ -380,7 +380,6 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
  <span class="tv-top-divider"></span>
  <button type="button" class="tv-top-save" id="tvSaveLayout">Unnamed <small>Save</small></button>
  <button type="button" class="tv-top-trade" id="tvTradeBtn">Trade</button>
- <button type="button" class="tv-top-upgrade" id="tvUpgradeBtn">Upgrade</button>
  <button type="button" class="tv-top-icon" id="tvFullscreen" title="Full screen" aria-label="Full screen">⛶</button>
 </div>
 <div class="tv-indicator-menu" id="tvIndicatorMenu" hidden>
