@@ -422,6 +422,8 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
  <span class="tv-top-divider"></span>
  <button type="button" class="tv-top-save" id="tvSaveLayout">Unnamed <small>Save</small></button>
  <button type="button" class="tv-top-trade" id="tvTradeBtn">Trade</button>
+ <button type="button" class="tv-top-icon" id="tvSnapshotBtn" title="Save chart image" aria-label="Save chart image">▣</button>
+ <button type="button" class="tv-top-icon" id="tvExportBtn" title="Export chart data as CSV" aria-label="Export chart data as CSV">⇩</button>
  <button type="button" class="tv-top-icon" id="tvFullscreen" title="Full screen" aria-label="Full screen">⛶</button>
 </div>
 <div class="tv-indicator-menu" id="tvChartStyleMenu" hidden>
@@ -432,6 +434,7 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
  <button type="button" data-tv-chart-type="Line">Line</button>
  <button type="button" data-tv-chart-type="Area">Area</button>
  <button type="button" data-tv-chart-type="Baseline">Baseline</button>
+ <button type="button" data-tv-chart-type="HeikinAshi">Heikin Ashi</button>
 </div>
 <div class="tv-indicator-menu" id="tvIndicatorMenu" hidden>
  <strong>Indicators</strong>
@@ -788,7 +791,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./src/detectors/fair-value-gap.js?v=2"></script>
 <script src="./strategy-engine.js?v=8"></script>
 <script src="./src/engine/confirmation-engine.js?v=2"></script>
-<script src="./chart.js?v=16"></script>
+<script src="./chart.js?v=17"></script>
 <script src="./drawing-tools.js?v=4"></script>
 <script src="./drawing-workspace.js?v=3"></script>
 <script src="./mt5-bridge-client.js?v=1"></script>
@@ -796,6 +799,6 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./mt4-indicators.js?v=1"></script>
 <script src="./market.js?v=16"></script>
 <script src="./terminal-ui.js?v=1"></script>
-<script src="./tv-workspace.js?v=5"></script>
+<script src="./tv-workspace.js?v=6"></script>
 </body>
 </html>
