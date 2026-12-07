@@ -107,13 +107,13 @@ function createChart(){
    else updateLegend(item);
   }
  });
- chart.timeScale().subscribeVisibleLogicalRangeChange(()=>{drawTradeBox();drawManualShortBox()});
+ chart.timeScale().subscribeVisibleLogicalRangeChange(()=>{drawTradeBox();drawManualShortBox();notifyDrawingRenderer()});
  const roTarget=container;
  if('ResizeObserver'in window){
   if(resizeObserver)resizeObserver.disconnect();
   resizeObserver=new ResizeObserver(entries=>{
    const rect=entries[0]?.contentRect;if(!rect||!chart)return;
-   chart.applyOptions({width:Math.max(320,Math.floor(rect.width)),height:Math.max(300,Math.floor(rect.height))});drawTradeBox();drawManualShortBox();
+   chart.applyOptions({width:Math.max(320,Math.floor(rect.width)),height:Math.max(300,Math.floor(rect.height))});drawTradeBox();drawManualShortBox();notifyDrawingRenderer();
   });
   resizeObserver.observe(roTarget);
  }
@@ -236,7 +236,7 @@ function drawAll(){
  const label=$('chartAsset');if(label)label.textContent=(symbolLabel||'Select a Deriv asset')+' · '+timeframe;
  chart.timeScale().fitContent();applyType();applyIndicators();
  const overlay=$('chartOverlay');if(overlay)overlay.hidden=bars.length>0;
- syncTradeBounds();if(currentSignal)setSignal(currentSignal);else drawTradeBox();drawManualShortBox();
+ syncTradeBounds();if(currentSignal)setSignal(currentSignal);else drawTradeBox();drawManualShortBox();notifyDrawingRenderer();
 }
 function setBars(data,meta={}){
  bars=normalise(data);setMeta(meta);
@@ -260,8 +260,85 @@ function updateBar(bar){
   const sma20=latestMa(bars,20),sma50=latestMa(bars,50);
   if(sma20)ma20Series.update(sma20);
   if(sma50)ma50Series.update(sma50);
-  updateLegend(item);if(currentSignal||manualPosition)syncTradeBounds();drawTradeBox();drawManualShortBox();
+  updateLegend(item);if(currentSignal||manualPosition)syncTradeBounds();drawTradeBox();drawManualShortBox();notifyDrawingRenderer();
  }catch(error){console.warn('Chart update skipped',error)}
+}
+let drawingRenderer=null;
+function logicalForTimestamp(timestamp){
+ if(!bars.length)return null;
+ const target=Number(timestamp);
+ if(!Number.isFinite(target))return null;
+ let lo=0,hi=bars.length-1;
+ while(lo<=hi){
+  const mid=(lo+hi)>>1, value=bars[mid].time;
+  if(value===target)return mid;
+  if(value<target)lo=mid+1;else hi=mid-1;
+ }
+ const right=lo,left=lo-1;
+ if(left<0){
+  const step=bars.length>1?bars[1].time-bars[0].time:60;
+  return (target-bars[0].time)/Math.max(1,step);
+ }
+ if(right>=bars.length){
+  const step=bars.length>1?bars[bars.length-1].time-bars[bars.length-2].time:60;
+  return bars.length-1+(target-bars[bars.length-1].time)/Math.max(1,step);
+ }
+ const span=bars[right].time-bars[left].time;
+ return left+(target-bars[left].time)/Math.max(1,span);
+}
+function timestampForLogical(logical){
+ if(!bars.length)return null;
+ const value=Number(logical);
+ if(!Number.isFinite(value))return null;
+ const left=Math.floor(value),frac=value-left;
+ if(left<0){
+  const step=bars.length>1?bars[1].time-bars[0].time:60;
+  return Math.round(bars[0].time+value*step);
+ }
+ if(left>=bars.length-1){
+  const step=bars.length>1?bars[bars.length-1].time-bars[bars.length-2].time:60;
+  return Math.round(bars[bars.length-1].time+(value-(bars.length-1))*step);
+ }
+ return Math.round(bars[left].time+(bars[left+1].time-bars[left].time)*frac);
+}
+function getDrawingContext(){
+ if(!chart||!candleSeries||!bars.length)return null;
+ const scale=chart.timeScale(),container=$('tvChart');
+ if(!container)return null;
+ return {
+  width:container.clientWidth,
+  height:container.clientHeight,
+  symbol:symbolLabel,
+  timeframe,
+  bars:bars.slice(),
+  pointToCoordinate(point){
+   const logical=logicalForTimestamp(point.time);
+   if(logical===null)return null;
+   const x=scale.logicalToCoordinate(logical);
+   const y=candleSeries.priceToCoordinate(Number(point.price));
+   if(x===null||x===undefined||y===null||y===undefined)return null;
+   return {x:Number(x),y:Number(y)};
+  },
+  coordinateToPoint(x,y){
+   const logical=scale.coordinateToLogical(Number(x));
+   const price=candleSeries.coordinateToPrice(Number(y));
+   const time=timestampForLogical(logical);
+   if(time===null||price===null||price===undefined)return null;
+   return {time:Number(time),price:Number(price)};
+  },
+  logicalForTime:logicalForTimestamp,
+  timeForLogical:timestampForLogical
+ };
+}
+function notifyDrawingRenderer(){
+ if(typeof drawingRenderer==='function'){
+  try{drawingRenderer(getDrawingContext())}catch(error){console.warn('Drawing render skipped',error)}
+ }
+}
+function registerDrawingRenderer(callback){
+ drawingRenderer=typeof callback==='function'?callback:null;
+ notifyDrawingRenderer();
+ return ()=>{if(drawingRenderer===callback)drawingRenderer=null};
 }
 function setExternalIndicators(items){
  if(!chart||!ready){if(!createChart())return;}
@@ -513,7 +590,7 @@ function wireControls(){
  $('fullscreenChart')?.addEventListener('click',fullscreen);
  wirePositionTools();
 }
-window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setMeta,setType,setTimeframe,fit,setExternalIndicators,clearExternalIndicators,drawPosition:drawShortPosition,drawShortPosition,clearPosition:clearManualShortPosition,clearShortPosition:clearManualShortPosition};
+window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setMeta,setType,setTimeframe,fit,setExternalIndicators,clearExternalIndicators,getDrawingContext,registerDrawingRenderer,drawPosition:drawShortPosition,drawShortPosition,clearPosition:clearManualShortPosition,clearShortPosition:clearManualShortPosition};
 document.addEventListener('DOMContentLoaded',()=>{
  wireControls();
  const chosen=$('timeframe')?.value||'M1';
