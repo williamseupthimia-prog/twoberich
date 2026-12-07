@@ -13,7 +13,7 @@
   };
   const LIST_KEY='twoberich-watchlists-v2';
   const PORTFOLIO_KEY='twoberich-portfolios-v2';
-  let catalogue=[];
+  let catalogue=[],stockSymbols=[],screenerMode='deriv',externalBars=[],externalQuoteBusy=false;
   const quotes=new Map();
   let watchState=loadWatchlists();
   let portfolioState=loadPortfolios();
@@ -38,8 +38,9 @@
       return true;
     }catch(_){return false;}
   }
-  function selectedSymbol() { return String($('chartSymbol')?.value||'').trim().toUpperCase(); }
-  function selectedName() { return $('chartSymbol')?.selectedOptions?.[0]?.textContent?.split(' — ')[0]||selectedSymbol(); }
+  function externalChart(){return window.TWBExternalChart?.active===true?window.TWBExternalChart:null;}
+  function selectedSymbol(){return String(externalChart()?.symbol||$('chartSymbol')?.value||'').trim().toUpperCase();}
+  function selectedName(){return externalChart()?.displayName||$('chartSymbol')?.selectedOptions?.[0]?.textContent?.split(' — ')[0]||selectedSymbol();}
   function activeQuote(symbol) {
     const code=String(symbol||'').toUpperCase();
     const cached=quotes.get(code)||window.TWBMarketFeed?.getQuote?.(code);
@@ -203,6 +204,7 @@
     status('mtHeatmapStatus',items.length+' live tiles · percentage change since this browser first received a quote.','good');
   }
   function openDerivChart(symbol) {
+    closeExternalChart();
     const select=$('chartSymbol');
     if(!select)return;
     if(![...select.options].some(option=>option.value===symbol)){
@@ -214,6 +216,99 @@
     $('chartScanBtn')?.click();
   }
 
+  function renderStockScreener(){
+    const root=$('mtScreenerRows');if(!root)return;
+    const query=String($('mtScreenerSearch')?.value||'').trim().toLowerCase();
+    const rows=stockSymbols.filter(item=>[item.symbol,item.displaySymbol,item.description,item.type,item.currency].join(' ').toLowerCase().includes(query)).sort((a,b)=>String(a.symbol).localeCompare(String(b.symbol)));
+    root.textContent='';
+    if(!rows.length){root.appendChild(make('div','mt-empty','No US listings match this search.'));return;}
+    rows.slice(0,150).forEach(item=>{
+      const symbol=String(item.symbol),cached=quotes.get(symbol),row=make('div','mt-market-row');
+      const identity=make('div');
+      identity.append(make('strong','',symbol),make('small','',cleanText(item.description||item.displaySymbol||symbol,72)+' · '+(item.type||'US listing')+' · '+(item.currency||'USD')));
+      const quote=make('div','mt-market-quote-wrap');
+      quote.append(make('div','mt-market-quote',cached&&freshQuote(cached)?fmtPrice(cached.price):'—'),make('div','mt-market-change',cached&&freshQuote(cached)?fmtPct(cached.changePercent):'Quote not loaded'));
+      const actions=make('div','mt-market-open');actions.style.display='flex';actions.style.gap='4px';actions.style.justifyContent='flex-end';
+      const quoteBtn=make('button','','Quote'),chartBtn=make('button','','Chart'),listBtn=make('button','','＋ List');
+      quoteBtn.addEventListener('click',()=>loadStockQuote(symbol));chartBtn.addEventListener('click',()=>openFinnhubStockChart(symbol,item.description||symbol));listBtn.addEventListener('click',()=>addToSelectedList(symbol));
+      actions.append(quoteBtn,chartBtn,listBtn);row.append(identity,quote,actions);root.appendChild(row);
+    });
+    status('mtStockStatus',rows.length+' matching US listings. Stock candles require Finnhub market-data entitlement.','good');
+  }
+  async function loadStockScreener(){
+    status('mtStockStatus','Loading US listings from Finnhub…','');
+    try{
+      const rows=await finnhub('stock/symbol?exchange=US');
+      if(!Array.isArray(rows))throw new Error('Unexpected stock symbol response.');
+      stockSymbols=rows.filter(item=>item&&item.symbol&&item.description).slice(0,30000);
+      screenerMode='stocks';renderStockScreener();
+      status('mtStockStatus',stockSymbols.length+' US listing records received. Coverage depends on provider access.','good');
+    }catch(error){status('mtStockStatus','Stock screener unavailable: '+error.message,'warning');}
+  }
+  async function loadStockQuote(symbol){
+    status('mtStockStatus','Loading '+symbol+' quote…','');
+    try{
+      const q=await finnhub('quote?symbol='+encodeURIComponent(symbol));
+      if(!Number.isFinite(Number(q.c))||Number(q.c)<=0)throw new Error('No quote returned for this ticker.');
+      const item={symbol,price:Number(q.c),epoch:Number(q.t)||Math.floor(Date.now()/1000),updatedAt:Date.now(),previousPrice:Number(q.pc)||null,change:Number(q.d)||null,changePercent:Number(q.dp)||null,source:'Finnhub stock quote',high:Number(q.h)||null,low:Number(q.l)||null,open:Number(q.o)||null};
+      quotes.set(symbol,item);window.dispatchEvent(new CustomEvent('twoberich:marketquote',{detail:{...item}}));renderStockScreener();
+      status('mtStockStatus',symbol+' quote received · '+new Date(item.epoch*1000).toLocaleString()+'.','good');return item;
+    }catch(error){status('mtStockStatus','Quote request failed: '+error.message,'warning');return null;}
+  }
+  function stockResolution(tf){return ({M1:'1',M5:'5',M15:'15',M30:'30',H1:'60',D1:'D'})[tf]||null;}
+  async function openFinnhubStockChart(symbol,displayName){
+    const tf=String($('timeframe')?.value||'M5'),resolution=stockResolution(tf);
+    if(!resolution){status('mtStockStatus','Finnhub does not support '+tf+'. Choose 1m, 5m, 15m, 30m, 1h or 1D.','warning');return;}
+    status('mtStockStatus','Loading '+tf+' stock candles for '+symbol+'…','');
+    try{
+      const now=Math.floor(Date.now()/1000),span=resolution==='D'?5*365*86400:30*86400;
+      const data=await finnhub('stock/candle?symbol='+encodeURIComponent(symbol)+'&resolution='+resolution+'&from='+(now-span)+'&to='+now);
+      if(data.s!=='ok'||!Array.isArray(data.t)||!data.t.length)throw new Error('No stock candles. Finnhub candle access may require Premium entitlement.');
+      externalBars=data.t.map((time,i)=>({time:Number(time),open:Number(data.o?.[i]),high:Number(data.h?.[i]),low:Number(data.l?.[i]),close:Number(data.c?.[i])})).filter(bar=>Number.isFinite(bar.time)&&[bar.open,bar.high,bar.low,bar.close].every(Number.isFinite));
+      if(!externalBars.length)throw new Error('Finnhub returned no valid OHLC records.');
+      const ext={active:true,symbol:String(symbol).toUpperCase(),displayName:displayName||symbol,timeframe:tf,source:'Finnhub',resolution,loadedAt:Date.now()};
+      window.TWBExternalChart=ext;
+      window.TWBChart?.setBars?.(externalBars,{symbol:ext.symbol,timeframe:tf});
+      window.TWBChart?.setStatus?.('Finnhub stock candles loaded · quote polling active',true);
+      status('mtStockStatus',externalBars.length+' historical candles loaded. Stock candle access may require Finnhub Premium.','good');
+      await refreshExternalStockQuote();window.dispatchEvent(new CustomEvent('twoberich:externalchart',{detail:{...ext}}));startExternalQuotePolling();
+    }catch(error){status('mtStockStatus','Stock chart unavailable: '+error.message,'warning');}
+  }
+  async function refreshExternalStockQuote(){
+    const ext=externalChart();if(!ext||externalQuoteBusy||!providerKey('finnhub'))return;
+    externalQuoteBusy=true;
+    try{
+      const q=await finnhub('quote?symbol='+encodeURIComponent(ext.symbol)),price=Number(q.c),epoch=Number(q.t)||Math.floor(Date.now()/1000);
+      if(!Number.isFinite(price)||price<=0)return;
+      const item={symbol:ext.symbol,price,epoch,updatedAt:Date.now(),previousPrice:Number(q.pc)||null,change:Number(q.d)||null,changePercent:Number(q.dp)||null,source:'Finnhub stock quote',high:Number(q.h)||null,low:Number(q.l)||null,open:Number(q.o)||null};
+      quotes.set(ext.symbol,item);
+      if($('livePrice'))$('livePrice').textContent=fmtPrice(price);
+      if($('chartLastPrice'))$('chartLastPrice').textContent=fmtPrice(price);
+      if($('chartStatus')){$('chartStatus').textContent='Finnhub stock quote · '+ext.symbol;$('chartStatus').dataset.good='1';}
+      const seconds=ext.resolution==='D'?86400:Number(ext.resolution)*60;
+      if(seconds>0&&externalBars.length){
+        const bucket=Math.floor(epoch/seconds)*seconds,last=externalBars[externalBars.length-1];
+        if(bucket===last.time){last.high=Math.max(last.high,price);last.low=Math.min(last.low,price);last.close=price;}
+        else if(bucket>last.time)externalBars.push({time:bucket,open:price,high:price,low:price,close:price});
+        if(externalBars.length>2200)externalBars.shift();
+        window.TWBChart?.updateBar?.(externalBars[externalBars.length-1]);
+      }
+      window.dispatchEvent(new CustomEvent('twoberich:marketquote',{detail:{...item}}));
+    }catch(error){if($('mtStockStatus'))$('mtStockStatus').textContent='Stock quote refresh failed: '+error.message;}
+    finally{externalQuoteBusy=false;}
+  }
+  function startExternalQuotePolling(){
+    if(window._twbExternalQuoteTimer)clearInterval(window._twbExternalQuoteTimer);
+    window._twbExternalQuoteTimer=setInterval(()=>{
+      if(externalChart())refreshExternalStockQuote();
+      else{clearInterval(window._twbExternalQuoteTimer);window._twbExternalQuoteTimer=null;}
+    },20000);
+  }
+  function closeExternalChart(){
+    if(window.TWBExternalChart)window.TWBExternalChart.active=false;
+    if(window._twbExternalQuoteTimer){clearInterval(window._twbExternalQuoteTimer);window._twbExternalQuoteTimer=null;}
+  }
+  function showDerivScreener(){closeExternalChart();screenerMode='deriv';renderScreener();status('mtStockStatus','Deriv public tick feed is active.','good');}
   // Multiple browser-local watchlists ------------------------------------------------
   function loadWatchlists() {
     try{
@@ -638,6 +733,38 @@
   }
 
   // Company profile and US macro series ------------------------------------------------
+  function flattenFinancialRows(value,prefix='',rows=[],depth=0){
+    if(rows.length>=180||depth>7||value===null||value===undefined)return rows;
+    if(Array.isArray(value)){value.forEach((item,index)=>flattenFinancialRows(item,prefix+' '+(index+1),rows,depth+1));return rows;}
+    if(typeof value==='object'){
+      const label=value.label||value.metric||value.concept||value.name,amount=value.value??value.reportedValue??value.amount;
+      if(label&&amount!==undefined&&amount!==null&&typeof amount!=='object'){rows.push({label:cleanText(label,180),value:amount,unit:value.unit||value.currency||''});return rows;}
+      Object.entries(value).forEach(([key,item])=>{if(!['symbol','year','quarter','form','filedDate','endDate','startDate','period','currency','reportedCurrency','cik','accessNumber'].includes(key))flattenFinancialRows(item,prefix?prefix+' · '+key:key,rows,depth+1);});
+      return rows;
+    }
+    if(typeof value==='number'&&prefix)rows.push({label:cleanText(prefix,180),value,unit:''});
+    return rows;
+  }
+  async function loadFinancialStatement(){
+    const symbol=(fieldValue('mtFundamentalSymbol')||selectedSymbol()).toUpperCase(),statement=fieldValue('mtFinancialStatement')||'ic',frequency=fieldValue('mtFinancialFrequency')||'annual';
+    if(!symbol){status('mtFinancialStatementStatus','Enter a company ticker.','warning');return;}
+    status('mtFinancialStatementStatus','Loading '+frequency+' statement for '+symbol+'…','');
+    try{
+      const response=await finnhub('stock/financials?symbol='+encodeURIComponent(symbol)+'&statement='+encodeURIComponent(statement)+'&freq='+encodeURIComponent(frequency));
+      const filings=Array.isArray(response.data)?response.data:[],root=$('mtFinancialStatementRows');root.textContent='';
+      if(!filings.length){status('mtFinancialStatementStatus','No statement periods returned. Finnhub Financial Statements may require Premium access.','warning');return;}
+      let count=0;
+      filings.slice(0,8).forEach(filing=>{
+        const period=make('section','mt-financial-period');
+        period.appendChild(make('strong','',(filing.year||'')+(filing.quarter?' · Q'+filing.quarter:'')+(filing.period?' · '+filing.period:'')+(filing.currency||filing.reportedCurrency?' · '+(filing.currency||filing.reportedCurrency):'')));
+        const report=filing.report||filing,payload=report[statement]??filing[statement]??report.data??report,rows=flattenFinancialRows(payload,'',[]);
+        if(!rows.length)period.appendChild(make('div','mt-empty','No line items were present in this report.'));
+        rows.slice(0,80).forEach(item=>{const row=make('div','mt-financial-row');row.append(make('span','',item.label),make('strong','',fmtNumber(item.value,2)+(item.unit?' '+item.unit:'')));period.appendChild(row);count++;});
+        root.appendChild(period);
+      });
+      status('mtFinancialStatementStatus',count+' statement line items returned across '+filings.length+' periods. Premium access may be required.','good');
+    }catch(error){status('mtFinancialStatementStatus','Statement request failed: '+error.message,'warning');}
+  }
   async function loadFundamentals() {
     const symbol=(fieldValue('mtFundamentalSymbol')||selectedSymbol()).toUpperCase();
     if(!symbol){status('mtFundamentalStatus','Enter a company ticker.','warning');return;}
@@ -771,8 +898,10 @@
     setTimeout(()=>URL.revokeObjectURL(url),1200);
   }
   function bind() {
-    $('mtLoadCrypto')?.addEventListener('click',loadCryptoMarkets);
-    $('mtScreenerSearch')?.addEventListener('input',renderScreener);
+    $('mtLoadCrypto')?.addEventListener('click',()=>{closeExternalChart();loadCryptoMarkets();});
+    $('mtLoadDeriv')?.addEventListener('click',showDerivScreener);
+    $('mtLoadStocks')?.addEventListener('click',loadStockScreener);
+    $('mtScreenerSearch')?.addEventListener('input',()=>{if(screenerMode==='stocks')renderStockScreener();else renderScreener();});
     $('mtScreenerCategory')?.addEventListener('change',renderScreener);
     $('mtScreenerSort')?.addEventListener('change',renderScreener);
     $('mtHeatmapCategory')?.addEventListener('change',renderHeatmap);
@@ -795,6 +924,7 @@
     $('mtLoadNews')?.addEventListener('click',loadNews);
     $('mtLoadCompanyNews')?.addEventListener('click',loadCompanyNews);
     $('mtLoadFundamentals')?.addEventListener('click',loadFundamentals);
+    $('mtLoadFinancialStatement')?.addEventListener('click',loadFinancialStatement);
     $('mtLoadMacro')?.addEventListener('click',loadMacro);
     $('mtLoadYieldCurve')?.addEventListener('click',loadYieldCurve);
     $('mtSaveFinnhub')?.addEventListener('click',()=>saveKey('finnhub','mtFinnhubKey','mtFinnhubStatus'));
@@ -813,11 +943,13 @@
       ['mtFinnhubKey','mtCoinGeckoKey','mtFredKey','mtTeKey','mtTradierKey'].forEach(id=>{if($(id))$(id).value='';});
     });
     $('chartSymbol')?.addEventListener('change',()=>{
+      closeExternalChart();
       if($('mtFundamentalSymbol')&&!$('mtFundamentalSymbol').value)$('mtFundamentalSymbol').value=selectedSymbol();
       if($('mtNewsSymbol')&&!$('mtNewsSymbol').value)$('mtNewsSymbol').value=selectedSymbol();
       renderWatchlists();renderPortfolio();
     });
     window.addEventListener('twoberich:catalogue',event=>loadCatalogue(event.detail?.symbols||[]));
+    window.addEventListener('twoberich:external-timeframe',()=>{const ext=externalChart();if(ext)openFinnhubStockChart(ext.symbol,ext.displayName);});
     window.addEventListener('twoberich:marketquote',event=>onQuote(event.detail));
     window.addEventListener('twoberich:streamstatus',event=>status('mtScreenerStatus',event.detail?.message||event.detail?.status||'Streaming status changed.',event.detail?.status==='error'?'warning':''));
     const from=$('mtCalendarFrom'),to=$('mtCalendarTo');
