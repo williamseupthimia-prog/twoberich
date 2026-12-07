@@ -685,6 +685,7 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
        <button type="button" class="tv-right-tab" data-right-tab="portfolio" title="Portfolio" aria-label="Portfolio">◉</button>
        <button type="button" class="tv-right-tab" data-right-tab="heatmap" title="Market heatmap" aria-label="Market heatmap">▦</button>
        <button type="button" class="tv-right-tab" data-right-tab="calendar" title="Economic and earnings calendar" aria-label="Calendar">▣</button>
+       <button type="button" class="tv-right-tab" data-right-tab="options" title="Options chain" aria-label="Options chain">⌁</button>
        <button type="button" class="tv-right-tab" data-right-tab="news" title="News" aria-label="News">▤</button>
        <button type="button" class="tv-right-tab" data-right-tab="fundamentals" title="Company fundamentals" aria-label="Fundamentals">ƒ</button>
        <button type="button" class="tv-right-tab" data-right-tab="macro" title="Macro and yield curve" aria-label="Macro data">⌁</button>
@@ -809,6 +810,16 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
         <div class="mt-panel-meta" id="mtCalendarStatus">Connect a suitable data provider to load current events.</div>
         <div class="mt-item-list" id="mtCalendarRows"></div>
        </section>
+       <section class="tv-right-pane" id="tvRightOptions" hidden>
+        <div class="tv-pane-heading"><strong>Options chain</strong><small>Listed US equities and ETFs via your Tradier account. This view does not place orders.</small></div>
+        <div class="mt-panel-tools"><input type="text" id="mtOptionsSymbol" value="SPY" placeholder="Underlying ticker e.g. SPY"></div>
+        <div class="mt-panel-tools"><select id="mtTradierEnvironment"><option value="sandbox">Sandbox · delayed quotes</option><option value="live">Production · live account data</option></select><label><input type="checkbox" id="mtOptionsGreeks" checked> Include Greeks</label></div>
+        <div class="mt-panel-tools"><button type="button" class="mt-primary" id="mtLoadExpirations">Load expirations</button><select id="mtOptionsExpiration" aria-label="Option expiration"><option value="">Choose expiration</option></select></div>
+        <div class="mt-panel-tools"><select id="mtOptionsSide"><option value="all">Calls + puts</option><option value="call">Calls only</option><option value="put">Puts only</option></select><input type="search" id="mtOptionsSearch" placeholder="Filter strike or contract"></div>
+        <div class="mt-panel-tools"><button type="button" class="mt-primary" id="mtLoadOptionChain">Load option chain</button></div>
+        <div class="mt-panel-meta" id="mtOptionsStatus">Connect a Tradier token in Data Providers. Use sandbox first.</div>
+        <div class="mt-item-list" id="mtOptionRows"></div>
+       </section>
        <section class="tv-right-pane" id="tvRightNews" hidden>
         <div class="tv-pane-heading"><strong>Market news</strong><small>Finnhub headlines and company news require your own API key</small></div>
         <div class="mt-panel-tools"><select id="mtNewsCategory"><option value="general">General</option><option value="forex">Forex</option><option value="crypto">Crypto</option></select><button type="button" class="mt-primary" id="mtLoadNews">Refresh news</button></div>
@@ -859,7 +870,11 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
          <input type="password" id="mtTeKey" autocomplete="off" placeholder="Trading Economics API key / credential">
          <div class="mt-provider-actions"><button type="button" id="mtSaveTe">Save key</button><button type="button" id="mtTestTe" class="mt-primary">Test connection</button><span id="mtTeStatus">Not connected</span></div>
         </div>
-        <div class="mt-provider-security">Credentials are stored only in sessionStorage for this browser tab and are sent directly to the provider from your browser. They are not encrypted or stored on the TWOBERICH server. Never enter a broker password here.</div>
+<div class="mt-provider-card">
+         <strong>Tradier · US options and equity market data</strong><small>Personal account tokens can access expirations and option chains. Tokens are account-level secrets; use sandbox first. Public distributed app access requires Tradier Partner OAuth.</small>
+         <input type="password" id="mtTradierKey" autocomplete="off" placeholder="Tradier sandbox or personal API token">
+         <div class="mt-provider-actions"><button type="button" id="mtSaveTradier">Save token</button><button type="button" id="mtTestTradier" class="mt-primary">Test connection</button><span id="mtTradierStatus">Not connected</span></div>
+        </div>        <div class="mt-provider-security">Provider keys are stored only in sessionStorage for this browser tab and are sent directly to each provider. They are not encrypted or stored on the TWOBERICH server. A Tradier personal token may authorise account actions at provider level; use a sandbox token, keep it private and do not publish it in a public app. This options viewer never sends Tradier orders.</div>
         <div class="mt-provider-actions"><button type="button" id="mtClearProviderKeys" class="mt-danger">Clear all provider keys</button></div>
        </section>
 
