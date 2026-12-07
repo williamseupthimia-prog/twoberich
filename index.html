@@ -7,7 +7,7 @@
 <meta name="description" content="TWOBERICH — a TradingView-inspired market analysis terminal for Deriv markets.">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg">
-<title>TWOBERICH | Trading Terminal</title>
+<title>TWOBERICH | Charting Platform</title>
 <style>
 :root{color-scheme:dark;--bg:#080d16;--surface:#0d1420;--surface2:#111c2a;--surface3:#172333;--line:#202d3d;--line2:#2a3a4e;--text:#e6edf5;--muted:#8b9bad;--faint:#637487;--cyan:#36c8cf;--green:#20bd86;--red:#ef6577;--gold:#d9ae59;--blue:#6696f5;--radius:9px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}a{color:inherit;text-decoration:none}
@@ -220,14 +220,14 @@ body{background:#080d14}
  <div class="maincol">
   <section class="panel instrument-panel">
    <div class="instrument-line">
-    <div class="instrument-identity"><div class="symbol-badge">FX</div><div><div class="instrument-name" id="chartAsset">Select a Deriv market</div><div class="instrument-sub">Market data · selected interval</div></div></div>
+    <div class="instrument-identity"><div class="symbol-badge">FX</div><div><div class="instrument-name" id="chartAsset">Select a Deriv market</div><div class="instrument-sub">Market data · current chart</div></div></div>
     <div><div class="instrument-price" id="chartLastPrice">—</div><div class="instrument-change" id="chartStatus">Waiting for market data</div></div>
    </div>
    <div class="market-controls">
-    <div class="field"><label for="chartAssetSearch">Find market</label><input id="chartAssetSearch" type="search" placeholder="Search ZECUSD, Volatility, Step, Gold…" autocomplete="off"><div class="count-note" id="assetCount">Loading Deriv instruments…</div></div>
-    <div class="field"><label for="chartSymbol">Instrument</label><select id="chartSymbol"><option value="">Loading Deriv markets…</option></select></div>
+    <div class="field"><label for="chartAssetSearch">Symbol search</label><input id="chartAssetSearch" type="search" placeholder="Search ZECUSD, Volatility, Step, Gold…" autocomplete="off"><div class="count-note" id="assetCount">Loading Deriv instruments…</div></div>
+    <div class="field"><label for="chartSymbol">Symbol</label><select id="chartSymbol"><option value="">Loading Deriv markets…</option></select></div>
     <div class="field strategy-field"><label for="strategy">Analysis profile</label><select id="strategy"><option>Adaptive confluence</option><option>Structure + liquidity</option><option>Trend + momentum</option><option>Range / mean reversion</option></select></div>
-    <button class="primary-btn" id="chartScanBtn" type="button">Load chart</button>
+    <button class="primary-btn" id="chartScanBtn" type="button">Load</button>
    </div>
   </section>
   <section class="panel chart-card" id="chartCard">
@@ -249,7 +249,7 @@ body{background:#080d14}
     <div class="toolbar-group"><span class="toolbar-label">Indicators</span><label class="chart-toggle"><input type="checkbox" id="toggleSma20">SMA 20</label><label class="chart-toggle"><input type="checkbox" id="toggleSma50">SMA 50</label></div>
     <div class="toolbar-group"><button class="chart-btn" id="fitChart" type="button">Fit</button><button class="chart-btn" id="fullscreenChart" type="button">Expand</button></div>
    </div>
-   <div class="chart-meta"><span class="chart-ohlc" id="chartLegend">O — &nbsp; H — &nbsp; L — &nbsp; C —</span><span class="chart-state">Historical candles · live updates from Deriv</span></div>
+   <div class="chart-meta"><span class="chart-ohlc" id="chartLegend">O — &nbsp; H — &nbsp; L — &nbsp; C —</span><span class="chart-state">Live and historical market chart</span></div>
    <div class="drawing-selection-toolbar" id="selectedDrawingToolbar" hidden>
     <div class="draw-selected-title"><span class="draw-selected-dot"></span><strong id="selectedDrawingName">Selected drawing</strong><small>Selected object</small></div>
     <label>Colour<input id="selectedDrawingColor" type="color" value="#f6bd60" aria-label="Selected drawing colour"></label>
