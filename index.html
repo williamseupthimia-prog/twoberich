@@ -482,6 +482,14 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
 .mt-yield-chart .yield-line{stroke:#63b6e7;stroke-width:2;fill:none}
 .mt-yield-chart .yield-dot{fill:#d4eefb;stroke:#63b6e7;stroke-width:1.5}
 
+
+.mt-market-sources button{flex:1;min-width:0}
+.mt-financial-period{padding:8px 10px;border-bottom:1px solid #2a2a2a}
+.mt-financial-period>strong{display:block;font-size:9px;color:#c6d4df;margin-bottom:5px}
+.mt-financial-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:5px 0;border-bottom:1px solid #222;font-size:9px}
+.mt-financial-row span{color:#999;overflow-wrap:anywhere}
+.mt-financial-row strong{color:#ddd;text-align:right;font-variant-numeric:tabular-nums}
+
 </style>
 </head>
 <body>
@@ -747,7 +755,12 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
        </section>
        <section class="tv-right-pane" id="tvRightScreener" hidden>
         <div class="tv-pane-heading"><strong>Market screener</strong><small>Streaming Deriv quotes for subscribed instruments; other symbols show no quote until streamed</small></div>
-        <div class="mt-panel-tools"><button type="button" class="mt-primary" id="mtLoadCrypto">Load crypto markets</button></div>
+        <div class="mt-panel-tools mt-market-sources">
+         <button type="button" class="mt-primary" id="mtLoadDeriv">Deriv synthetics & FX</button>
+         <button type="button" id="mtLoadCrypto">Crypto</button>
+         <button type="button" id="mtLoadStocks">US stocks & ETFs</button>
+        </div>
+        <div class="mt-panel-meta" id="mtStockStatus">Deriv live quote feed is active. Finnhub US symbols require a saved Finnhub key.</div>
         <div class="mt-panel-tools">
          <input id="mtScreenerSearch" type="search" placeholder="Search symbol or instrument">
          <select id="mtScreenerCategory"><option value="">All Deriv markets</option></select>
@@ -834,6 +847,14 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
         <div class="mt-panel-tools"><input type="text" id="mtFundamentalSymbol" placeholder="Company ticker (e.g. AAPL)"><button type="button" class="mt-primary" id="mtLoadFundamentals">Load company</button></div>
         <div class="mt-panel-meta" id="mtFundamentalStatus">Connect Finnhub in Data Providers.</div>
         <div class="mt-fundamental-card" id="mtFundamentalCard"></div>
+        <div class="mt-pane-heading"><strong>Financial statements</strong><small>Finnhub standardized statements require Premium access on the provider account</small></div>
+        <div class="mt-panel-tools">
+         <select id="mtFinancialStatement"><option value="ic">Income statement</option><option value="bs">Balance sheet</option><option value="cf">Cash flow</option></select>
+         <select id="mtFinancialFrequency"><option value="annual">Annual</option><option value="quarterly">Quarterly</option><option value="ttm">TTM</option><option value="ytd">YTD</option></select>
+         <button type="button" class="mt-primary" id="mtLoadFinancialStatement">Load statement</button>
+        </div>
+        <div class="mt-panel-meta" id="mtFinancialStatementStatus">Select a company ticker and connect Finnhub.</div>
+        <div class="mt-item-list" id="mtFinancialStatementRows"></div>
        </section>
        <section class="tv-right-pane" id="tvRightMacro" hidden>
         <div class="tv-pane-heading"><strong>Macro & yield data</strong><small>FRED series are US economic observations; not global macro coverage</small></div>
@@ -1080,6 +1101,6 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./market.js?v=18"></script>
 <script src="./terminal-ui.js?v=2"></script>
 <script src="./tv-workspace.js?v=15"></script>
-<script src="./market-tools.js?v=4"></script>
+<script src="./market-tools.js?v=5"></script>
 </body>
 </html>
