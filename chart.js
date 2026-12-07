@@ -5,9 +5,10 @@
 const $=id=>document.getElementById(id);
 let chart=null,candleSeries=null,barSeries=null,lineSeries=null,areaSeries=null,baselineSeries=null;
 let ma20Series=null,ma50Series=null,ema20Series=null,ema50Series=null,bbUpperSeries=null,bbLowerSeries=null;
+let wma20Series=null,hma20Series=null,donchianUpperSeries=null,donchianLowerSeries=null,supertrendSeries=null,keltnerUpperSeries=null,keltnerLowerSeries=null,vwapSeries=null,ichimokuConversionSeries=null,ichimokuBaseSeries=null,sarSeries=null;
 let activeType='Candles',bars=[],symbolLabel='',timeframe='M5',priceLines=[],currentSignal=null;
 let ready=false,resizeObserver=null,tradeLowSeries=null,tradeHighSeries=null,manualPosition=null;
-let indicatorState={ema20:false,ema50:false,bollinger:false};
+let indicatorState={ema20:false,ema50:false,bollinger:false,wma20:false,hma20:false,donchian:false,supertrend:false,keltner:false,vwap:false,ichimoku:false,parabolicSar:false};
 let oscillatorChart=null,oscillatorSeries=[],activeOscillator=null,oscillatorResizeObserver=null,oscillatorHasFitted=false,syncingRange=false;
 let replayFullBars=null,replayIndex=-1,replayTimer=null,replaySpeed=1;
 const externalIndicatorSeries=new Map();
@@ -50,6 +51,145 @@ function movingAverage(data,period){
 function latestMa(data,period){
  if(data.length<period)return null;
  return {time:data[data.length-1].time,value:data.slice(-period).reduce((s,x)=>s+x.close,0)/period};
+}
+function wmaValues(data,period){
+ const out=[],den=period*(period+1)/2;
+ for(let i=period-1;i<data.length;i++){
+  let total=0;for(let j=0;j<period;j++)total+=data[i-period+1+j].close*(j+1);
+  out.push({time:data[i].time,value:total/den});
+ }
+ return out;
+}
+function hmaValues(data,period=20){
+ const half=Math.max(1,Math.floor(period/2)),root=Math.max(1,Math.round(Math.sqrt(period)));
+ const fast=new Map(wmaValues(data,half).map(p=>[p.time,p.value]));
+ const slow=new Map(wmaValues(data,period).map(p=>[p.time,p.value]));
+ const raw=data.filter(p=>fast.has(p.time)&&slow.has(p.time)).map(p=>({time:p.time,close:2*fast.get(p.time)-slow.get(p.time)}));
+ const out=[],den=root*(root+1)/2;
+ for(let i=root-1;i<raw.length;i++){
+  let total=0;for(let j=0;j<root;j++)total+=raw[i-root+1+j].close*(j+1);
+  out.push({time:raw[i].time,value:total/den});
+ }
+ return out;
+}
+function donchianValues(data,period=20){
+ const upper=[],lower=[];
+ for(let i=period-1;i<data.length;i++){
+  const slice=data.slice(i-period+1,i+1);
+  upper.push({time:data[i].time,value:Math.max(...slice.map(x=>x.high))});
+  lower.push({time:data[i].time,value:Math.min(...slice.map(x=>x.low))});
+ }
+ return {upper,lower};
+}
+function supertrendValues(data,period=10,multiplier=3){
+ const atr=new Map(atrValues(data,period).map(p=>[p.time,p.value]));
+ let upper=null,lower=null,trend=1;
+ const out=[];
+ for(let i=0;i<data.length;i++){
+  const bar=data[i],value=atr.get(bar.time);if(!Number.isFinite(value))continue;
+  const mid=(bar.high+bar.low)/2,rawUpper=mid+multiplier*value,rawLower=mid-multiplier*value;
+  const previous=data[i-1],previousClose=previous?previous.close:bar.close;
+  upper=upper===null?rawUpper:(rawUpper<upper||previousClose>upper?rawUpper:upper);
+  lower=lower===null?rawLower:(rawLower>lower||previousClose<lower?rawLower:lower);
+  if(trend===1&&bar.close<lower)trend=-1;
+  else if(trend===-1&&bar.close>upper)trend=1;
+  out.push({time:bar.time,value:trend===1?lower:upper});
+ }
+ return out;
+}
+function keltnerValues(data,period=20,atrPeriod=10,multiplier=2){
+ const mid=emaValues(data,period),atr=new Map(atrValues(data,atrPeriod).map(p=>[p.time,p.value]));
+ const upper=[],lower=[];
+ mid.forEach(p=>{const a=atr.get(p.time);if(!Number.isFinite(a))return;upper.push({time:p.time,value:p.value+multiplier*a});lower.push({time:p.time,value:p.value-multiplier*a});});
+ return {upper,lower};
+}
+function vwapValues(data){
+ const out=[];let key='',pv=0,volume=0,volumeAvailable=false;
+ data.forEach(bar=>{
+  const date=new Date(bar.time*1000).toISOString().slice(0,10);
+  if(date!==key){key=date;pv=0;volume=0;}
+  const raw=Number(bar.volume??bar.tick_volume),weight=Number.isFinite(raw)&&raw>0?raw:1;
+  if(Number.isFinite(raw)&&raw>0)volumeAvailable=true;
+  pv+=((bar.high+bar.low+bar.close)/3)*weight;volume+=weight;
+  out.push({time:bar.time,value:pv/volume});
+ });
+ return {values:out,volumeAvailable};
+}
+function midpointRange(data,start,end){
+ const rows=data.slice(start,end+1);if(!rows.length)return null;
+ return (Math.max(...rows.map(x=>x.high))+Math.min(...rows.map(x=>x.low)))/2;
+}
+function ichimokuValues(data){
+ const conversion=[],base=[];
+ for(let i=8;i<data.length;i++)conversion.push({time:data[i].time,value:midpointRange(data,i-8,i)});
+ for(let i=25;i<data.length;i++)base.push({time:data[i].time,value:midpointRange(data,i-25,i)});
+ return {conversion,base};
+}
+function parabolicSarValues(data,step=.02,maxStep=.2){
+ if(data.length<3)return [];
+ let rising=data[1].close>=data[0].close,af=step,extreme=rising?data[1].high:data[1].low;
+ let sar=rising?Math.min(data[0].low,data[1].low):Math.max(data[0].high,data[1].high);
+ const out=[];
+ for(let i=2;i<data.length;i++){
+  const bar=data[i],p1=data[i-1],p2=data[i-2];
+  sar+=af*(extreme-sar);
+  if(rising){
+   sar=Math.min(sar,p1.low,p2.low);
+   if(bar.low<sar){rising=false;sar=extreme;extreme=bar.low;af=step;}
+   else if(bar.high>extreme){extreme=bar.high;af=Math.min(maxStep,af+step);}
+  }else{
+   sar=Math.max(sar,p1.high,p2.high);
+   if(bar.high>sar){rising=true;sar=extreme;extreme=bar.high;af=step;}
+   else if(bar.low<extreme){extreme=bar.low;af=Math.min(maxStep,af+step);}
+  }
+  out.push({time:bar.time,value:sar});
+ }
+ return out;
+}
+function cciValues(data,period=20){
+ const out=[];
+ for(let i=period-1;i<data.length;i++){
+  const rows=data.slice(i-period+1,i+1),typical=rows.map(x=>(x.high+x.low+x.close)/3);
+  const mean=typical.reduce((a,b)=>a+b,0)/period;
+  const deviation=typical.reduce((sum,value)=>sum+Math.abs(value-mean),0)/period;
+  out.push({time:data[i].time,value:deviation?((typical[typical.length-1]-mean)/(.015*deviation)):0});
+ }
+ return out;
+}
+function williamsRValues(data,period=14){
+ const out=[];
+ for(let i=period-1;i<data.length;i++){
+  const rows=data.slice(i-period+1,i+1),high=Math.max(...rows.map(x=>x.high)),low=Math.min(...rows.map(x=>x.low));
+  out.push({time:data[i].time,value:high===low?-50:-100*(high-data[i].close)/(high-low)});
+ }
+ return out;
+}
+function rocValues(data,period=12){
+ const out=[];
+ for(let i=period;i<data.length;i++){const previous=data[i-period].close;if(previous)out.push({time:data[i].time,value:100*(data[i].close/previous-1)});}
+ return out;
+}
+function adxValues(data,period=14){
+ if(data.length<=period*2)return [];
+ const tr=[],plus=[],minus=[];
+ for(let i=1;i<data.length;i++){
+  const bar=data[i],prev=data[i-1],up=bar.high-prev.high,down=prev.low-bar.low;
+  tr.push(Math.max(bar.high-bar.low,Math.abs(bar.high-prev.close),Math.abs(bar.low-prev.close)));
+  plus.push(up>down&&up>0?up:0);minus.push(down>up&&down>0?down:0);
+ }
+ let st=tr.slice(0,period).reduce((a,b)=>a+b,0);
+ let sp=plus.slice(0,period).reduce((a,b)=>a+b,0),sm=minus.slice(0,period).reduce((a,b)=>a+b,0);
+ const dx=[];
+ for(let i=period-1;i<tr.length;i++){
+  if(i>=period){st=st-st/period+tr[i];sp=sp-sp/period+plus[i];sm=sm-sm/period+minus[i];}
+  const pdi=st?100*sp/st:0,mdi=st?100*sm/st:0;
+  dx.push({time:data[i+1].time,value:pdi+mdi?100*Math.abs(pdi-mdi)/(pdi+mdi):0});
+ }
+ if(dx.length<period)return [];
+ let value=dx.slice(0,period).reduce((a,b)=>a+b.value,0)/period;
+ const out=[{time:dx[period-1].time,value}];
+ for(let i=period;i<dx.length;i++){value=(value*(period-1)+dx[i].value)/period;out.push({time:dx[i].time,value});}
+ return out;
 }
 function heikinAshi(data){
  const out=[];let previousOpen=null,previousClose=null;
@@ -203,7 +343,18 @@ function createChart(){
  ema20Series=chart.addSeries(LW.LineSeries,{color:'#f5a742',lineWidth:1,priceLineVisible:false,lastValueVisible:true,title:'EMA 20',visible:false});
  ema50Series=chart.addSeries(LW.LineSeries,{color:'#7db4ff',lineWidth:1,priceLineVisible:false,lastValueVisible:true,title:'EMA 50',visible:false});
  bbUpperSeries=chart.addSeries(LW.LineSeries,{color:'rgba(150,160,175,.85)',lineWidth:1,priceLineVisible:false,lastValueVisible:false,title:'BB Upper',visible:false});
- bbLowerSeries=chart.addSeries(LW.LineSeries,{color:'rgba(150,160,175,.85)',lineWidth:1,priceLineVisible:false,lastValueVisible:false,title:'BB Lower',visible:false});
+ bbLowerSeries=chart.addSeries(LW.LineSeries,{color:'rgba(150,160,175,.85)',lineWidth:1,priceLineVisible:false,lastValueVisible:false,title:'BB Lower',visible:false}); 
+ wma20Series=chart.addSeries(LW.LineSeries,{color:'#d8a06a',lineWidth:1,priceLineVisible:false,lastValueVisible:false,title:'WMA 20',visible:false});
+ hma20Series=chart.addSeries(LW.LineSeries,{color:'#e3d16b',lineWidth:1,priceLineVisible:false,lastValueVisible:false,title:'HMA 20',visible:false});
+ donchianUpperSeries=chart.addSeries(LW.LineSeries,{color:'#6ea9d9',lineWidth:1,priceLineVisible:false,lastValueVisible:false,title:'Donchian High',visible:false});
+ donchianLowerSeries=chart.addSeries(LW.LineSeries,{color:'#6ea9d9',lineWidth:1,priceLineVisible:false,lastValueVisible:false,title:'Donchian Low',visible:false});
+ supertrendSeries=chart.addSeries(LW.LineSeries,{color:'#35b99d',lineWidth:2,priceLineVisible:false,lastValueVisible:true,title:'Supertrend',visible:false});
+ keltnerUpperSeries=chart.addSeries(LW.LineSeries,{color:'#8d9ba9',lineWidth:1,priceLineVisible:false,lastValueVisible:false,title:'Keltner High',visible:false});
+ keltnerLowerSeries=chart.addSeries(LW.LineSeries,{color:'#8d9ba9',lineWidth:1,priceLineVisible:false,lastValueVisible:false,title:'Keltner Low',visible:false});
+ vwapSeries=chart.addSeries(LW.LineSeries,{color:'#c59be8',lineWidth:2,priceLineVisible:false,lastValueVisible:true,title:'VWAP',visible:false});
+ ichimokuConversionSeries=chart.addSeries(LW.LineSeries,{color:'#56a3d9',lineWidth:1,priceLineVisible:false,lastValueVisible:false,title:'Tenkan-sen',visible:false});
+ ichimokuBaseSeries=chart.addSeries(LW.LineSeries,{color:'#d78c80',lineWidth:1,priceLineVisible:false,lastValueVisible:false,title:'Kijun-sen',visible:false});
+ sarSeries=chart.addSeries(LW.LineSeries,{color:'#eeeeee',lineWidth:1,priceLineVisible:false,lastValueVisible:false,title:'Parabolic SAR',visible:false});
  chart.subscribeCrosshairMove(param=>{
   if(!param||!param.time){updateLegend(bars[bars.length-1]);return}
   const series=['Candles','Hollow'].includes(activeType)?candleSeries:activeType==='Bars'?barSeries:
