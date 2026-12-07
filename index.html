@@ -393,6 +393,67 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
 .tv-paper-row button{grid-row:span 2;align-self:center;background:#25181c;color:#f0a4aa;border:1px solid #54313a;border-radius:3px;padding:4px 6px;font-size:8px}
 .tv-paper-row .profit{color:#38c8a5}.tv-paper-row .loss{color:#ef6d7a}
 
+
+/* Professional market-data, research and portfolio workspace panels. */
+.tv-right-sidebar .tv-right-tabs{gap:2px;overflow-y:auto;scrollbar-width:thin}
+.tv-right-sidebar .tv-right-tab{flex:0 0 31px;height:31px;min-height:31px;font-size:15px!important}
+.tv-right-sidebar.open .tv-right-content{width:min(360px,calc(100vw - 90px))}
+.tv-right-content{scrollbar-color:#444 #111}
+.mt-panel-tools{display:flex;align-items:center;gap:6px;padding:7px 9px;border-bottom:1px solid #292929;flex-wrap:wrap}
+.mt-panel-tools input,.mt-panel-tools select{height:29px;min-width:0;flex:1;width:100%;background:#171717;border:1px solid #393939;border-radius:4px;color:#ddd;padding:4px 7px;font-size:10px}
+.mt-panel-tools label{font-size:8px;color:#aaa;display:flex;align-items:center;gap:5px;flex:1}
+.mt-panel-tools button,.mt-provider-actions button,.mt-file-button{height:28px;border:1px solid #3c3c3c;border-radius:4px;background:#1b1b1b;color:#ddd;padding:0 8px;font-size:9px;white-space:nowrap}
+.mt-panel-tools button:hover,.mt-provider-actions button:hover,.mt-file-button:hover{background:#292929}
+.mt-panel-tools button.mt-primary,.mt-provider-actions button.mt-primary{background:#1b4e4a;border-color:#2d7770;color:#e4fffb}
+.mt-panel-tools button.mt-danger,.mt-provider-actions button.mt-danger{background:#341d22;border-color:#65313a;color:#f4b9bf}
+.mt-panel-meta{font-size:9px;color:#999;padding:8px 10px;line-height:1.5;border-bottom:1px solid #292929}
+.mt-screener-list,.mt-item-list{display:grid;gap:0;padding:0 8px 10px}
+.mt-market-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:8px 5px;border-bottom:1px solid #252525;min-width:0}
+.mt-market-row:hover{background:#171717}
+.mt-market-row strong{display:block;font-size:10px;color:#e4e4e4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-market-row small{display:block;color:#858585;font-size:8px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-market-row .mt-market-quote{text-align:right;font-size:10px;font-variant-numeric:tabular-nums;color:#ddd}
+.mt-market-row .mt-market-change{display:block;text-align:right;font-size:8px;color:#888;margin-top:2px}
+.mt-market-row button{height:25px;border:1px solid #3b3b3b;border-radius:3px;background:#1a1a1a;color:#bbb;padding:0 7px;font-size:8px;grid-column:2}
+.mt-market-row .mt-market-quote-wrap{grid-column:2;grid-row:1}
+.mt-market-row .mt-market-open{grid-row:2}
+.mt-market-row .positive{color:#26bea1!important}.mt-market-row .negative{color:#ef6b78!important}
+.mt-empty{font-size:9px;color:#888;padding:14px 7px;line-height:1.5}
+.mt-watch-row,.mt-portfolio-row,.mt-data-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:8px 5px;border-bottom:1px solid #252525;align-items:center}
+.mt-watch-row strong,.mt-portfolio-row strong,.mt-data-row strong{font-size:10px;color:#ddd}
+.mt-watch-row small,.mt-portfolio-row small,.mt-data-row small{display:block;font-size:8px;color:#888;margin-top:3px}
+.mt-watch-actions{display:flex;gap:4px}
+.mt-watch-actions button,.mt-portfolio-row button{height:24px;border:1px solid #373737;border-radius:3px;background:#181818;color:#bbb;padding:0 6px;font-size:8px}
+.mt-portfolio-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#2c2c2c;border-bottom:1px solid #2c2c2c}
+.mt-portfolio-summary>div{background:#111;padding:8px 10px;display:grid;gap:4px}
+.mt-portfolio-summary span{font-size:8px;color:#888}
+.mt-portfolio-summary strong{font-size:11px;color:#e6e6e6;font-variant-numeric:tabular-nums}
+.mt-heatmap-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:9px}
+.mt-heat-tile{min-height:65px;border:1px solid #333;border-radius:4px;padding:7px 5px;background:#181818;color:#ddd;text-align:left;min-width:0}
+.mt-heat-tile strong{display:block;font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-heat-tile span{display:block;font-size:10px;font-variant-numeric:tabular-nums;margin-top:7px}
+.mt-heat-tile small{display:block;font-size:8px;color:#aaa;margin-top:2px}
+.mt-calendar-item,.mt-news-item{padding:9px 10px;border-bottom:1px solid #2a2a2a}
+.mt-calendar-item strong,.mt-news-item strong{font-size:10px;line-height:1.4;color:#e0e0e0;display:block}
+.mt-calendar-item small,.mt-news-item small{font-size:8px;color:#858585;display:block;margin-top:4px;line-height:1.5}
+.mt-calendar-values{font-size:9px;color:#aaa;display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}
+.mt-news-item a{color:#e1e1e1;text-decoration:none}
+.mt-news-item a:hover{color:#71b9f1}
+.mt-fundamental-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px}
+.mt-stat-card{padding:8px;border:1px solid #303030;border-radius:4px;background:#151515;min-width:0}
+.mt-stat-card small{display:block;color:#888;font-size:8px}
+.mt-stat-card strong{display:block;color:#ddd;font-size:11px;margin-top:4px;overflow-wrap:anywhere}
+.mt-provider-card{padding:10px;border-bottom:1px solid #292929;display:grid;gap:7px}
+.mt-provider-card>strong{font-size:10px;color:#e5e5e5}
+.mt-provider-card>small{font-size:8px;color:#888;line-height:1.5}
+.mt-provider-card input{height:30px;border:1px solid #3b3b3b;border-radius:4px;background:#171717;color:#ddd;padding:5px 8px;font-size:10px;min-width:0}
+.mt-provider-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.mt-provider-actions span{font-size:8px;color:#888;margin-left:auto}
+.mt-provider-security{font-size:8px;line-height:1.5;color:#c6a77a;padding:10px;background:#1e1a13;border-top:1px solid #493b22}
+.mt-file-button{display:inline-flex;align-items:center;cursor:pointer}
+.mt-file-button input{display:none}
+@media(max-width:520px){.tv-right-sidebar .tv-right-tab{flex-basis:29px;height:29px;min-height:29px}.mt-heatmap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -543,11 +604,19 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
     <aside class="drawing-object-tree tv-right-sidebar" id="tvRightSidebar" aria-label="Chart tools">
       <div class="tv-right-tabs" role="tablist" aria-label="Chart utilities">
        <button type="button" class="tv-right-tab" data-right-tab="trade" title="Paper trading" aria-label="Paper trading">⇄</button>
+       <button type="button" class="tv-right-tab" data-right-tab="screener" title="Market screener" aria-label="Market screener">☷</button>
        <button type="button" class="tv-right-tab" data-right-tab="watchlist" title="Watchlist" aria-label="Watchlist">▤</button>
+       <button type="button" class="tv-right-tab" data-right-tab="lists" title="Multiple watchlists" aria-label="Multiple watchlists">≡</button>
+       <button type="button" class="tv-right-tab" data-right-tab="portfolio" title="Portfolio" aria-label="Portfolio">◉</button>
+       <button type="button" class="tv-right-tab" data-right-tab="heatmap" title="Market heatmap" aria-label="Market heatmap">▦</button>
+       <button type="button" class="tv-right-tab" data-right-tab="calendar" title="Economic and earnings calendar" aria-label="Calendar">▣</button>
+       <button type="button" class="tv-right-tab" data-right-tab="news" title="News" aria-label="News">▤</button>
+       <button type="button" class="tv-right-tab" data-right-tab="fundamentals" title="Company fundamentals" aria-label="Fundamentals">ƒ</button>
+       <button type="button" class="tv-right-tab" data-right-tab="macro" title="Macro and yield curve" aria-label="Macro data">⌁</button>
+       <button type="button" class="tv-right-tab" data-right-tab="providers" title="Data providers and connections" aria-label="Data providers">⚙</button>
        <button type="button" class="tv-right-tab" data-right-tab="objects" title="Object tree" aria-label="Object tree">◇</button>
        <button type="button" class="tv-right-tab" data-right-tab="alerts" title="Alerts" aria-label="Alerts">◷</button>
        <button type="button" class="tv-right-tab" data-right-tab="details" title="Symbol details" aria-label="Symbol details">ⓘ</button>
-       <button type="button" class="tv-right-tab" data-right-tab="news" title="News" aria-label="News">▤</button>
       </div>
       <div class="tv-right-content" id="tvRightContent">
        <div class="tv-right-drawer-head"><strong id="tvRightDrawerTitle">Watchlist</strong><button type="button" id="tvRightClose" aria-label="Close side panel">×</button></div>
@@ -598,10 +667,126 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
         <div class="tv-paper-section"><strong>Pending orders</strong><div id="tvPaperPending" class="tv-paper-list"></div></div>
         <div class="tv-paper-section"><strong>Trade history</strong><div id="tvPaperHistory" class="tv-paper-list"></div></div>
        </section>
-       <section class="tv-right-pane" id="tvRightNews" hidden>
-        <div class="tv-pane-heading"><strong>Market news</strong><small>News integration</small></div>
-        <div class="tv-empty-state">A licensed news provider has not been connected. Headlines will appear here when a source is configured.</div>
+       <section class="tv-right-pane" id="tvRightScreener" hidden>
+        <div class="tv-pane-heading"><strong>Market screener</strong><small>Streaming Deriv quotes for subscribed instruments; other symbols show no quote until streamed</small></div>
+        <div class="mt-panel-tools">
+         <input id="mtScreenerSearch" type="search" placeholder="Search symbol or instrument">
+         <select id="mtScreenerCategory"><option value="">All Deriv markets</option></select>
+         <select id="mtScreenerSort"><option value="name">Name A-Z</option><option value="price">Price high to low</option><option value="change">Change since stream start</option></select>
+        </div>
+        <div class="mt-panel-meta" id="mtScreenerStatus">Waiting for the Deriv market catalogue…</div>
+        <div class="mt-screener-list" id="mtScreenerRows"></div>
        </section>
+       <section class="tv-right-pane" id="tvRightLists" hidden>
+        <div class="tv-pane-heading"><strong>Watchlists</strong><small>Create and manage multiple saved lists in this browser</small></div>
+        <div class="mt-panel-tools">
+         <select id="mtWatchlistSelect" aria-label="Select watchlist"></select>
+         <button type="button" class="mt-primary" id="mtCreateWatchlist">New list</button>
+        </div>
+        <div class="mt-panel-tools">
+         <input id="mtWatchlistName" type="text" placeholder="Rename selected list">
+         <button type="button" id="mtRenameWatchlist">Rename</button>
+        </div>
+        <div class="mt-panel-tools">
+         <button type="button" id="mtAddCurrentWatch">＋ Add current symbol</button>
+         <button type="button" id="mtDeleteWatchlist" class="mt-danger">Delete list</button>
+        </div>
+        <div class="mt-panel-meta" id="mtWatchlistStatus"></div>
+        <div class="mt-item-list" id="mtWatchlistItems"></div>
+        <div class="mt-panel-tools">
+         <button type="button" id="mtExportWatchlists">Export lists</button>
+         <label class="mt-file-button">Import JSON<input type="file" id="mtImportWatchlists" accept=".json,application/json"></label>
+        </div>
+       </section>
+       <section class="tv-right-pane" id="tvRightPortfolio" hidden>
+        <div class="tv-pane-heading"><strong>Portfolio tracker</strong><small>Local holdings and transactions; quote freshness is shown per instrument</small></div>
+        <div class="mt-panel-tools">
+         <select id="mtPortfolioSelect" aria-label="Select portfolio"></select>
+         <button type="button" id="mtCreatePortfolio" class="mt-primary">New portfolio</button>
+        </div>
+        <div class="mt-portfolio-summary">
+         <div><span>Cash balance</span><strong id="mtPortfolioCash">—</strong></div>
+         <div><span>Market value</span><strong id="mtPortfolioValue">—</strong></div>
+         <div><span>Unrealized P/L</span><strong id="mtPortfolioPnl">—</strong></div>
+        </div>
+        <div class="mt-panel-tools">
+         <input id="mtHoldingSymbol" type="text" placeholder="Symbol e.g. AAPL or 1HZ75V">
+         <input id="mtHoldingQty" type="number" min="0.000001" step="any" placeholder="Quantity">
+         <input id="mtHoldingCost" type="number" min="0" step="any" placeholder="Average entry">
+         <button type="button" class="mt-primary" id="mtAddHolding">Add holding</button>
+        </div>
+        <div class="mt-panel-meta" id="mtPortfolioStatus">Create a portfolio or add a holding.</div>
+        <div class="mt-item-list" id="mtPortfolioHoldings"></div>
+        <div class="mt-panel-tools"><button type="button" id="mtExportPortfolio">Export portfolio CSV</button></div>
+       </section>
+       <section class="tv-right-pane" id="tvRightHeatmap" hidden>
+        <div class="tv-pane-heading"><strong>Market heatmap</strong><small>Live change is measured from the first quote observed in this browser session, not daily exchange performance</small></div>
+        <div class="mt-panel-tools"><select id="mtHeatmapCategory"><option value="">All streamed instruments</option></select></div>
+        <div class="mt-panel-meta" id="mtHeatmapStatus">Waiting for live ticks…</div>
+        <div class="mt-heatmap-grid" id="mtHeatmapTiles"></div>
+       </section>
+       <section class="tv-right-pane" id="tvRightCalendar" hidden>
+        <div class="tv-pane-heading"><strong>Economic & earnings calendar</strong><small>Economic calendar requires a Trading Economics subscription key; earnings use Finnhub where the plan permits</small></div>
+        <div class="mt-panel-tools"><select id="mtCalendarSource"><option value="economic">Economic releases</option><option value="earnings">Company earnings</option></select></div>
+        <div class="mt-panel-tools"><label>From <input type="date" id="mtCalendarFrom"></label><label>To <input type="date" id="mtCalendarTo"></label></div>
+        <div class="mt-panel-tools"><button type="button" class="mt-primary" id="mtLoadCalendar">Load calendar</button></div>
+        <div class="mt-panel-meta" id="mtCalendarStatus">Connect a suitable data provider to load current events.</div>
+        <div class="mt-item-list" id="mtCalendarRows"></div>
+       </section>
+       <section class="tv-right-pane" id="tvRightNews" hidden>
+        <div class="tv-pane-heading"><strong>Market news</strong><small>Finnhub headlines and company news require your own API key</small></div>
+        <div class="mt-panel-tools"><select id="mtNewsCategory"><option value="general">General</option><option value="forex">Forex</option><option value="crypto">Crypto</option></select><button type="button" class="mt-primary" id="mtLoadNews">Refresh news</button></div>
+        <div class="mt-panel-tools"><input type="text" id="mtNewsSymbol" placeholder="Company ticker (e.g. AAPL)"><button type="button" id="mtLoadCompanyNews">Company news</button></div>
+        <div class="mt-panel-meta" id="mtNewsStatus">No external news provider connected.</div>
+        <div class="mt-item-list" id="mtNewsRows"></div>
+       </section>
+       <section class="tv-right-pane" id="tvRightFundamentals" hidden>
+        <div class="tv-pane-heading"><strong>Company fundamentals</strong><small>Company profile is available from Finnhub; full statements and ratios depend on provider plan access</small></div>
+        <div class="mt-panel-tools"><input type="text" id="mtFundamentalSymbol" placeholder="Company ticker (e.g. AAPL)"><button type="button" class="mt-primary" id="mtLoadFundamentals">Load company</button></div>
+        <div class="mt-panel-meta" id="mtFundamentalStatus">Connect Finnhub in Data Providers.</div>
+        <div class="mt-fundamental-card" id="mtFundamentalCard"></div>
+       </section>
+       <section class="tv-right-pane" id="tvRightMacro" hidden>
+        <div class="tv-pane-heading"><strong>Macro & yield data</strong><small>FRED series are US economic observations; not global macro coverage</small></div>
+        <div class="mt-panel-tools"><select id="mtFredSeries">
+         <option value="DGS10">US 10-year Treasury yield (DGS10)</option>
+         <option value="DGS2">US 2-year Treasury yield (DGS2)</option>
+         <option value="FEDFUNDS">Federal funds rate</option>
+         <option value="CPIAUCSL">US CPI</option>
+         <option value="UNRATE">US unemployment rate</option>
+         <option value="GDP">US GDP</option>
+         <option value="T10Y2Y">10Y-2Y Treasury spread</option>
+        </select><button type="button" class="mt-primary" id="mtLoadMacro">Load series</button></div>
+        <div class="mt-panel-meta" id="mtMacroStatus">Connect a FRED API key to load official US macroeconomic series.</div>
+        <div id="mtMacroSummary" class="mt-fundamental-card"></div>
+        <div id="mtMacroRows" class="mt-item-list"></div>
+       </section>
+       <section class="tv-right-pane" id="tvRightProviders" hidden>
+        <div class="tv-pane-heading"><strong>Data providers & connections</strong><small>Bring your own API credentials. Keys stay in this browser tab's session storage.</small></div>
+        <div class="mt-provider-card">
+         <strong>Finnhub</strong><small>US stock quotes, news, company profiles and earnings endpoints. Some data endpoints require a paid plan.</small>
+         <input type="password" id="mtFinnhubKey" autocomplete="off" placeholder="Finnhub API key">
+         <div class="mt-provider-actions"><button type="button" id="mtSaveFinnhub">Save key</button><button type="button" id="mtTestFinnhub" class="mt-primary">Test connection</button><span id="mtFinnhubStatus">Not connected</span></div>
+        </div>
+        <div class="mt-provider-card">
+         <strong>CoinGecko</strong><small>Crypto market data. Free Demo API attribution and usage limits apply.</small>
+         <input type="password" id="mtCoinGeckoKey" autocomplete="off" placeholder="CoinGecko Demo API key">
+         <div class="mt-provider-actions"><button type="button" id="mtSaveCoinGecko">Save key</button><button type="button" id="mtTestCoinGecko" class="mt-primary">Test connection</button><span id="mtCoinGeckoStatus">Not connected</span></div>
+        </div>
+        <div class="mt-provider-card">
+         <strong>FRED (Federal Reserve Bank of St. Louis)</strong><small>US macroeconomic series and government yields. Requires an API key.</small>
+         <input type="password" id="mtFredKey" autocomplete="off" placeholder="FRED API key">
+         <div class="mt-provider-actions"><button type="button" id="mtSaveFred">Save key</button><button type="button" id="mtTestFred" class="mt-primary">Test connection</button><span id="mtFredStatus">Not connected</span></div>
+        </div>
+        <div class="mt-provider-card">
+         <strong>Trading Economics</strong><small>Global economic calendar and financial indicators. Subscription/API key required.</small>
+         <input type="password" id="mtTeKey" autocomplete="off" placeholder="Trading Economics API key / credential">
+         <div class="mt-provider-actions"><button type="button" id="mtSaveTe">Save key</button><button type="button" id="mtTestTe" class="mt-primary">Test connection</button><span id="mtTeStatus">Not connected</span></div>
+        </div>
+        <div class="mt-provider-security">Credentials are stored only in sessionStorage for this browser tab and are sent directly to the provider from your browser. They are not encrypted or stored on the TWOBERICH server. Never enter a broker password here.</div>
+        <div class="mt-provider-actions"><button type="button" id="mtClearProviderKeys" class="mt-danger">Clear all provider keys</button></div>
+       </section>
+
       </div>
      </aside>
    </div>
@@ -796,8 +981,8 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./mt5-bridge-client.js?v=1"></script>
 <script src="./mt4-bridge-client.js?v=1"></script>
 <script src="./mt4-indicators.js?v=1"></script>
-<script src="./market.js?v=16"></script>
+<script src="./market.js?v=17"></script>
 <script src="./terminal-ui.js?v=1"></script>
-<script src="./tv-workspace.js?v=7"></script>
+<script src="./tv-workspace.js?v=8"></script>
 </body>
 </html>
