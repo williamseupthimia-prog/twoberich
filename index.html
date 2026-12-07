@@ -520,6 +520,19 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
       </div>
      </aside>
    </div>
+   <nav class="tv-range-bar" aria-label="Chart visible range">
+    <div class="tv-range-options">
+     <button type="button" data-range-preset="1D">1D</button>
+     <button type="button" data-range-preset="5D">5D</button>
+     <button type="button" data-range-preset="1M">1M</button>
+     <button type="button" data-range-preset="3M">3M</button>
+     <button type="button" data-range-preset="6M">6M</button>
+     <button type="button" data-range-preset="YTD">YTD</button>
+     <button type="button" data-range-preset="1Y">1Y</button>
+     <button type="button" data-range-preset="ALL" class="active">ALL</button>
+    </div>
+    <div class="tv-range-right"><button type="button" id="tvCalendarRange" title="Choose date range">▦</button><span id="tvUtcTime">--:--:-- UTC</span></div>
+   </nav>
    <div class="chart-bottomline"><span>Crosshair · zoom · pan · autoscale</span><span>Charting library: Lightweight Charts™</span></div>
    <div class="chart-footnote">This is an independent charting workspace, not an official TradingView product. Market-data availability depends on Deriv's public feed.</div>
   </section>
