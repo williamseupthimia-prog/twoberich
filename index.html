@@ -477,43 +477,46 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
 
      </div>
     </div>
-    <aside class="drawing-object-tree tv-right-sidebar" aria-label="Chart side panel">
-     <div class="tv-right-tabs" role="tablist" aria-label="Chart widgets">
-      <button type="button" class="tv-right-tab active" data-right-tab="watchlist">Watchlist</button>
-      <button type="button" class="tv-right-tab" data-right-tab="objects">Objects</button>
-      <button type="button" class="tv-right-tab" data-right-tab="alerts">Alerts</button>
-      <button type="button" class="tv-right-tab" data-right-tab="details">Details</button>
-      <button type="button" class="tv-right-tab" data-right-tab="news">News</button>
-     </div>
-     <section class="tv-right-pane" id="tvRightWatchlist"></section>
-     <section class="tv-right-pane" id="tvRightObjects" hidden>
-      <div class="draw-tree-header"><div><strong>Object Tree</strong><small>Manage drawings and annotations</small></div><span id="drawingCount">0</span></div>
-      <div class="draw-tree-search"><input id="drawingObjectSearch" type="search" placeholder="Find drawing…" aria-label="Search drawings"></div>
-      <div class="draw-object-tree-list" id="drawObjectTree"></div>
-      <div class="drawing-inspector" id="drawingInspector"><div class="draw-object-empty">Select a drawing to edit its properties.</div></div>
-     </section>
-     <section class="tv-right-pane" id="tvRightAlerts" hidden>
-      <div class="tv-pane-heading"><strong>Price alerts</strong><small>Create alerts for the active symbol</small></div>
-      <div class="tv-alert-form">
-       <label for="tvAlertPrice">Price</label><input id="tvAlertPrice" type="number" step="any" placeholder="Enter price">
-       <label for="tvAlertCondition">Condition</label><select id="tvAlertCondition"><option value="above">Crossing up</option><option value="below">Crossing down</option></select>
-       <button type="button" class="primary-btn" id="tvCreateAlert">Create alert</button>
+    <aside class="drawing-object-tree tv-right-sidebar" id="tvRightSidebar" aria-label="Chart tools">
+      <div class="tv-right-tabs" role="tablist" aria-label="Chart utilities">
+       <button type="button" class="tv-right-tab" data-right-tab="watchlist" title="Watchlist" aria-label="Watchlist">▤</button>
+       <button type="button" class="tv-right-tab" data-right-tab="objects" title="Object tree" aria-label="Object tree">◇</button>
+       <button type="button" class="tv-right-tab" data-right-tab="alerts" title="Alerts" aria-label="Alerts">◷</button>
+       <button type="button" class="tv-right-tab" data-right-tab="details" title="Symbol details" aria-label="Symbol details">ⓘ</button>
+       <button type="button" class="tv-right-tab" data-right-tab="news" title="News" aria-label="News">▤</button>
       </div>
-      <div class="tv-alert-list" id="tvAlertList"></div>
-     </section>
-     <section class="tv-right-pane" id="tvRightDetails" hidden>
-      <div class="tv-pane-heading"><strong>Symbol details</strong><small>Current chart instrument</small></div>
-      <div class="tv-detail-row"><span>Symbol</span><strong id="tvDetailSymbol">—</strong></div>
-      <div class="tv-detail-row"><span>Last price</span><strong id="tvDetailPrice">—</strong></div>
-      <div class="tv-detail-row"><span>Connection</span><strong id="tvDetailConnection">Waiting</strong></div>
-      <div class="tv-detail-row"><span>Timeframe</span><strong id="tvDetailTimeframe">1m</strong></div>
-      <div class="tv-detail-row"><span>Data provider</span><strong>Connected feed</strong></div>
-     </section>
-     <section class="tv-right-pane" id="tvRightNews" hidden>
-      <div class="tv-pane-heading"><strong>Market news</strong><small>News integration</small></div>
-      <div class="tv-empty-state">A licensed news provider has not been connected. Headlines will appear here when a source is configured.</div>
-     </section>
-    </aside>
+      <div class="tv-right-content" id="tvRightContent">
+       <div class="tv-right-drawer-head"><strong id="tvRightDrawerTitle">Watchlist</strong><button type="button" id="tvRightClose" aria-label="Close side panel">×</button></div>
+       <section class="tv-right-pane" id="tvRightWatchlist" hidden></section>
+       <section class="tv-right-pane" id="tvRightObjects" hidden>
+        <div class="draw-tree-header"><div><strong>Object Tree</strong><small>Manage drawings and annotations</small></div><span id="drawingCount">0</span></div>
+        <div class="draw-tree-search"><input id="drawingObjectSearch" type="search" placeholder="Find drawing…" aria-label="Search drawings"></div>
+        <div class="draw-object-tree-list" id="drawObjectTree"></div>
+        <div class="drawing-inspector" id="drawingInspector"><div class="draw-object-empty">Select a drawing to edit its properties.</div></div>
+       </section>
+       <section class="tv-right-pane" id="tvRightAlerts" hidden>
+        <div class="tv-pane-heading"><strong>Price alerts</strong><small>Create alerts for the active symbol</small></div>
+        <div class="tv-alert-form">
+         <label for="tvAlertPrice">Price</label><input id="tvAlertPrice" type="number" step="any" placeholder="Enter price">
+         <label for="tvAlertCondition">Condition</label><select id="tvAlertCondition"><option value="above">Crossing up</option><option value="below">Crossing down</option></select>
+         <button type="button" class="primary-btn" id="tvCreateAlert">Create alert</button>
+        </div>
+        <div class="tv-alert-list" id="tvAlertList"></div>
+       </section>
+       <section class="tv-right-pane" id="tvRightDetails" hidden>
+        <div class="tv-pane-heading"><strong>Symbol details</strong><small>Current chart instrument</small></div>
+        <div class="tv-detail-row"><span>Symbol</span><strong id="tvDetailSymbol">—</strong></div>
+        <div class="tv-detail-row"><span>Last price</span><strong id="tvDetailPrice">—</strong></div>
+        <div class="tv-detail-row"><span>Connection</span><strong id="tvDetailConnection">Waiting</strong></div>
+        <div class="tv-detail-row"><span>Timeframe</span><strong id="tvDetailTimeframe">5m</strong></div>
+        <div class="tv-detail-row"><span>Data provider</span><strong>Connected feed</strong></div>
+       </section>
+       <section class="tv-right-pane" id="tvRightNews" hidden>
+        <div class="tv-pane-heading"><strong>Market news</strong><small>News integration</small></div>
+        <div class="tv-empty-state">A licensed news provider has not been connected. Headlines will appear here when a source is configured.</div>
+       </section>
+      </div>
+     </aside>
    </div>
    <div class="chart-bottomline"><span>Crosshair · zoom · pan · autoscale</span><span>Charting library: Lightweight Charts™</span></div>
    <div class="chart-footnote">This is an independent charting workspace, not an official TradingView product. Market-data availability depends on Deriv's public feed.</div>
