@@ -13,7 +13,7 @@
   };
   const LIST_KEY='twoberich-watchlists-v2';
   const PORTFOLIO_KEY='twoberich-portfolios-v2';
-  let catalogue=[],stockSymbols=[],screenerMode='deriv',externalBars=[],externalQuoteBusy=false;
+  let catalogue=[],stockSymbols=[],cryptoAssets=[],screenerMode='deriv',externalBars=[],externalQuoteBusy=false;
   const quotes=new Map();
   let watchState=loadWatchlists();
   let portfolioState=loadPortfolios();
@@ -204,6 +204,8 @@
     status('mtHeatmapStatus',items.length+' live tiles · percentage change since this browser first received a quote.','good');
   }
   function openDerivChart(symbol) {
+    const stock=stockSymbols.find(item=>String(item.symbol).toUpperCase()===String(symbol).toUpperCase());
+    if(stock)return openFinnhubStockChart(symbol,stock.description||symbol);
     closeExternalChart();
     const select=$('chartSymbol');
     if(!select)return;
@@ -873,21 +875,24 @@
     try{
       const data=await coinGecko('coins/markets?vs_currency=usd&order=market_cap_desc&per_page=60&page=1&sparkline=false&price_change_percentage=24h');
       if(!Array.isArray(data))throw new Error('CoinGecko did not return a market list.');
-      renderCryptoInScreener(data);
+      cryptoAssets=data;screenerMode='crypto';renderCryptoInScreener(cryptoAssets);
       status('mtScreenerStatus',data.length+' crypto assets · CoinGecko · Demo API key recommended for consistent quota.','good');
     }catch(error){status('mtScreenerStatus','Deriv screener remains available. Crypto feed: '+error.message,'warning');}
   }
   function renderCryptoInScreener(items) {
     const root=$('mtScreenerRows');if(!root)return;
+    const query=String($('mtScreenerSearch')?.value||'').trim().toLowerCase();
+    const rows=(items||[]).filter(item=>(String(item.symbol||'')+' '+String(item.name||'')).toLowerCase().includes(query));
     root.textContent='';
-    items.forEach(item=>{
-      const row=make('div','mt-market-row');
-      const identity=make('div');identity.appendChild(make('strong','',String(item.symbol||'').toUpperCase()));identity.appendChild(make('small','',cleanText(item.name,70)+' · Crypto · CoinGecko'));
+    if(!rows.length){root.appendChild(make('div','mt-empty','No crypto assets match this search.'));return;}
+    rows.forEach(item=>{
+      const row=make('div','mt-market-row'),symbol=String(item.symbol||'').toUpperCase();
+      const identity=make('div');identity.appendChild(make('strong','',symbol));identity.appendChild(make('small','',cleanText(item.name,70)+' · Crypto · CoinGecko'));
       const qwrap=make('div','mt-market-quote-wrap');qwrap.appendChild(make('div','mt-market-quote',fmtPrice(item.current_price)));
       const change=Number(item.price_change_percentage_24h),cls=change>=0?'positive':'negative';
       qwrap.appendChild(make('div','mt-market-change '+cls,fmtPct(change)+' · 24h'));
-      row.append(identity,qwrap);
-      root.appendChild(row);
+      const action=make('button','mt-market-open','＋ List');action.type='button';action.addEventListener('click',()=>addToSelectedList(symbol));
+      row.append(identity,qwrap,action);root.appendChild(row);
     });
   }
 
@@ -901,7 +906,7 @@
     $('mtLoadCrypto')?.addEventListener('click',()=>{closeExternalChart();loadCryptoMarkets();});
     $('mtLoadDeriv')?.addEventListener('click',showDerivScreener);
     $('mtLoadStocks')?.addEventListener('click',loadStockScreener);
-    $('mtScreenerSearch')?.addEventListener('input',()=>{if(screenerMode==='stocks')renderStockScreener();else renderScreener();});
+    $('mtScreenerSearch')?.addEventListener('input',()=>{if(screenerMode==='stocks')renderStockScreener();else if(screenerMode==='crypto')renderCryptoInScreener(cryptoAssets);else renderScreener();});
     $('mtScreenerCategory')?.addEventListener('change',renderScreener);
     $('mtScreenerSort')?.addEventListener('change',renderScreener);
     $('mtHeatmapCategory')?.addEventListener('change',renderHeatmap);
