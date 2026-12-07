@@ -556,7 +556,8 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
       </div>
      </aside>
    </div>
-   <nav class="tv-range-bar" aria-label="Chart visible range">
+   <div class="tv-oscillator-pane" id="tvOscillatorPane" hidden><div id="tvOscillatorChart" aria-label="Technical oscillator chart"></div></div>
+    <nav class="tv-range-bar" aria-label="Chart visible range">
     <div class="tv-range-options">
      <button type="button" data-range-preset="1D">1D</button>
      <button type="button" data-range-preset="5D">5D</button>
@@ -746,7 +747,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./mt5-bridge-client.js?v=1"></script>
 <script src="./mt4-bridge-client.js?v=1"></script>
 <script src="./mt4-indicators.js?v=1"></script>
-<script src="./market.js?v=15"></script>
+<script src="./market.js?v=16"></script>
 <script src="./terminal-ui.js?v=1"></script>
 <script src="./tv-workspace.js?v=4"></script>
 </body>
