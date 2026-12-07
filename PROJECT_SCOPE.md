@@ -1,8 +1,8 @@
-# TWOBERICH TERMINAL — Product Scope and Delivery Archive
+# TWOBERICH — Standalone Charting Platform Scope
 
 ## Product goal
 
-Build an independent, free-to-use TradingView-inspired terminal for charting, technical analysis, scanning, backtesting, paper trading and authorized live trading. The interface must work in a desktop browser, on mobile browsers and as an installable Progressive Web App (PWA). No subscription tiers or premium-only feature gates are intended.
+Build a standalone, free-to-use charting platform whose primary interface and interaction model follows TradingView Supercharts: a professional chart workspace with top command controls, a left drawing toolbar, a central chart, right-side widgets and a bottom panel dock. The app must use TWOBERICH branding, original implementation and its own source code. No product requirements from separate NEXUS or legacy AI-trading projects are part of this specification. The interface must work in desktop and mobile browsers and as an installable PWA.
 
 This project is not TradingView and is not affiliated with TradingView. It may use open-source chart-rendering libraries under their own licenses; chart-rendering libraries do not automatically provide market data, broker access, or every feature of TradingView.
 
@@ -14,6 +14,18 @@ This project is not TradingView and is not affiliated with TradingView. It may u
 4. Deriv synthetic indices
 5. Stocks and indices
 6. Commodities
+
+## TradingView-style workspace target
+
+- Top command bar for symbol search, timeframe, chart type, indicator access, alerts, replay, layout and save actions.
+- Left drawing toolbar with grouped tools, favourites and cursor modes.
+- Central interactive chart with time and price scales, crosshair, zoom, pan, autoscale and full-screen mode.
+- Right widget dock with Watchlist, Object Tree, Alerts, Symbol Details and News tabs.
+- Selected drawing toolbar and right-click context menu.
+- Object Tree with selection, visibility, lock, reorder and delete operations.
+- Bottom panel dock with Trading Panel, Script Editor, Strategy Tester, Market Screener, Indicators and Analysis.
+- Saved chart layouts, drawing state, watchlists, alerts and user settings.
+- Responsive layout for desktop and mobile browsers.
 
 ## Platform capability target
 
@@ -125,6 +137,9 @@ The current Render static-site deployment is a public static website. Hosting-pl
 - [x] Static site created and Render reports its first deployment as succeeded.
 - [x] Automatic redeploy on pushes to `main` enabled.
 - [x] Existing analysis baseline documented.
+- [ ] Implement and test the full indicator catalogue and indicator search.
+- [ ] Implement and test functional Bar Replay, multi-chart layouts and a compatible scripting runtime.
+- [ ] Implement and test complete broker trading panel and account/order management.
 - [ ] Smoke-test the public page in a normal browser and on a mobile browser.
 - [ ] Install and compile the TWOBERICH MT5 bridge EA in the user's Deriv MT5 terminal.
 - [ ] Allow the bridge URL in MT5 WebRequest settings and enter the ingestion token in EA inputs.
