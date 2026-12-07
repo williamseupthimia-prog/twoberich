@@ -750,7 +750,7 @@ function onTick(tick,requestId=0){
  if(!reportedSymbol&&requestId!==3&&!mappedSymbol)return;
  const code=(reportedSymbol||mappedSymbol||selectedCode).toUpperCase();
  publishQuote(code,quote,epoch,tick);
- if(code!==selectedCode)return;
+ if(code!==selectedCode||window.TWBExternalChart?.active===true)return;
  updatePrice(quote);
  const bucket=Math.floor(epoch/period)*period,last=bars[bars.length-1];
  if(!last){
@@ -791,6 +791,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   renderAssetOptions();
  });
  $('chartSymbol')?.addEventListener('change',()=>{
+  if(window.TWBExternalChart)window.TWBExternalChart.active=false;
   const source=$('symbol');if(source)source.value=$('chartSymbol').value;
  });
  $('chartScanBtn')?.addEventListener('click',()=>{
@@ -802,6 +803,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(scanRequested){if(ws&&ws.readyState===WebSocket.OPEN)startSelectedMarket();else connect()}
  });
  $('timeframe')?.addEventListener('change',()=>{
+  if(window.TWBExternalChart?.active===true){window.dispatchEvent(new CustomEvent('twoberich:external-timeframe',{detail:{timeframe:$('timeframe').value}}));return;}
   if(scanRequested){if(ws&&ws.readyState===WebSocket.OPEN)startSelectedMarket();else connect()}
  });
  $('strategy')?.addEventListener('change',()=>{
