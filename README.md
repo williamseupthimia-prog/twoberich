@@ -20,7 +20,8 @@ TWOBERICH is being developed as a standalone charting platform. Its user interfa
 - Manual long/short position drawing with entry, stop and target zones.
 - Interactive chart drawing suite: trendlines, rays, extended lines, arrows, horizontal/vertical/cross lines, info/measurement lines, parallel/regression/disjoint channels, Fibonacci retracement/extensions/channels/time zones, Gann fan/box/square, pitchforks, anchored VWAP, brushes/highlighters, shapes, text/notes/callouts, labels, pattern annotations, cycle tools, and date/price measurement boxes.
 - Drawing selection, anchor editing, move/drag, colour/width/solid-dashed-dotted styling, opacity, fill, text, editable anchor coordinates, magnet snapping, lock/hide, duplicate, undo/redo, remove, context-menu actions, Object Tree management and symbol/timeframe-local browser saving.
-- Supercharts-style workspace shell with top navigation, right-side Watchlist/Object Tree/Alerts/Details/News tabs, and bottom Trading Panel/Script Editor/Strategy Tester/Market Screener/Indicators/Analysis tabs.
+- Supercharts-style workspace shell with top navigation, right-side Watchlist/Object Tree/Alerts/Details/News tabs, and bottom Trading Panel/Script Editor/Strategy Tester/Market Screener/Indicators tabs.
+- Market Screener currently browses the actual symbols returned by the connected feed; it is not yet a multi-exchange fundamentals or technical screener.
 - Local browser price alerts and locally saved script-editor text.
 - Rule-based market-structure, liquidity-sweep, fair-value-gap and 25-module confluence analysis.
 - Multi-market scanner and historical walk-forward backtesting.
