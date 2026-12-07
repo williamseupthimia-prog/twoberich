@@ -263,6 +263,55 @@
       showToast('Chart layout saved in this browser.');
     } catch (_) { showToast('Could not save this layout in browser storage.'); }
   }
+  function updateReplayControls(info) {
+    const slider=$('tvReplaySlider'),progress=$('tvReplayProgress');
+    if(!info)return;
+    if(slider){slider.max=Math.max(0,info.total-1);slider.value=Math.max(0,info.index);}
+    if(progress)progress.textContent=(info.index+1)+' / '+info.total;
+    const play=$('tvReplayPlay');if(play)play.textContent=info.playing?'Ⅱ Pause':'▶ Play';
+  }
+  function syncIndicatorMenu() {
+    [['tvSma20','toggleSma20'],['tvSma50','toggleSma50']].forEach(([id,source])=>{
+      if($(id))$(id).checked=$(source)?.checked===true;
+    });
+    ['ema20','ema50','bollinger'].forEach(key=>{
+      const id=key==='bollinger'?'tvBollinger':'tv'+key[0].toUpperCase()+key.slice(1);
+      if($(id))$(id).checked=window.TWBChart?.getIndicatorState?.(key)===true;
+    });
+    const active=window.TWBChart?.getOscillator?.()||'none';
+    document.querySelectorAll('input[name="tvOscillator"]').forEach(input=>input.checked=input.value===active);
+  }
+  function bindReplayControls() {
+    $('tvReplayBtn')?.addEventListener('click',()=>{
+      const controls=$('tvReplayControls');
+      if(!controls)return;
+      if(controls.hidden){
+        controls.hidden=false;
+        const info=window.TWBChart?.startReplay?.();
+        if(!info){showToast('Load historical candles before starting Bar Replay.');controls.hidden=true;return;}
+        updateReplayControls(info);
+      } else {
+        controls.hidden=true;
+        window.TWBChart?.stopReplay?.();
+      }
+    });
+    $('tvReplayPlay')?.addEventListener('click',()=>{
+      const info=window.TWBChart?.toggleReplay?.(Number($('tvReplaySpeed')?.value||1));
+      updateReplayControls(info);
+    });
+    $('tvReplayStep')?.addEventListener('click',()=>{
+      updateReplayControls(window.TWBChart?.stepReplay?.());
+    });
+    $('tvReplaySlider')?.addEventListener('input',event=>{
+      updateReplayControls(window.TWBChart?.seekReplay?.(Number(event.target.value)));
+    });
+    $('tvReplayStop')?.addEventListener('click',()=>{
+      const info=window.TWBChart?.stopReplay?.();
+      $('tvReplayControls').hidden=true;
+      updateReplayControls(info);
+    });
+    window.addEventListener('twoberich:replaystate',event=>updateReplayControls(event.detail));
+  }
   function bindReferenceToolbar() {
     const topSymbol=$('tvTopSymbolSelect'),source=$('chartSymbol');
     topSymbol?.addEventListener('change',()=>{
@@ -283,19 +332,34 @@
       if(!menu)return;
       menu.hidden=!menu.hidden;
       button?.setAttribute('aria-expanded',menu.hidden?'false':'true');
-      if(!menu.hidden){
-        if($('tvSma20'))$('tvSma20').checked=$('toggleSma20')?.checked===true;
-        if($('tvSma50'))$('tvSma50').checked=$('toggleSma50')?.checked===true;
-      }
+      if(!menu.hidden)syncIndicatorMenu();
     });
-    [['tvSma20','toggleSma20'],['tvSma50','toggleSma50']].forEach(([visibleId,engineId])=>{
+    $('tvChartStyleBtn')?.addEventListener('click',()=>{
+      const menu=$('tvChartStyleMenu'),button=$('tvChartStyleBtn');
+      if(!menu)return;
+      menu.hidden=!menu.hidden;
+      button?.setAttribute('aria-expanded',menu.hidden?'false':'true');
+    });
+    document.querySelectorAll('[data-tv-chart-type]').forEach(button=>button.addEventListener('click',()=>{
+      window.TWBChart?.setType?.(button.dataset.tvChartType);
+      document.querySelectorAll('[data-tv-chart-type]').forEach(item=>item.classList.toggle('active',item===button));
+      $('tvChartStyleMenu').hidden=true;
+    }));
+    const indicatorPairs=[['tvSma20','toggleSma20'],['tvSma50','toggleSma50']];
+    indicatorPairs.forEach(([visibleId,engineId])=>{
       $(visibleId)?.addEventListener('change',event=>{
         const hidden=$(engineId);if(!hidden)return;
         hidden.checked=event.target.checked;
         hidden.dispatchEvent(new Event('change',{bubbles:true}));
       });
     });
-    $('tvReplayBtn')?.addEventListener('click',()=>showToast('Bar Replay is not connected in this build yet.'));
+    [['tvEma20','ema20'],['tvEma50','ema50'],['tvBollinger','bollinger']].forEach(([id,key])=>{
+      $(id)?.addEventListener('change',event=>window.TWBChart?.setIndicator?.(key,event.target.checked));
+    });
+    document.querySelectorAll('input[name="tvOscillator"]').forEach(input=>input.addEventListener('change',event=>{
+      if(event.target.checked)window.TWBChart?.setOscillator?.(event.target.value==='none'?null:event.target.value);
+    }));
+    bindReplayControls();
     $('tvTradeBtn')?.addEventListener('click',()=>showToast('Connect a broker before placing or managing trades.'));
     $('tvFullscreen')?.addEventListener('click',()=>$('fullscreenChart')?.click());
     $('tvSaveLayout')?.addEventListener('click',saveLayout);
@@ -318,10 +382,12 @@
     const clock=()=>{const node=$('tvUtcTime');if(node)node.textContent=new Date().toISOString().slice(11,19)+' UTC';};
     clock();setInterval(clock,1000);
     document.addEventListener('pointerdown',event=>{
-      const menu=$('tvIndicatorMenu');
-      if(menu&&!menu.hidden&&!menu.contains(event.target)&&!$('tvIndicatorsBtn')?.contains(event.target)){
-        menu.hidden=true;$('tvIndicatorsBtn')?.setAttribute('aria-expanded','false');
-      }
+      [['tvIndicatorMenu','tvIndicatorsBtn'],['tvChartStyleMenu','tvChartStyleBtn']].forEach(([menuId,buttonId])=>{
+        const menu=$(menuId);
+        if(menu&&!menu.hidden&&!menu.contains(event.target)&&!$(buttonId)?.contains(event.target)){
+          menu.hidden=true;$(buttonId)?.setAttribute('aria-expanded','false');
+        }
+      });
     });
     updateChartHeader();
   }
@@ -375,6 +441,7 @@
     setBottomTab('trading');
     closeRightDrawer();
     bindReferenceToolbar();
+    bindReplayControls();
     setInterval(pollPriceAlerts,1000);
   }
   function init() {
