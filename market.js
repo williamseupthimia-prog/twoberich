@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const TIMEFRAMES={M1:60,M5:300,M15:900,H1:3600,H4:14400};
 let ws=null,heartbeat=null,generation=0,bars=[],period=60,selectedName='',selectedCode='';
 let catalogue=[],scanRequested=false,backtestRequested=false,backtestBusy=false,historyLoaded=false,lastBarSeen=null,activeSubscription=null,screenerSubscription=null;
-const marketQuotes=new Map(),screenerStreamSymbols=new Set();
+const marketQuotes=new Map(),screenerStreamSymbols=new Set(),screenerRequestSymbols=new Map(),screenerSubscriptions=new Map();
 let autoScanWanted=false,autoScanRunning=false,autoScanQueue=[],autoScanCurrent=null;
 let autoScanRequestId=10000,autoScanRequestIds=new Set(),autoScanDiscardIds=new Set(),autoScanTimer=null,autoScanTimeout=null;
 let autoScanStats={total:0,completed:0,failed:0,cycle:0},autoScanSetups=new Map(),autoScanLastBars=new Map();
@@ -117,7 +117,7 @@ function normaliseSymbols(raw){
 function stopSocket(){
  if(heartbeat){clearInterval(heartbeat);heartbeat=null}
  if(ws){ws.onopen=ws.onmessage=ws.onerror=ws.onclose=null;try{ws.close()}catch(_){}}
- ws=null;activeSubscription=null;screenerSubscription=null;screenerStreamSymbols.clear();marketQuotes.clear();
+ ws=null;activeSubscription=null;screenerSubscription=null;screenerStreamSymbols.clear();screenerRequestSymbols.clear();screenerSubscriptions.clear();marketQuotes.clear();
 }
 function connect(){
  const run=++generation;
@@ -227,6 +227,7 @@ function connect(){
    const requestId=Number(data.req_id??data.echo_req?.req_id);
    if(requestId===10)screenerSubscription=data.subscription.id;
    else if(requestId===3)activeSubscription=data.subscription.id;
+   else if(screenerRequestSymbols.has(requestId))screenerSubscriptions.set(requestId,data.subscription.id);
   }
   if(data.tick)onTick(data.tick,Number(data.req_id??data.echo_req?.req_id));
  };
@@ -712,13 +713,16 @@ function subscribeScreenerSymbols(send){
  if(!Array.isArray(catalogue)||!catalogue.length)return;
  const symbols=catalogue.filter(item=>!item._twoberichManualEntry).map(symbolCode).filter(Boolean).slice(0,80);
  if(!symbols.length)return;
- try{
-  send({ticks:symbols,subscribe:1,req_id:10});
-  symbols.forEach(code=>screenerStreamSymbols.add(code));
-  window.dispatchEvent(new CustomEvent('twoberich:streamstatus',{detail:{status:'subscribing',symbols:symbols.length}}));
- }catch(error){
-  window.dispatchEvent(new CustomEvent('twoberich:streamstatus',{detail:{status:'error',message:String(error.message||error)}}));
- }
+ let subscribed=0,failed=0;
+ symbols.forEach((code,index)=>{
+  const requestId=6000+index;
+  try{
+   screenerRequestSymbols.set(requestId,code);
+   send({ticks:code,subscribe:1,req_id:requestId});
+   screenerStreamSymbols.add(code);subscribed++;
+  }catch(error){failed++;screenerRequestSymbols.delete(requestId);}
+ });
+ window.dispatchEvent(new CustomEvent('twoberich:streamstatus',{detail:{status:failed?'partial':'subscribing',symbols:subscribed,failed,message:subscribed+' instrument tick subscriptions requested'+(failed?' · '+failed+' could not be requested':'')}}));
 }
 function publishQuote(code,quote,epoch,tick={}){
  if(!code||!Number.isFinite(quote)||!Number.isFinite(epoch))return;
@@ -742,8 +746,9 @@ function onTick(tick,requestId=0){
  const quote=Number(tick.quote),epoch=Number(tick.epoch);
  if(!Number.isFinite(quote)||!Number.isFinite(epoch))return;
  const reportedSymbol=String(tick.symbol||'').trim();
- if(!reportedSymbol&&requestId!==3)return;
- const code=(reportedSymbol||selectedCode).toUpperCase();
+ const mappedSymbol=screenerRequestSymbols.get(requestId)||'';
+ if(!reportedSymbol&&requestId!==3&&!mappedSymbol)return;
+ const code=(reportedSymbol||mappedSymbol||selectedCode).toUpperCase();
  publishQuote(code,quote,epoch,tick);
  if(code!==selectedCode)return;
  updatePrice(quote);
