@@ -17,6 +17,7 @@
   let rightDrawerOpen = false;
 
   const ALERT_CONDITIONS=['above','below','greater','less','pct_up','pct_down','sma_up','sma_down','rsi_high','rsi_low','macd_up','macd_down','trend_up','trend_down'];
+  const ALERT_CONDITIONS=['above','below','greater','less','pct_up','pct_down','sma_up','sma_down','rsi_high','rsi_low','macd_up','macd_down','trend_up','trend_down'];
   function readAlerts() {
     try {
       let raw=localStorage.getItem(ALERT_KEY),legacy=false;
@@ -28,8 +29,7 @@
       const restored=Array.isArray(value)?value.filter(item=>{
         if(!item||typeof item.symbol!=='string'||!ALERT_CONDITIONS.includes(item.condition))return false;
         const needsThreshold=['above','below','greater','less','pct_up','pct_down'].includes(item.condition);
-        if(needsThreshold&&(!Number.isFinite(Number(item.price))||Number(item.price)<=0))return false;
-        return true;
+        return !needsThreshold||(Number.isFinite(Number(item.price))&&Number(item.price)>0);
       }).map(item=>({
         ...item,
         id:String(item.id||('a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6))),
@@ -41,9 +41,7 @@
         expiresAt:Number(item.expiresAt)||null,
         basePrice:Number.isFinite(Number(item.basePrice))?Number(item.basePrice):null
       })).slice(0,200):[];
-      if(legacy){
-        try{localStorage.setItem(ALERT_KEY,JSON.stringify(restored));}catch(_){}
-      }
+      if(legacy){try{localStorage.setItem(ALERT_KEY,JSON.stringify(restored));}catch(_){}}
       return restored;
     } catch (_) { return []; }
   }
