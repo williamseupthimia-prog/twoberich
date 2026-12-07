@@ -691,29 +691,29 @@
   }
   function undo() {
     if(!history.length){uiStatus('No drawing action to undo.');return;}
-    drawings=history.pop();selectedId=null;persist();render();uiStatus('Last drawing action undone.',true);
+    drawings=history.pop();selectedId=null;persist();render();notifyDrawingState();uiStatus('Last drawing action undone.',true);
   }
   function removeSelected() {
     if(!selectedId){uiStatus('Select a drawing first.');return;}
-    snapshot();drawings=drawings.filter(item=>item.id!==selectedId);selectedId=null;persist();render();uiStatus('Selected drawing removed.',true);
+    snapshot();drawings=drawings.filter(item=>item.id!==selectedId);selectedId=null;persist();render();notifyDrawingState();uiStatus('Selected drawing removed.',true);
   }
   function removeAll() {
     if(!drawings.length)return;
-    snapshot();drawings=[];selectedId=null;draft=null;persist();render();uiStatus('All drawings removed from this symbol and timeframe.',true);
+    snapshot();drawings=[];selectedId=null;draft=null;persist();render();notifyDrawingState();uiStatus('All drawings removed from this symbol and timeframe.',true);
   }
   function toggleLock() {
     if(selectedId){
-      const item=drawings.find(d=>d.id===selectedId);if(item){snapshot();item.locked=!item.locked;persist();render();uiStatus(item.locked?'Selected drawing locked.':'Selected drawing unlocked.',true);}
+      const item=drawings.find(d=>d.id===selectedId);if(item){snapshot();item.locked=!item.locked;persist();render();notifyDrawingState();uiStatus(item.locked?'Selected drawing locked.':'Selected drawing unlocked.',true);}
       return;
     }
     lockedAll=!lockedAll;
-    uiStatus(lockedAll?'All drawings locked.':'All drawings unlocked.',true);
+    notifyDrawingState();uiStatus(lockedAll?'All drawings locked.':'All drawings unlocked.',true);
     $('drawLockAll')?.classList.toggle('active',lockedAll);
   }
   function setHidden(value) {
     hiddenAll=value;
     $('drawHideAll')?.classList.toggle('active',hiddenAll);
-    render();
+    render();notifyDrawingState();
     uiStatus(hiddenAll?'All drawings hidden (not deleted).':'Drawings visible.',true);
   }
   function updateStyle() {
@@ -723,14 +723,14 @@
     drawing.color=$('drawingColor')?.value||drawing.color;
     drawing.width=Number($('drawingWidth')?.value||drawing.width);
     drawing.dash=$('drawingDash')?.checked===true;
-    persist();render();uiStatus('Selected drawing style updated.',true);
+    persist();render();notifyDrawingState();uiStatus('Selected drawing style updated.',true);
   }
   function duplicateSelected() {
     const drawing=drawings.find(item=>item.id===selectedId);
     if(!drawing){uiStatus('Select a drawing to duplicate.');return;}
     snapshot();
     const copy=clone(drawing);copy.id=makeId();copy.anchors=copy.anchors.map(anchor=>({time:anchor.time+(ctx?.bars?.length?ctx.bars[ctx.bars.length-1].time-ctx.bars[Math.max(0,ctx.bars.length-2)].time:60),price:anchor.price}));
-    drawings.push(copy);selectedId=copy.id;persist();render();uiStatus('Drawing duplicated.',true);
+    drawings.push(copy);selectedId=copy.id;persist();render();notifyDrawingState();uiStatus('Drawing duplicated.',true);
   }
   function populateSelect() {
     const select=$('drawingToolSelect');if(!select)return;
