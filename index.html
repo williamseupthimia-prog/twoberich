@@ -152,7 +152,7 @@ body{background:#080d14}
 .instrument-name{font-size:13px}.instrument-price{font-size:17px}
 .instrument-sub,.instrument-change{font-size:9px}
 .market-controls{grid-template-columns:minmax(170px,1fr) minmax(170px,1fr) minmax(150px,.7fr) auto;gap:7px}
-.market-controls .field label{font-size:8px;margin-bottom:2px}
+.market-controls .field label{font-size:8px;margin-bottom:2px}.market-controls .strategy-field{display:none!important}
 .market-controls .field input,.market-controls .field select{height:29px;min-height:29px;padding:4px 7px;font-size:10px}
 .market-controls .count-note{font-size:8px;margin-top:1px}
 .market-controls .primary-btn{height:29px;padding:0 11px;font-size:10px}
@@ -163,7 +163,7 @@ body{background:#080d14}
 .tv-bottom-tab{background:transparent;color:#8d9eae;border:0;border-bottom:2px solid transparent;padding:9px 12px;font-size:10px;white-space:nowrap}
 .tv-bottom-tab:hover,.tv-bottom-tab.active{color:#e6eef6;border-bottom-color:#58a5d4}
 .tv-bottom-collapse{border:0;background:transparent;color:#91a4b7;font-size:9px;padding:8px}
-.tv-bottom-content{min-height:116px;max-height:285px;overflow:auto}
+.tv-bottom-content{min-height:116px;max-height:285px;overflow:auto}.tv-bottom-dock.collapsed .tv-bottom-content{display:none}.tv-bottom-dock.collapsed .tv-bottom-header{border-bottom:0}
 .tv-bottom-pane{padding:12px;min-height:100px}
 .tv-bottom-pane[hidden]{display:none!important}
 .tv-connect-banner{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 10px;border:1px solid #263748;background:#101d2a;border-radius:5px}
@@ -220,7 +220,7 @@ body{background:#080d14}
  <div class="maincol">
   <section class="panel instrument-panel">
    <div class="instrument-line">
-    <div class="instrument-identity"><div class="symbol-badge">FX</div><div><div class="instrument-name" id="chartAsset">Select a Deriv market</div><div class="instrument-sub">Deriv catalogue · chart timeframe</div></div></div>
+    <div class="instrument-identity"><div class="symbol-badge">FX</div><div><div class="instrument-name" id="chartAsset">Select a Deriv market</div><div class="instrument-sub">Market data · selected interval</div></div></div>
     <div><div class="instrument-price" id="chartLastPrice">—</div><div class="instrument-change" id="chartStatus">Waiting for market data</div></div>
    </div>
    <div class="market-controls">
@@ -437,7 +437,7 @@ body{background:#080d14}
     <div class="tv-bottom-pane" id="tvBottomAnalysis" hidden></div>
    </div>
   </section>
-  <footer style="padding:18px 4px;text-align:center;color:var(--faint);font-size:9px">TWOBERICH · Independent TradingView-inspired analysis terminal · Not an official TradingView product · Signals are not guarantees. · Charts: TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc. <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>.</footer>
+  <footer style="padding:18px 4px;text-align:center;color:var(--faint);font-size:9px">TWOBERICH · Independent charting workspace. Not affiliated with TradingView. Chart renderer: TradingView Lightweight Charts™. <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>.</footer>
  </div>
  <aside class="rightcol">
   <section class="panel right-panel watch-panel">
@@ -481,5 +481,6 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./mt4-indicators.js?v=1"></script>
 <script src="./market.js?v=15"></script>
 <script src="./terminal-ui.js?v=1"></script>
+<script src="./tv-workspace.js?v=1"></script>
 </body>
 </html>
