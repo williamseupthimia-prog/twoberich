@@ -156,7 +156,8 @@
     if(!balance||!positionsRoot||!pendingRoot||!historyRoot)return;
     let floating=0;
     paperState.positions.forEach(position=>{
-      if(position.symbol===symbol&&Number.isFinite(price))floating+=paperPnl(position,price);
+      const mark=position.symbol===symbol&&Number.isFinite(price)?price:Number(position.lastPrice??position.entry);
+      if(Number.isFinite(mark))floating+=paperPnl(position,mark);
     });
     balance.textContent=numberText(paperState.balance);
     equity.textContent=numberText(paperState.balance+floating);
@@ -167,7 +168,7 @@
     positionsRoot.textContent='';
     if(!paperState.positions.length)paperEmpty(positionsRoot,'No open paper positions.');
     paperState.positions.forEach(position=>{
-      const mark=position.symbol===symbol&&Number.isFinite(price)?price:position.entry;
+      const mark=position.symbol===symbol&&Number.isFinite(price)?price:Number(position.lastPrice??position.entry);
       const pnl=paperPnl(position,mark);
       paperRow(positionsRoot,position.symbol+' · '+position.side,
         'Qty '+position.quantity+' · Entry '+numberText(position.entry)+' · Mark '+numberText(mark),
@@ -217,6 +218,7 @@
     const toClose=[];
     paperState.positions.forEach(position=>{
       if(position.symbol!==symbol)return;
+      position.lastPrice=price;
       const stop=Number(position.stop),target=Number(position.target);
       if(Number.isFinite(stop)&&stop>0){
         if(position.side==='BUY'&&price<=stop)toClose.push([position.id,stop,'Stop loss']);
