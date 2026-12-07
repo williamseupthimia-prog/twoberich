@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const bottomNames = ['trading','script','strategy','markets','indicators','analysis'];
+  const bottomNames = ['trading','script','strategy','markets','indicators'];
   const rightNames = ['watchlist','objects','alerts','details','news'];
   const ALERT_KEY = 'twoberich-chart-alerts-v1';
   let alerts = readAlerts();
@@ -32,11 +32,10 @@
     // Move existing working panels into chart-workspace dock tabs.
     move('.rightcol .watch-panel','tvRightWatchlist');
     move('#positionPlannerPanel','tvBottomTrading');
-    move('.position-panel','tvBottomTrading');
+    // Keep legacy position-planning and AI analysis panels out of this standalone chart workspace.
     move('#backtestPanel','tvBottomStrategy');
-    move('#autoScannerCard','tvBottomMarkets');
+    // The Market Screener is populated from the feed's actual symbol catalogue below.
     move('#mt4IndicatorPanel','tvBottomIndicators');
-    move('.lower-grid','tvBottomAnalysis');
     const legacyRight = document.querySelector('.rightcol');
     if (legacyRight) legacyRight.hidden = true;
   }
@@ -162,6 +161,48 @@
     lastAlertPrice=price;
     updateDetails();
   }
+  function renderScreener() {
+    const body=$('tvScreenerRows');
+    const search=String($('tvScreenerSearch')?.value||'').trim().toLowerCase();
+    const category=String($('tvScreenerCategory')?.value||'');
+    const source=$('chartSymbol');
+    if(!body||!source)return;
+    const options=[...source.options].filter(option=>option.value);
+    const categories=[...new Set(options.map(option=>option.parentElement?.tagName==='OPTGROUP'?option.parentElement.label:'Other'))].sort();
+    const filter=$('tvScreenerCategory');
+    if(filter && filter.dataset.loaded!=='1'){
+      categories.forEach(name=>{
+        const opt=document.createElement('option');opt.value=name;opt.textContent=name;filter.appendChild(opt);
+      });
+      filter.dataset.loaded='1';
+    }
+    const rows=options.filter(option=>{
+      const group=option.parentElement?.tagName==='OPTGROUP'?option.parentElement.label:'Other';
+      const text=(option.value+' '+option.textContent+' '+group).toLowerCase();
+      return (!search||text.includes(search))&&(!category||group===category);
+    });
+    body.textContent='';
+    if(!rows.length){
+      const row=document.createElement('tr'),cell=document.createElement('td');
+      cell.colSpan=4;cell.textContent='No symbols match this filter.';row.appendChild(cell);body.appendChild(row);return;
+    }
+    rows.forEach(option=>{
+      const group=option.parentElement?.tagName==='OPTGROUP'?option.parentElement.label:'Other';
+      const row=document.createElement('tr');
+      const symbol=document.createElement('td');symbol.textContent=option.value;
+      const instrument=document.createElement('td');instrument.textContent=option.textContent;
+      const market=document.createElement('td');market.textContent=group;
+      const action=document.createElement('td');
+      const button=document.createElement('button');button.type='button';button.className='tv-screener-open';button.textContent='Open chart';
+      button.addEventListener('click',()=>{
+        source.value=option.value;
+        source.dispatchEvent(new Event('change',{bubbles:true}));
+        $('chartSymbol')?.dispatchEvent(new Event('change',{bubbles:true}));
+        $('chartScanBtn')?.click();
+      });
+      action.appendChild(button);row.append(symbol,instrument,market,action);body.appendChild(row);
+    });
+  }
   function bind() {
     document.querySelectorAll('[data-bottom-tab]').forEach(button=>{
       button.addEventListener('click',()=>setBottomTab(button.dataset.bottomTab));
@@ -176,6 +217,11 @@
       button.addEventListener('click',()=>setRightTab(button.dataset.rightTab));
     });
     $('tvCreateAlert')?.addEventListener('click',createAlert);
+    $('tvScreenerSearch')?.addEventListener('input',renderScreener);
+    $('tvScreenerCategory')?.addEventListener('change',renderScreener);
+    const symbolSelect=$('chartSymbol');
+    if(symbolSelect && typeof MutationObserver==='function')new MutationObserver(renderScreener).observe(symbolSelect,{childList:true,subtree:true});
+    symbolSelect?.addEventListener('change',renderScreener);
     $('tvBottomCollapse')?.addEventListener('click',()=>{
       const dock=$('tvBottomDock');
       if(!dock)return;
@@ -198,6 +244,7 @@
     $('timeframe')?.addEventListener('change',updateDetails);
     document.querySelectorAll('[data-chart-tf]').forEach(button=>button.addEventListener('click',updateDetails));
     renderAlerts();
+    renderScreener();
     updateDetails();
     setBottomTab('trading');
     setRightTab('watchlist');
