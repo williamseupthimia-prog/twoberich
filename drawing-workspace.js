@@ -82,6 +82,7 @@
     if(!rail||!flyout||!api())return;
     rail.textContent='';flyout.textContent='';
     const groups=api().getTools();
+    if(!activeGroup && groups.length)activeGroup=groups[0].group;
     groups.forEach(group=>{
       const b=button(icons[group.group]||'•',()=>{
         activeGroup=activeGroup===group.group?null:group.group;
@@ -237,12 +238,6 @@
       const row=event.target.closest('[data-object-id]');
       if(row && !event.target.closest('button'))api()?.select(row.dataset.objectId);
     });
-    $('drawUndo')?.addEventListener('click',()=>api()?.undo());
-    $('drawDeleteSelected')?.addEventListener('click',()=>api()?.delete(currentState.selectedId));
-    $('drawDuplicate')?.addEventListener('click',()=>api()?.duplicate(currentState.selectedId));
-    $('drawClearAll')?.addEventListener('click',()=>api()?.removeAll());
-    $('drawLockAll')?.addEventListener('click',()=>document.getElementById('drawLockAll')?.classList.toggle('active'));
-    $('drawHideAll')?.addEventListener('click',()=>document.getElementById('drawHideAll')?.classList.toggle('active'));
   }
   function init() {
     if(!api())return;
