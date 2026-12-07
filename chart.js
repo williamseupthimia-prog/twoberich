@@ -62,19 +62,19 @@ function createChart(){
  const LW=window.LightweightCharts;
  chart=LW.createChart(container,{
   width:Math.max(320,container.clientWidth),height:Math.max(360,container.clientHeight||460),
-  layout:{background:{type:LW.ColorType.Solid,color:'#071522'},textColor:'#91a5ba',fontFamily:'Inter,system-ui,sans-serif',fontSize:12},
-  grid:{vertLines:{color:'#162a3c',style:LW.LineStyle.Solid},horzLines:{color:'#162a3c',style:LW.LineStyle.Solid}},
+  layout:{background:{type:LW.ColorType.Solid,color:'#0b0b0b'},textColor:'#909090',fontFamily:'Inter,system-ui,sans-serif',fontSize:11},
+  grid:{vertLines:{color:'#242424',style:LW.LineStyle.Dotted},horzLines:{color:'#242424',style:LW.LineStyle.Dotted}},
   crosshair:{mode:LW.CrosshairMode.Normal,vertLine:{color:'#7694ad',width:1,style:LW.LineStyle.Dashed,labelBackgroundColor:'#263f55'},horzLine:{color:'#7694ad',width:1,style:LW.LineStyle.Dashed,labelBackgroundColor:'#263f55'}},
-  rightPriceScale:{borderColor:'#263b50',autoScale:true,scaleMargins:{top:.08,bottom:.08}},
-  timeScale:{borderColor:'#263b50',timeVisible:true,secondsVisible:false,rightOffset:10,barSpacing:8,minBarSpacing:2,fixLeftEdge:false},
+  rightPriceScale:{borderColor:'#303030',autoScale:true,scaleMargins:{top:.08,bottom:.08}},
+  timeScale:{borderColor:'#303030',timeVisible:true,secondsVisible:false,rightOffset:10,barSpacing:6.5,minBarSpacing:2,fixLeftEdge:false},
   localization:{locale:'en-GB'},
   handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:true},
   handleScale:{axisPressedMouseMove:{time:true,price:true},mouseWheel:true,pinch:true,axisDoubleClickReset:true},
   kineticScroll:{mouse:true,touch:true}
  });
  candleSeries=chart.addSeries(LW.CandlestickSeries,{
-  upColor:'#26a69a',downColor:'#ef5350',borderUpColor:'#26a69a',borderDownColor:'#ef5350',
-  wickUpColor:'#26a69a',wickDownColor:'#ef5350',priceFormat
+  upColor:'#00b8a7',downColor:'#f04452',borderUpColor:'#00b8a7',borderDownColor:'#f04452',
+  wickUpColor:'#00b8a7',wickDownColor:'#f04452',priceFormat
  });
  // Transparent anchor series force the chart price scale to include the confirmed SL/TP range.
  // They are drawn across the full visible history so the position boxes remain inside the plot.
@@ -87,7 +87,7 @@ function createChart(){
   crosshairMarkerVisible:false,priceFormat
  });
  barSeries=chart.addSeries(LW.BarSeries,{
-  upColor:'#26a69a',downColor:'#ef5350',openVisible:true,thinBars:false,priceFormat,visible:false
+  upColor:'#00b8a7',downColor:'#f04452',openVisible:true,thinBars:false,priceFormat,visible:false
  });
  lineSeries=chart.addSeries(LW.LineSeries,{
   color:'#40b8e8',lineWidth:2,priceFormat,visible:false,crosshairMarkerRadius:4
@@ -430,6 +430,22 @@ function setTimeframe(tf){
  document.querySelectorAll('[data-chart-tf]').forEach(b=>b.classList.toggle('active',b.dataset.chartTf===tf));
 }
 function fit(){if(chart){chart.timeScale().fitContent();drawTradeBox();drawManualShortBox()}}
+function setRangePreset(preset){
+ if(!chart||!bars.length)return;
+ if(preset==='ALL'){fit();return;}
+ const last=bars[bars.length-1].time,first=bars[0].time;
+ const now=new Date(last*1000);
+ let from=last-86400;
+ if(preset==='5D')from=last-5*86400;
+ else if(preset==='1M')from=last-30*86400;
+ else if(preset==='3M')from=last-90*86400;
+ else if(preset==='6M')from=last-183*86400;
+ else if(preset==='1Y')from=last-365*86400;
+ else if(preset==='YTD')from=Date.UTC(now.getUTCFullYear(),0,1)/1000;
+ from=Math.max(first,from);
+ try{chart.timeScale().setVisibleRange({from,to:last});}catch(_){fit();}
+ drawTradeBox();drawManualShortBox();notifyDrawingRenderer();
+}
 function fullscreen(){
  const target=$('chartCard');if(!target)return;
  if(document.fullscreenElement)document.exitFullscreen?.();else target.requestFullscreen?.();
@@ -590,7 +606,7 @@ function wireControls(){
  $('fullscreenChart')?.addEventListener('click',fullscreen);
  wirePositionTools();
 }
-window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setMeta,setType,setTimeframe,fit,setExternalIndicators,clearExternalIndicators,getDrawingContext,registerDrawingRenderer,drawPosition:drawShortPosition,drawShortPosition,clearPosition:clearManualShortPosition,clearShortPosition:clearManualShortPosition};
+window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setMeta,setType,setTimeframe,fit,setRange:setRangePreset,setExternalIndicators,clearExternalIndicators,getDrawingContext,registerDrawingRenderer,drawPosition:drawShortPosition,drawShortPosition,clearPosition:clearManualShortPosition,clearShortPosition:clearManualShortPosition};
 document.addEventListener('DOMContentLoaded',()=>{
  wireControls();
  const chosen=$('timeframe')?.value||'M1';
