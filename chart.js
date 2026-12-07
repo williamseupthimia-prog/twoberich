@@ -862,6 +862,22 @@ function exportCSV(){
  setTimeout(()=>URL.revokeObjectURL(url),1500);
  return true;
 }
+function getIndicatorSnapshot(){
+ if(!bars.length)return null;
+ const last=bars[bars.length-1];
+ const ma20=movingAverage(bars,20),ma50=movingAverage(bars,50),ema20=emaValues(bars,20),ema50=emaValues(bars,50);
+ const rsi=rsiValues(bars,14),macd=macdValues(bars),st=supertrendValues(bars,10,3),stochastic=stochasticValues(bars,14,3);
+ const pick=(rows,index=-1)=>rows.length?rows.at(index)?.value??null:null;
+ const macdLine=macd.line||[],macdSignal=macd.signal||[];
+ const supertrend=pick(st);
+ return {
+  time:last.time,close:last.close,
+  sma20:pick(ma20),sma50:pick(ma50),ema20:pick(ema20),ema50:pick(ema50),
+  rsi:pick(rsi),macd:pick(macdLine),macdSignal:pick(macdSignal),
+  supertrend,supertrendTrend:Number.isFinite(supertrend)?(last.close>=supertrend?'bull':'bear'):null,
+  stochastic:pick(stochastic.k),stochasticSignal:pick(stochastic.d)
+ };
+}
 function setStatusFromFeed(text,good=false){setStatus(text,good)}
 function setType(type){
  if(['Candles','Hollow','Bars','Line','Area','Baseline','HeikinAshi'].includes(type)){
@@ -1083,7 +1099,7 @@ function wireControls(){
  $('fullscreenChart')?.addEventListener('click',fullscreen);
  wirePositionTools();
 }
-window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setMeta,setType,setTimeframe,fit,setRange:setRangePreset,setPriceScaleMode,setPriceScaleInverted,setPriceScaleAuto,getPriceScaleState,setExternalIndicators,clearExternalIndicators,getDrawingContext,registerDrawingRenderer,drawPosition:drawShortPosition,drawShortPosition,clearPosition:clearManualShortPosition,clearShortPosition:clearManualShortPosition,setIndicator,getIndicatorState,setOscillator,getOscillator,saveSnapshot,exportCSV,startReplay,seekReplay,stepReplay,toggleReplay,pauseReplay,stopReplay,getReplayInfo:replayInfo};
+window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setMeta,setType,setTimeframe,fit,setRange:setRangePreset,setPriceScaleMode,setPriceScaleInverted,setPriceScaleAuto,getPriceScaleState,getIndicatorSnapshot,setExternalIndicators,clearExternalIndicators,getDrawingContext,registerDrawingRenderer,drawPosition:drawShortPosition,drawShortPosition,clearPosition:clearManualShortPosition,clearShortPosition:clearManualShortPosition,setIndicator,getIndicatorState,setOscillator,getOscillator,saveSnapshot,exportCSV,startReplay,seekReplay,stepReplay,toggleReplay,pauseReplay,stopReplay,getReplayInfo:replayInfo};
 document.addEventListener('DOMContentLoaded',()=>{
  wireControls();
  const chosen=$('timeframe')?.value||'M1';
