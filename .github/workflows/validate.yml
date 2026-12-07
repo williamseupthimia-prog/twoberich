@@ -57,9 +57,9 @@ jobs:
             process.exit(1);
           }
           const required = [
-            'tvChart', 'chartCard', 'chartStatus', 'chartOverlay',
+            'tvChart', 'chartWrap', 'chartCard', 'chartStatus', 'chartOverlay',
             'drawingToolbar', 'drawingCategoryRail', 'drawingToolFlyout',
-            'selectedDrawingToolbar', 'drawingObjectTree', 'drawingInspector',
+            'selectedDrawingToolbar', 'drawObjectTree', 'drawingInspector',
             'chartSymbol', 'chartAssetSearch', 'symbol', 'timeframe',
             'strategy', 'scanBtn', 'scanResult', 'qualified',
             'autoScanToggle', 'autoScanStop', 'autoScanResults',
