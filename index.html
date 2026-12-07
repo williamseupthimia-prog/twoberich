@@ -487,6 +487,17 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
  <button type="button" class="tv-top-icon" id="tvExportBtn" title="Export chart data as CSV" aria-label="Export chart data as CSV">⇩</button>
  <button type="button" class="tv-top-icon" id="tvFullscreen" title="Full screen" aria-label="Full screen">⛶</button>
 </div>
+<button type="button" class="tv-top-action" id="tvScaleBtn" aria-expanded="false">↕ <span>Scale</span><span class="tv-caret">⌄</span></button>
+<div class="tv-indicator-menu" id="tvScaleMenu" hidden>
+ <strong>Price scale</strong>
+ <button type="button" data-scale-mode="normal">Regular</button>
+ <button type="button" data-scale-mode="log">Logarithmic</button>
+ <button type="button" data-scale-mode="percent">Percentage</button>
+ <button type="button" data-scale-mode="indexed">Indexed to 100</button>
+ <div class="tv-menu-separator"></div>
+ <label><input type="checkbox" id="tvInvertScale"> Reverse price scale</label>
+ <label><input type="checkbox" id="tvAutoScale" checked> Auto scale</label>
+</div>
 <div class="tv-indicator-menu" id="tvChartStyleMenu" hidden>
  <strong>Chart type</strong>
  <button type="button" data-tv-chart-type="Candles">Candlestick</button>
@@ -1040,7 +1051,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./src/detectors/fair-value-gap.js?v=2"></script>
 <script src="./strategy-engine.js?v=8"></script>
 <script src="./src/engine/confirmation-engine.js?v=2"></script>
-<script src="./chart.js?v=18"></script>
+<script src="./chart.js?v=19"></script>
 <script src="./drawing-tools.js?v=4"></script>
 <script src="./drawing-workspace.js?v=3"></script>
 <script src="./mt5-bridge-client.js?v=1"></script>
@@ -1048,7 +1059,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./mt4-indicators.js?v=1"></script>
 <script src="./market.js?v=17"></script>
 <script src="./terminal-ui.js?v=1"></script>
-<script src="./tv-workspace.js?v=10"></script>
+<script src="./tv-workspace.js?v=11"></script>
 <script src="./market-tools.js?v=1"></script>
 </body>
 </html>
