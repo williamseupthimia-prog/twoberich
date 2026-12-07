@@ -465,6 +465,14 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
 .mt-rating-chip.buy strong{color:#32c19c}.mt-rating-chip.sell strong{color:#ee737c}.mt-rating-chip.neutral strong{color:#c6c6c6}
 .mt-rating-note{padding:10px;color:#9a9a9a;font-size:8px;line-height:1.6}
 
+
+.tv-alert-form .tv-alert-check{grid-column:1/-1;display:flex;align-items:center;gap:7px;color:#aaa;font-size:9px}
+.tv-alert-form .tv-alert-check input{width:auto;height:auto;accent-color:#5da6df}
+.tv-alert-row{align-items:flex-start}
+.tv-alert-row strong{display:block;font-size:9px;line-height:1.4;color:#ddd}
+.tv-alert-row span{font-size:8px;color:#999;white-space:nowrap}
+.tv-alert-row small{display:block;font-size:8px;color:#818181;margin-top:3px}
+
 </style>
 </head>
 <body>
@@ -718,11 +726,23 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
        <section class="tv-right-pane" id="tvRightAlerts" hidden>
         <div class="tv-pane-heading"><strong>Price alerts</strong><small>Create alerts for the active symbol</small></div>
         <div class="tv-alert-form">
-         <label for="tvAlertPrice">Price</label><input id="tvAlertPrice" type="number" step="any" placeholder="Enter price">
-         <label for="tvAlertCondition">Condition</label><select id="tvAlertCondition"><option value="above">Crossing up</option><option value="below">Crossing down</option></select>
+         <label for="tvAlertCondition">Condition</label><select id="tvAlertCondition">
+          <option value="above">Price crosses up</option><option value="below">Price crosses down</option>
+          <option value="greater">Price greater than</option><option value="less">Price less than</option>
+          <option value="pct_up">Price rises by %</option><option value="pct_down">Price falls by %</option>
+          <option value="sma_up">SMA 20 crosses above SMA 50</option><option value="sma_down">SMA 20 crosses below SMA 50</option>
+          <option value="rsi_high">RSI crosses above 70</option><option value="rsi_low">RSI crosses below 30</option>
+          <option value="macd_up">MACD crosses above signal</option><option value="macd_down">MACD crosses below signal</option>
+          <option value="trend_up">Supertrend turns bullish</option><option value="trend_down">Supertrend turns bearish</option>
+         </select>
+         <label for="tvAlertPrice" id="tvAlertThresholdLabel">Price threshold</label><input id="tvAlertPrice" type="number" step="any" placeholder="Enter price or percent threshold">
+         <label for="tvAlertExpiry">Expiration</label><select id="tvAlertExpiry"><option value="0">Never</option><option value="86400000">24 hours</option><option value="604800000">7 days</option><option value="2592000000">30 days</option></select>
+         <label class="tv-alert-check"><input type="checkbox" id="tvAlertRepeat"> Repeat after re-arming</label>
          <button type="button" class="primary-btn" id="tvCreateAlert">Create alert</button>
         </div>
         <div class="tv-alert-list" id="tvAlertList"></div>
+        <div class="tv-pane-heading"><strong>Recent alert history</strong><small>Saved in this browser</small></div>
+        <div class="tv-alert-list" id="tvAlertHistory"></div>
        </section>
 
        <section class="tv-right-pane" id="tvRightRatings" hidden>
@@ -1095,7 +1115,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./mt4-indicators.js?v=1"></script>
 <script src="./market.js?v=17"></script>
 <script src="./terminal-ui.js?v=1"></script>
-<script src="./tv-workspace.js?v=12"></script>
+<script src="./tv-workspace.js?v=13"></script>
 <script src="./market-tools.js?v=1"></script>
 </body>
 </html>
