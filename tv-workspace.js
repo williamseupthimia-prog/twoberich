@@ -3,10 +3,18 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const bottomNames = ['trading','script','strategy','markets','indicators'];
+  const bottomNames = ['trading','script','strategy','markets','indicators','analysis'];
   const rightNames = ['trade','screener','watchlist','lists','portfolio','heatmap','calendar','options','news','fundamentals','macro','providers','objects','alerts','details','ratings'];
+  const rightGroups = {
+    markets:['watchlist','screener','heatmap','lists'],
+    analysis:['details','ratings','alerts','news','calendar','fundamentals','macro'],
+    trading:['trade','portfolio','options','providers'],
+    drawings:['objects']
+  };
+  const rightGroupDefaults = {markets:'watchlist',analysis:'details',trading:'trade',drawings:'objects'};
   const ALERT_KEY = 'twoberich-chart-alerts-v2';
   const ALERT_HISTORY_KEY='twoberich-alert-history-v1';
+  const ALERT_CONDITIONS=['above','below','greater','less','pct_up','pct_down','sma_up','sma_down','rsi_high','rsi_low','macd_up','macd_down','trend_up','trend_down'];
   let alerts = readAlerts();
   let alertHistory=readAlertHistory();
   let lastAlertIndicators=null;
@@ -15,9 +23,6 @@
   const PAPER_KEY='twoberich-paper-trading-v1';
   let paperState=readPaperState();
   let rightDrawerOpen = false;
-
-  const ALERT_CONDITIONS=['above','below','greater','less','pct_up','pct_down','sma_up','sma_down','rsi_high','rsi_low','macd_up','macd_down','trend_up','trend_down'];
-  const ALERT_CONDITIONS=['above','below','greater','less','pct_up','pct_down','sma_up','sma_down','rsi_high','rsi_low','macd_up','macd_down','trend_up','trend_down'];
   function readAlerts() {
     try {
       let raw=localStorage.getItem(ALERT_KEY),legacy=false;
@@ -126,15 +131,15 @@
     if (node && target && node.parentElement !== target) target.appendChild(node);
   }
   function preparePanels() {
-    // Move existing working panels into chart-workspace dock tabs.
+    // Place each working tool in a named workspace instead of leaving legacy panels scattered below the chart.
     move('.rightcol .watch-panel','tvRightWatchlist');
-    move('#positionPlannerPanel','tvBottomTrading');
-    // Keep legacy position-planning and AI analysis panels out of this standalone chart workspace.
     move('#backtestPanel','tvBottomStrategy');
-    // The Market Screener is populated from the feed's actual symbol catalogue below.
     move('#mt4IndicatorPanel','tvBottomIndicators');
-    const legacyRight = document.querySelector('.rightcol');
-    if (legacyRight) legacyRight.hidden = true;
+    move('.lower-grid','tvBottomAnalysis');
+    move('.position-panel','tvBottomAnalysis');
+    move('#autoScannerCard','tvBottomAnalysis');
+    const legacyRight=document.querySelector('.rightcol');
+    if(legacyRight)legacyRight.hidden=true;
   }
   function setBottomTab(name) {
     if (!bottomNames.includes(name)) return;
@@ -157,24 +162,50 @@
       $('backtestStatus').textContent='Select a market and run the strategy tester.';
     }
   }
+  function groupForRightTab(name) {
+    return Object.keys(rightGroups).find(group=>rightGroups[group].includes(name))||'markets';
+  }
+  function syncRightGroupNav(group) {
+    Object.keys(rightGroups).forEach(key=>{
+      const button=document.querySelector('[data-right-group="'+key+'"]');
+      if(button){
+        button.classList.toggle('active',key===group);
+        button.setAttribute('aria-pressed',key===group?'true':'false');
+      }
+      const nav=document.querySelector('[data-right-group-nav="'+key+'"]');
+      if(nav)nav.hidden=key!==group;
+    });
+  }
+  function setRightGroup(group) {
+    if(!Object.prototype.hasOwnProperty.call(rightGroups,group))return;
+    setRightTab(rightGroupDefaults[group]);
+  }
   function setRightTab(name) {
-    if (!rightNames.includes(name)) return;
-    rightNames.forEach(tab => {
-      const button = document.querySelector('[data-right-tab="'+tab+'"]');
-      const pane = $('tvRight'+tab[0].toUpperCase()+tab.slice(1));
-      if (button) {
+    if(!rightNames.includes(name))return;
+    const group=groupForRightTab(name);
+    syncRightGroupNav(group);
+    rightNames.forEach(tab=>{
+      const button=document.querySelector('[data-right-tab="'+tab+'"]');
+      const pane=$('tvRight'+tab[0].toUpperCase()+tab.slice(1));
+      if(button){
         button.classList.toggle('active',tab===name);
         button.setAttribute('aria-selected',tab===name?'true':'false');
       }
-      if (pane) pane.hidden = tab!==name;
+      if(pane)pane.hidden=tab!==name;
     });
     const sidebar=$('tvRightSidebar');
     if(sidebar)sidebar.classList.add('open');
     rightDrawerOpen=true;
     const title=$('tvRightDrawerTitle');
-    if(title)title.textContent=({trade:'Paper trading',screener:'Market screener',watchlist:'Watchlist',lists:'Multiple watchlists',portfolio:'Portfolio tracker',heatmap:'Market heatmap',calendar:'Economic & earnings calendar',options:'Options chain',news:'Market news',fundamentals:'Company fundamentals',macro:'Macro & yield data',providers:'Data providers',objects:'Object tree',alerts:'Price alerts',details:'Symbol details',ratings:'Technical analysis summary'})[name]||name;
-    if (name==='details') updateDetails();
-    if (name==='ratings') renderTechnicalRatings();
+    if(title)title.textContent=({
+      trade:'Paper trading',screener:'Market screener',watchlist:'Watchlist',lists:'Saved watchlists',
+      portfolio:'Portfolio tracker',heatmap:'Market heatmap',calendar:'Economic & earnings calendar',
+      options:'Options chain',news:'Market news',fundamentals:'Company fundamentals',
+      macro:'Macro & yield data',providers:'Data providers',objects:'Object tree',
+      alerts:'Price alerts',details:'Symbol details',ratings:'Technical analysis summary'
+    })[name]||name;
+    if(name==='details')updateDetails();
+    if(name==='ratings')renderTechnicalRatings();
   }
   function closeRightDrawer() {
     rightNames.forEach(tab=>{
@@ -182,6 +213,10 @@
       const pane=$('tvRight'+tab[0].toUpperCase()+tab.slice(1));
       if(button){button.classList.remove('active');button.setAttribute('aria-selected','false');}
       if(pane)pane.hidden=true;
+    });
+    Object.keys(rightGroups).forEach(group=>{
+      const button=document.querySelector('[data-right-group="'+group+'"]');
+      if(button){button.classList.remove('active');button.setAttribute('aria-pressed','false');}
     });
     $('tvRightSidebar')?.classList.remove('open');
     rightDrawerOpen=false;
@@ -735,6 +770,9 @@
         if(target)setBottomTab(target);
       });
     });
+    document.querySelectorAll('[data-right-group]').forEach(button=>{
+      button.addEventListener('click',()=>setRightGroup(button.dataset.rightGroup));
+    });
     document.querySelectorAll('[data-right-tab]').forEach(button=>{
       button.addEventListener('click',()=>{
         const name=button.dataset.rightTab;
@@ -742,6 +780,7 @@
         else setRightTab(name);
       });
     });
+    $('tvRightClose')?.addEventListener('click',closeRightDrawer);
     $('tvCreateAlert')?.addEventListener('click',createAlert);
     $('tvAlertCondition')?.addEventListener('change',alertThresholdLabel);
     $('tvScreenerSearch')?.addEventListener('input',renderScreener);
@@ -773,7 +812,9 @@
     renderAlerts();renderAlertHistory();alertThresholdLabel();
     renderScreener();
     updateDetails();
-    setBottomTab('trading');
+    setBottomTab('analysis');
+    $('tvBottomDock')?.classList.add('collapsed');
+    if($('tvBottomCollapse'))$('tvBottomCollapse').textContent='Expand';
     bindPaperTrading();
     closeRightDrawer();
     bindReferenceToolbar();
