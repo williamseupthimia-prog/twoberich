@@ -91,6 +91,7 @@
     draft = null;
     updateCount();
     render();
+    notifyDrawingState();
   }
   function makeId() { return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
   function fmt(value) {
@@ -207,9 +208,10 @@
   function fibLevelLabel(level) { return (level*100).toFixed(level*100%1?1:0)+'%'; }
   function drawDrawing(drawing, isDraft=false) {
     if (!svg || hiddenAll || drawing.hidden) return;
-    const group=svgNode('g',{'data-drawing-id':drawing.id,opacity:drawing.type==='highlighter'?.32:1});
+    const group=svgNode('g',{'data-drawing-id':drawing.id,'data-selected':drawing.id===selectedId?'true':'false',opacity:drawing.type==='highlighter'?.32:1});
     const color=drawing.color||DEFAULT_COLOR,width=Number(drawing.width)||2;
-    const style={color,width,dash:drawing.dash?'7 5':null,opacity:drawing.type==='highlighter'?.32:1};
+    const selected=drawing.id===selectedId;
+    const style={color,width:selected?width+1.2:width,dash:drawing.dash?'7 5':null,opacity:drawing.type==='highlighter'?.32:1};
     const pts=(drawing.anchors||[]).map(pointOf);
     const a=pts[0],b=pts[1],c=pts[2],d=pts[3],e=pts[4];
     const {width:W,height:H}=dimensions();
