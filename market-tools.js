@@ -645,6 +645,7 @@
     setTimeout(()=>URL.revokeObjectURL(url),1200);
   }
   function bind() {
+    $('mtLoadCrypto')?.addEventListener('click',loadCryptoMarkets);
     $('mtScreenerSearch')?.addEventListener('input',renderScreener);
     $('mtScreenerCategory')?.addEventListener('change',renderScreener);
     $('mtScreenerSort')?.addEventListener('change',renderScreener);
