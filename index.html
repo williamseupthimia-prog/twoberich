@@ -221,9 +221,174 @@ body{background:#080d14}
 .chart-footnote{display:none}
 @media(max-width:1150px){.drawing-stage{grid-template-columns:46px minmax(0,1fr)}.tv-right-sidebar{grid-column:1/-1;max-height:320px;min-height:180px;border-left:0;border-top:1px solid var(--line)}.drawing-chart-center .chart-wrap{height:520px}}
 @media(max-width:700px){.appbar{padding:0 7px}.brand{min-width:auto}.mainnav{display:none}.ticker{overflow:auto;white-space:nowrap}.market-controls{grid-template-columns:1fr 1fr}.market-controls .strategy-field{display:none}.drawing-stage{grid-template-columns:42px minmax(0,1fr)}.drawing-chart-center .chart-wrap{height:430px;min-height:340px}.drawing-left-sidebar{min-height:430px}.drawing-object-tree{min-height:230px;max-height:310px}.tv-bottom-content{max-height:240px}.tv-bottom-tab{padding:9px 8px;font-size:9px}}
+
+/* Full-screen TradingView-style chart canvas matching the supplied reference. */
+:root{--bg:#090909;--surface:#0d0d0d;--surface2:#111;--surface3:#191919;--line:#262626;--line2:#343434;--text:#d9d9d9;--muted:#919191;--faint:#6f6f6f;--cyan:#35b9ad;--green:#18b99e;--red:#ef4555;--blue:#568de8}
+html,body{width:100%;height:100%;min-height:0;overflow:hidden;background:#0b0b0b}
+body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
+.appbar,.ticker{display:none!important}
+.tv-topbar{height:35px;min-height:35px;width:100%;display:flex;align-items:center;gap:5px;padding:0 7px;background:#080808;border-bottom:1px solid #292929;color:#d7d7d7;position:relative;z-index:100}
+.tv-top-mark{width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#6e5aa8;color:#fff;font-size:13px;font-weight:850;flex:0 0 27px}
+.tv-top-symbol-group{display:flex;align-items:center;gap:4px;min-width:0}
+#tvTopSymbolSelect{height:27px;max-width:180px;min-width:110px;border:1px solid transparent;background:#171717;color:#eee;border-radius:4px;padding:0 7px;font-size:11px;font-weight:750}
+.tv-top-icon,.tv-top-action,.tv-top-save,.tv-top-trade,.tv-top-upgrade{height:28px;border:0;background:transparent;color:#c4c4c4;border-radius:4px;padding:0 7px;font-size:11px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.tv-top-icon{width:27px;padding:0;font-size:16px}
+.tv-top-icon:hover,.tv-top-action:hover,.tv-top-save:hover{background:#222;color:#fff}
+.tv-top-action{font-size:11px;padding:0 8px}
+.tv-top-action>span:first-of-type{font-size:11px}
+.tv-caret{color:#888;font-size:9px}
+.tv-top-divider{height:20px;width:1px;background:#343434;margin:0 3px;flex:0 0 1px}
+.tv-top-timeframes{display:flex;align-items:center;gap:2px}
+.tv-top-timeframes button{height:26px;min-width:30px;padding:0 6px;border:0;border-radius:4px;background:transparent;color:#b8b8b8;font-size:11px}
+.tv-top-timeframes button:hover,.tv-top-timeframes button.active{background:#202020;color:#fff}
+.tv-top-spacer{flex:1;min-width:8px}
+.tv-top-save{display:flex;flex-direction:column;align-items:center;gap:0;padding:0 9px;line-height:12px;font-size:10px}
+.tv-top-save small{font-size:8px;color:#8db3f5}
+.tv-top-trade{padding:0 13px;border-radius:16px;background:#181818;border:1px solid #363636;color:#fff}
+.tv-top-upgrade{padding:0 12px;border-radius:16px;background:#f0f0f0;color:#111;font-weight:700}
+.tv-indicator-menu{position:fixed;z-index:500;top:37px;left:365px;width:245px;padding:12px;background:#151515;border:1px solid #383838;border-radius:6px;box-shadow:0 8px 24px #000b;display:grid;gap:10px}
+.tv-indicator-menu[hidden]{display:none!important}
+.tv-indicator-menu strong{font-size:11px}
+.tv-indicator-menu label{display:flex;align-items:center;gap:8px;font-size:10px;color:#ddd}
+.tv-indicator-menu input{accent-color:#2ba99d}
+.tv-indicator-menu small{font-size:9px;color:#888;line-height:1.5}
+.tv-toast{position:fixed;z-index:600;left:52px;bottom:38px;max-width:min(420px,calc(100vw - 70px));padding:8px 11px;border:1px solid #444;background:#191919;color:#ddd;border-radius:5px;font-size:10px;opacity:0;pointer-events:none;transition:opacity .15s}
+.tv-toast.show{opacity:1}
+.workspace{display:block!important;width:100%;max-width:none!important;height:calc(100dvh - 35px)!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
+.maincol{height:100%;min-height:0;min-width:0;display:flex;flex-direction:column;gap:0!important}
+.instrument-panel,.drawing-toolbar,.draw-default-toolbar,.toolbar,.chart-bottomline,.chart-footnote,.tv-bottom-dock,.mt4-indicator-panel,.rightcol{display:none!important}
+.chart-card{height:100%;min-height:0;flex:1;display:flex;flex-direction:column;margin:0!important;border:0!important;border-radius:0!important;overflow:visible;background:#0b0b0b}
+.tv-chart-head{height:28px;min-height:28px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 9px;background:#101010;border-bottom:1px solid #242424;color:#cfcfcf;overflow:hidden}
+.tv-chart-instrument{display:flex;align-items:center;gap:7px;min-width:0;white-space:nowrap}
+.tv-market-symbol{width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background:#ef4555;color:#fff;font-size:10px}
+.tv-chart-instrument strong{font-size:11px;font-weight:650;overflow:hidden;text-overflow:ellipsis}
+.tv-chart-subtitle{font-size:10px;color:#9a9a9a;overflow:hidden;text-overflow:ellipsis}
+.tv-feed-indicator{color:#59c6a1;font-size:9px;border-radius:10px;background:#17362f;padding:2px 7px}
+.tv-chart-head .chart-ohlc{font-size:9px;color:#aaa;white-space:nowrap}
+.drawing-selection-toolbar{position:absolute;top:28px;left:46px;right:46px;z-index:40;background:#151515;border:1px solid #3a3a3a;border-radius:4px;box-shadow:0 4px 16px #0008}
+.drawing-stage{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;gap:0!important;flex:1;min-height:0!important;height:0;position:relative;background:#0b0b0b}
+.drawing-left-sidebar{height:100%;min-height:0!important;background:#0b0b0b;border-right:1px solid #292929;z-index:30}
+.draw-sidebar-caption{display:none!important}
+.drawing-category-rail{display:flex!important;flex-direction:column;gap:2px;padding:5px 3px!important}
+.draw-category-btn{width:36px!important;height:33px;min-height:33px!important;border:0!important;border-radius:4px!important;background:transparent!important;color:#b8b8b8!important;font-size:17px!important}
+.draw-category-btn:hover,.draw-category-btn.active{background:#252525!important;color:#fff!important}
+.draw-sidebar-tools{padding:5px 3px!important;gap:2px!important;background:#0b0b0b;border-top:1px solid #262626}
+.draw-sidebar-action{height:32px;min-height:32px!important;border-radius:4px!important;color:#aaa!important}
+.draw-sidebar-action span{display:none!important}
+.draw-sidebar-action:hover,.draw-sidebar-action.active{background:#252525!important;color:#fff!important}
+.drawing-tool-flyout{left:43px!important;top:5px!important;bottom:5px!important;background:#151515!important;border-color:#383838!important;border-radius:5px!important;box-shadow:0 8px 25px #000b!important}
+.drawing-chart-center{height:100%;min-height:0!important;background:#0b0b0b}
+.drawing-chart-center .chart-wrap{height:100%!important;min-height:0!important;width:100%;background:#0b0b0b}
+.chart-wrap{position:relative;flex:1;min-height:0!important;background:#0b0b0b!important}
+.chart-wrap #tvChart{background:#0b0b0b}
+.tv-quote-controls{position:absolute;z-index:12;top:9px;left:9px;display:flex;align-items:center;gap:5px;pointer-events:auto}
+.tv-quote-controls button{height:29px;min-width:56px;padding:2px 6px;background:#101010;border:1px solid #e44b57;border-radius:4px;color:#e44b57;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:12px}
+.tv-quote-controls button+button{border-color:#367cd7;color:#5c9de9}
+.tv-quote-controls button:disabled{opacity:1;cursor:default}
+.tv-quote-controls small{font-size:8px}.tv-quote-controls strong{font-size:10px}
+.tv-last-quote{height:25px;display:flex;align-items:center;gap:6px;padding:0 7px;border-radius:3px;background:#141414;color:#999;font-size:8px}
+.tv-last-quote strong{font-size:10px;color:#ddd;font-weight:650}
+.drawing-object-tree.tv-right-sidebar{position:relative;display:flex!important;width:44px;min-width:44px;max-width:44px;height:100%;min-height:0!important;max-height:none!important;overflow:visible!important;background:#0b0b0b;border-left:1px solid #292929;z-index:35}
+.tv-right-tabs{width:43px;display:flex!important;flex-direction:column;align-items:center;gap:3px;padding:5px 3px;background:#0b0b0b;border:0!important}
+.tv-right-tab{width:36px;height:34px;min-height:34px;padding:0!important;display:grid;place-items:center;border:0!important;border-radius:4px!important;background:transparent!important;color:#aaa!important;font-size:17px!important}
+.tv-right-tab:hover,.tv-right-tab.active{background:#242424!important;color:#fff!important}
+.tv-right-content{display:none;position:absolute;right:43px;top:0;bottom:0;width:min(310px,calc(100vw - 92px));overflow:hidden;background:#101010;border:1px solid #353535;box-shadow:0 8px 24px #000a;z-index:100;flex-direction:column}
+.tv-right-sidebar.open .tv-right-content{display:flex}
+.tv-right-drawer-head{height:37px;min-height:37px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-bottom:1px solid #292929;background:#141414}
+.tv-right-drawer-head strong{font-size:11px;color:#ddd}
+#tvRightClose{width:25px;height:25px;border:0;border-radius:4px;background:transparent;color:#aaa;font-size:18px}
+#tvRightClose:hover{background:#2a2a2a;color:#fff}
+.tv-right-pane{height:100%;min-height:0;flex:1;overflow:auto;background:#101010}
+.tv-right-pane[hidden]{display:none!important}
+.tv-right-pane .watch-panel{background:#101010!important;border:0!important;border-radius:0!important}
+.tv-right-pane .watchlist{gap:2px}
+.tv-right-pane .watch-row{border-radius:3px}
+.tv-right-pane .draw-tree-header,.tv-right-pane .draw-tree-search{background:#101010}
+.tv-right-pane .draw-object-tree-list{max-height:none;flex:1}
+.tv-right-pane .drawing-inspector{max-height:48%}
+.tv-right-pane .tv-pane-heading{background:#101010}
+.tv-range-bar{height:27px;min-height:27px;display:flex;align-items:center;justify-content:space-between;padding:0 9px;background:#080808;border-top:1px solid #242424;color:#999}
+.tv-range-options{display:flex;align-items:center;gap:2px}
+.tv-range-options button,.tv-range-right button{height:22px;min-width:25px;padding:0 4px;border:0;border-radius:3px;background:transparent;color:#a9a9a9;font-size:9px}
+.tv-range-options button:hover,.tv-range-options button.active,.tv-range-right button:hover{background:#222;color:#fff}
+.tv-range-right{display:flex;align-items:center;gap:12px;font-size:9px;color:#57b7aa}
+.chart-overlay{background:#0b0b0bcc!important;color:#999!important}
+.chart-overlay:not([hidden]){z-index:10}
+.tv-chart-head+.drawing-selection-toolbar[hidden]{display:none!important}
+#chartLegend{font-variant-numeric:tabular-nums}
+@media(max-width:800px){
+ .tv-topbar{gap:2px;padding:0 4px}
+ .tv-top-action{padding:0 5px;font-size:10px}
+ .tv-top-action span:not(.tv-caret){display:none}
+ .tv-top-divider{margin:0 1px}
+ #tvTopSymbolSelect{max-width:120px;min-width:90px}
+ .tv-top-save{display:none}
+ .tv-top-trade{padding:0 8px}
+ .tv-top-upgrade{display:none}
+ .tv-chart-subtitle{display:none}
+ .tv-chart-head .chart-ohlc{font-size:8px}
+}
+@media(max-width:520px){
+ .tv-topbar{height:34px;min-height:34px}
+ .workspace{height:calc(100dvh - 34px)!important}
+ .tv-top-mark{width:23px;height:23px;flex-basis:23px}
+ .tv-top-timeframes button{min-width:25px;padding:0 3px;font-size:9px}
+ .tv-top-action{padding:0 4px}
+ .tv-top-action>span{display:none}
+ .tv-top-trade{display:none}
+ .drawing-stage{grid-template-columns:39px minmax(0,1fr) 39px!important}
+ .drawing-left-sidebar{width:39px}
+ .draw-category-btn,.draw-sidebar-action{width:32px!important}
+ .drawing-object-tree.tv-right-sidebar{width:39px;min-width:39px;max-width:39px}
+ .tv-right-tabs{width:38px}
+ .tv-right-tab{width:32px}
+ .tv-right-content{right:38px;width:min(290px,calc(100vw - 78px))}
+ .tv-range-bar{height:25px;min-height:25px;padding:0 4px}
+ .tv-range-options{gap:0}
+ .tv-range-options button{min-width:22px;font-size:8px;padding:0 2px}
+ .tv-range-right{gap:5px}
+ .tv-quote-controls{top:6px;left:5px}
+}
+
 </style>
 </head>
 <body>
+
+<div class="tv-topbar" role="toolbar" aria-label="Chart toolbar">
+ <div class="tv-top-mark" aria-label="TWOBERICH">W</div>
+ <div class="tv-top-symbol-group">
+  <select id="tvTopSymbolSelect" aria-label="Select market"><option value="">Select market</option></select>
+  <button type="button" class="tv-top-icon" id="tvTopAddWatch" title="Add symbol to watchlist" aria-label="Add symbol to watchlist">＋</button>
+ </div>
+ <span class="tv-top-divider"></span>
+ <div class="tv-top-timeframes" aria-label="Chart timeframe">
+  <button type="button" data-chart-tf="M1">1m</button>
+  <button type="button" data-chart-tf="M5" class="active">5m</button>
+  <button type="button" data-chart-tf="M15">15m</button>
+  <button type="button" data-chart-tf="H1">1h</button>
+  <button type="button" data-chart-tf="H4">4h</button>
+ </div>
+ <span class="tv-top-divider"></span>
+ <button type="button" class="tv-top-action" id="tvIndicatorsBtn" aria-expanded="false">▥ <span>Indicators</span><span class="tv-caret">⌄</span></button>
+ <button type="button" class="tv-top-action" id="tvAlertBtn">◉ <span>Alert</span></button>
+ <button type="button" class="tv-top-action" id="tvReplayBtn">◁ <span>Replay</span></button>
+ <div class="tv-top-spacer"></div>
+ <button type="button" class="tv-top-icon" id="tvUndo" title="Undo drawing" aria-label="Undo drawing">↶</button>
+ <button type="button" class="tv-top-icon" id="tvRedo" title="Redo drawing" aria-label="Redo drawing">↷</button>
+ <span class="tv-top-divider"></span>
+ <button type="button" class="tv-top-save" id="tvSaveLayout">Unnamed <small>Save</small></button>
+ <button type="button" class="tv-top-trade" id="tvTradeBtn">Trade</button>
+ <button type="button" class="tv-top-upgrade" id="tvUpgradeBtn">Upgrade</button>
+ <button type="button" class="tv-top-icon" id="tvFullscreen" title="Full screen" aria-label="Full screen">⛶</button>
+</div>
+<div class="tv-indicator-menu" id="tvIndicatorMenu" hidden>
+ <strong>Indicators</strong>
+ <label><input type="checkbox" id="tvSma20"> Simple Moving Average 20</label>
+ <label><input type="checkbox" id="tvSma50"> Simple Moving Average 50</label>
+ <small>Additional indicator catalogue is not connected yet.</small>
+</div>
+<div class="tv-toast" id="tvToast" role="status" aria-live="polite"></div>
+
 <header class="appbar">
  <a class="brand" href="./" aria-label="TWOBERICH home"><span class="brandmark">T</span><span><span class="brandname">TWOBERICH</span><span class="brandtag">ADVANCED CHARTING PLATFORM</span></span></a>
  <nav class="mainnav" aria-label="Workspace navigation"><a class="active" href="#chartCard">Supercharts</a><a href="#tvBottomDock" data-bottom-tab-link="markets">Markets</a><a href="#tvBottomDock" data-bottom-tab-link="strategy">Strategy tester</a></nav>
@@ -263,7 +428,15 @@ body{background:#080d14}
     <div class="toolbar-group"><span class="toolbar-label">Indicators</span><label class="chart-toggle"><input type="checkbox" id="toggleSma20">SMA 20</label><label class="chart-toggle"><input type="checkbox" id="toggleSma50">SMA 50</label></div>
     <div class="toolbar-group"><button class="chart-btn" id="fitChart" type="button">Fit</button><button class="chart-btn" id="fullscreenChart" type="button">Expand</button></div>
    </div>
-   <div class="chart-meta"><span class="chart-ohlc" id="chartLegend">O — &nbsp; H — &nbsp; L — &nbsp; C —</span><span class="chart-state">Live and historical market chart</span></div>
+   <div class="tv-chart-head">
+ <div class="tv-chart-instrument">
+  <span class="tv-market-symbol">◉</span>
+  <strong id="tvChartTitle">Select a market</strong>
+  <span class="tv-chart-subtitle" id="tvChartSubtitle">Deriv · chart feed</span>
+  <span class="tv-feed-indicator" id="tvChartFeedState">Waiting</span>
+ </div>
+ <span class="chart-ohlc" id="chartLegend">O — &nbsp; H — &nbsp; L — &nbsp; C —</span>
+</div>
    <div class="drawing-selection-toolbar" id="selectedDrawingToolbar" hidden>
     <div class="draw-selected-title"><span class="draw-selected-dot"></span><strong id="selectedDrawingName">Selected drawing</strong><small>Selected object</small></div>
     <label>Colour<input id="selectedDrawingColor" type="color" value="#f6bd60" aria-label="Selected drawing colour"></label>
@@ -295,6 +468,12 @@ body{background:#080d14}
     <div id="tvChart" aria-label="Interactive market price chart"></div>
     <div id="tradeBoxLayer" class="trade-box-layer"></div><div id="shortPositionLayer" class="short-position-layer"></div><div id="shortProjectionStrip" class="short-projection-strip"></div>
     <div id="chartOverlay" class="chart-overlay">Choose a market, then select Load chart to start the Deriv feed.</div>
+
+     <div class="tv-quote-controls" aria-label="Current market quote">
+      <button type="button" disabled><small>SELL</small><strong>—</strong></button>
+      <button type="button" disabled><small>BUY</small><strong>—</strong></button>
+      <span class="tv-last-quote">LAST <strong id="tvLastQuote">—</strong></span>
+     </div>
 
      </div>
     </div>
@@ -484,7 +663,7 @@ body{background:#080d14}
  </aside>
 </main>
 <div class="engine-contract" aria-hidden="true">
- <input id="assetSearch" type="search"><select id="symbol"><option value="">Loading Deriv assets…</option></select><select id="timeframe"><option value="M1" selected>M1</option><option value="M5">M5</option><option value="M15">M15</option><option value="H1">H1</option><option value="H4">H4</option></select><button id="scanBtn" type="button">Start analysis</button>
+ <input id="assetSearch" type="search"><select id="symbol"><option value="">Loading Deriv assets…</option></select><select id="timeframe"><option value="M1">M1</option><option value="M5" selected>M5</option><option value="M15">M15</option><option value="H1">H1</option><option value="H4">H4</option></select><button id="scanBtn" type="button">Start analysis</button>
 </div>
 <script>
 let deferredPrompt;const installBtn=document.getElementById('installBtn');
@@ -498,7 +677,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./src/detectors/fair-value-gap.js?v=2"></script>
 <script src="./strategy-engine.js?v=8"></script>
 <script src="./src/engine/confirmation-engine.js?v=2"></script>
-<script src="./chart.js?v=14"></script>
+<script src="./chart.js?v=15"></script>
 <script src="./drawing-tools.js?v=4"></script>
 <script src="./drawing-workspace.js?v=3"></script>
 <script src="./mt5-bridge-client.js?v=1"></script>
@@ -506,6 +685,6 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./mt4-indicators.js?v=1"></script>
 <script src="./market.js?v=15"></script>
 <script src="./terminal-ui.js?v=1"></script>
-<script src="./tv-workspace.js?v=2"></script>
+<script src="./tv-workspace.js?v=3"></script>
 </body>
 </html>
