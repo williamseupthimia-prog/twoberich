@@ -860,7 +860,11 @@
     window.addEventListener('keydown',event=>{
       const tag=event.target?.tagName;
       if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA')return;
-      if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();undo();}
+      if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){
+        event.preventDefault();
+        if(event.shiftKey)redo();else undo();
+      }
+      if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='y'){event.preventDefault();redo();}
       if(event.key==='Delete'||event.key==='Backspace'){event.preventDefault();removeSelected();}
       if(event.key==='Escape'){draft=null;drag=null;activateTool('select');}
     });
