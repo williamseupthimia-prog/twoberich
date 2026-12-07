@@ -490,17 +490,41 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
 .mt-financial-row span{color:#999;overflow-wrap:anywhere}
 .mt-financial-row strong{color:#ddd;text-align:right;font-variant-numeric:tabular-nums}
 
+
+/* One authoritative toolbar: the legacy in-chart toolbar is intentionally hidden. */
+.appbar,.ticker,.toolbar{display:none!important}
+.tv-top-brand{display:flex;align-items:center;gap:8px;flex:0 0 auto;color:#eee;font-size:10px;font-weight:800;letter-spacing:.12em;white-space:nowrap}
+.tv-top-mark{width:27px;height:27px;display:grid;place-items:center;border-radius:6px;background:#252525;border:1px solid #444;color:#fff;font-size:13px;font-weight:850;flex:0 0 27px}
+.tv-top-timeframes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.tv-top-timeframes::-webkit-scrollbar{display:none}
+.tv-topbar{gap:6px}
+.tv-right-tabs{width:42px;min-width:42px;max-width:42px;flex:0 0 42px;display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:7px 4px;overflow-y:auto;overflow-x:hidden;border:0;border-left:1px solid #292929;background:#0c0c0c}
+.tv-right-group-btn{min-height:43px;width:34px;flex:0 0 43px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid transparent;border-radius:5px;background:transparent;color:#888;padding:2px}
+.tv-right-group-btn span{font-size:15px;line-height:18px}
+.tv-right-group-btn small{font-size:7px;line-height:9px;letter-spacing:.01em}
+.tv-right-group-btn:hover,.tv-right-group-btn.active{color:#f0f0f0;background:#1b252d;border-color:#3d5667}
+.tv-right-content{right:42px;width:min(365px,calc(100vw - 84px))}
+.tv-right-subnav{min-height:37px;display:flex;align-items:center;padding:4px 6px;border-bottom:1px solid #292929;background:#121212;overflow:hidden}
+.tv-right-subnav-group{display:flex;gap:4px;align-items:center;overflow-x:auto;scrollbar-width:thin;max-width:100%;width:100%}
+.tv-right-subnav-group[hidden]{display:none!important}
+.tv-right-subtab{height:27px;min-height:27px;flex:0 0 auto;padding:0 8px;border:1px solid transparent;border-radius:4px;background:transparent;color:#999;font-size:9px;white-space:nowrap}
+.tv-right-subtab:hover,.tv-right-subtab.active{background:#202a32;border-color:#3b5263;color:#f2f2f2}
+.tv-right-sidebar.open .tv-right-content{width:min(365px,calc(100vw - 84px))}
+@media(max-width:600px){
+ .tv-top-brand strong{display:none}
+ .tv-topbar{gap:3px;padding:0 4px}
+ .tv-top-action{padding:0 5px}
+ .tv-top-action>span:first-of-type{display:none}
+ .tv-right-content{width:min(340px,calc(100vw - 60px));right:40px}
+ .tv-right-sidebar.open .tv-right-content{width:min(340px,calc(100vw - 60px))}
+}
+
 </style>
 </head>
 <body>
 
 <div class="tv-topbar" role="toolbar" aria-label="Chart toolbar">
- <div class="tv-top-mark" aria-label="TWOBERICH">W</div>
- <div class="tv-top-symbol-group">
-  <select id="tvTopSymbolSelect" aria-label="Select market"><option value="">Select market</option></select>
-  <button type="button" class="tv-top-icon" id="tvTopAddWatch" title="Add symbol to watchlist" aria-label="Add symbol to watchlist">＋</button>
- </div>
- <span class="tv-top-divider"></span>
+ <div class="tv-top-brand"><span class="tv-top-mark" aria-hidden="true">T</span><strong>TWOBERICH</strong></div>
  <div class="tv-top-timeframes" aria-label="Chart timeframe">
   <button type="button" data-chart-tf="M1">1m</button>
   <button type="button" data-chart-tf="M5" class="active">5m</button>
@@ -665,26 +689,40 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
      </div>
     </div>
     <aside class="drawing-object-tree tv-right-sidebar" id="tvRightSidebar" aria-label="Chart tools">
-      <div class="tv-right-tabs" role="tablist" aria-label="Chart utilities">
-       <button type="button" class="tv-right-tab" data-right-tab="trade" title="Paper trading" aria-label="Paper trading">⇄</button>
-       <button type="button" class="tv-right-tab" data-right-tab="screener" title="Market screener" aria-label="Market screener">☷</button>
-       <button type="button" class="tv-right-tab" data-right-tab="watchlist" title="Watchlist" aria-label="Watchlist">▤</button>
-       <button type="button" class="tv-right-tab" data-right-tab="lists" title="Multiple watchlists" aria-label="Multiple watchlists">≡</button>
-       <button type="button" class="tv-right-tab" data-right-tab="portfolio" title="Portfolio" aria-label="Portfolio">◉</button>
-       <button type="button" class="tv-right-tab" data-right-tab="heatmap" title="Market heatmap" aria-label="Market heatmap">▦</button>
-       <button type="button" class="tv-right-tab" data-right-tab="calendar" title="Economic and earnings calendar" aria-label="Calendar">▣</button>
-       <button type="button" class="tv-right-tab" data-right-tab="options" title="Options chain" aria-label="Options chain">⌁</button>
-       <button type="button" class="tv-right-tab" data-right-tab="news" title="News" aria-label="News">▤</button>
-       <button type="button" class="tv-right-tab" data-right-tab="fundamentals" title="Company fundamentals" aria-label="Fundamentals">ƒ</button>
-       <button type="button" class="tv-right-tab" data-right-tab="macro" title="Macro and yield curve" aria-label="Macro data">⌁</button>
-       <button type="button" class="tv-right-tab" data-right-tab="providers" title="Data providers and connections" aria-label="Data providers">⚙</button>
-       <button type="button" class="tv-right-tab" data-right-tab="objects" title="Object tree" aria-label="Object tree">◇</button>
-       <button type="button" class="tv-right-tab" data-right-tab="alerts" title="Alerts" aria-label="Alerts">◷</button>
-       <button type="button" class="tv-right-tab" data-right-tab="details" title="Symbol details" aria-label="Symbol details">ⓘ</button>
-       <button type="button" class="tv-right-tab" data-right-tab="ratings" title="Technical ratings" aria-label="Technical ratings">∑</button>
+      <div class="tv-right-tabs" role="tablist" aria-label="Chart tool groups">
+       <button type="button" class="tv-right-group-btn" data-right-group="markets" title="Markets" aria-label="Markets"><span>▤</span><small>Markets</small></button>
+       <button type="button" class="tv-right-group-btn" data-right-group="analysis" title="Analysis and research" aria-label="Analysis and research"><span>∑</span><small>Analysis</small></button>
+       <button type="button" class="tv-right-group-btn" data-right-group="trading" title="Trading and accounts" aria-label="Trading and accounts"><span>⇄</span><small>Trading</small></button>
+       <button type="button" class="tv-right-group-btn" data-right-group="drawings" title="Drawings and objects" aria-label="Drawings and objects"><span>◇</span><small>Drawings</small></button>
       </div>
       <div class="tv-right-content" id="tvRightContent">
        <div class="tv-right-drawer-head"><strong id="tvRightDrawerTitle">Watchlist</strong><button type="button" id="tvRightClose" aria-label="Close side panel">×</button></div>
+       <div class="tv-right-subnav" id="tvRightGroupNav" aria-label="Tools in this section">
+        <div class="tv-right-subnav-group" data-right-group-nav="markets" hidden>
+         <button type="button" class="tv-right-subtab" data-right-tab="watchlist">Watchlist</button>
+         <button type="button" class="tv-right-subtab" data-right-tab="screener">Screener</button>
+         <button type="button" class="tv-right-subtab" data-right-tab="heatmap">Heatmap</button>
+         <button type="button" class="tv-right-subtab" data-right-tab="lists">Saved lists</button>
+        </div>
+        <div class="tv-right-subnav-group" data-right-group-nav="analysis" hidden>
+         <button type="button" class="tv-right-subtab" data-right-tab="details">Details</button>
+         <button type="button" class="tv-right-subtab" data-right-tab="ratings">Ratings</button>
+         <button type="button" class="tv-right-subtab" data-right-tab="alerts">Alerts</button>
+         <button type="button" class="tv-right-subtab" data-right-tab="news">News</button>
+         <button type="button" class="tv-right-subtab" data-right-tab="calendar">Calendar</button>
+         <button type="button" class="tv-right-subtab" data-right-tab="fundamentals">Fundamentals</button>
+         <button type="button" class="tv-right-subtab" data-right-tab="macro">Macro</button>
+        </div>
+        <div class="tv-right-subnav-group" data-right-group-nav="trading" hidden>
+         <button type="button" class="tv-right-subtab" data-right-tab="trade">Paper trading</button>
+         <button type="button" class="tv-right-subtab" data-right-tab="portfolio">Portfolio</button>
+         <button type="button" class="tv-right-subtab" data-right-tab="options">Options</button>
+         <button type="button" class="tv-right-subtab" data-right-tab="providers">Providers</button>
+        </div>
+        <div class="tv-right-subnav-group" data-right-group-nav="drawings" hidden>
+         <button type="button" class="tv-right-subtab" data-right-tab="objects">Object tree</button>
+        </div>
+       </div>
        <section class="tv-right-pane" id="tvRightWatchlist" hidden></section>
        <section class="tv-right-pane" id="tvRightObjects" hidden>
         <div class="draw-tree-header"><div><strong>Object Tree</strong><small>Manage drawings and annotations</small></div><span id="drawingCount">0</span></div>
@@ -1017,16 +1055,17 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
    <div class="section-head"><div><div class="section-title">Qualified signal history</div><div class="section-sub">Stored locally in this browser</div></div></div>
    <div class="section-body"><div class="signal-log" id="signalLog">No qualified signals yet.</div></div>
   </section>
-    <section class="tv-bottom-dock" id="tvBottomDock">
+    <section class="tv-bottom-dock collapsed" id="tvBottomDock">
    <div class="tv-bottom-header">
     <div class="tv-bottom-tabs" role="tablist" aria-label="Bottom workspace panels">
      <button type="button" class="tv-bottom-tab active" data-bottom-tab="trading">Trading Panel</button>
      <button type="button" class="tv-bottom-tab" data-bottom-tab="script">Script Editor</button>
      <button type="button" class="tv-bottom-tab" data-bottom-tab="strategy">Strategy Tester</button>
-     <button type="button" class="tv-bottom-tab" data-bottom-tab="markets">Market Screener</button>
-     <button type="button" class="tv-bottom-tab" data-bottom-tab="indicators">Indicators</button>
+     <button type="button" class="tv-bottom-tab" data-bottom-tab="markets">Symbol Explorer</button>
+     <button type="button" class="tv-bottom-tab" data-bottom-tab="indicators">MT4 Indicators</button>
+     <button type="button" class="tv-bottom-tab" data-bottom-tab="analysis">Analysis & Scanner</button>
     </div>
-    <button type="button" class="tv-bottom-collapse" id="tvBottomCollapse">Collapse</button>
+    <button type="button" class="tv-bottom-collapse" id="tvBottomCollapse">Expand</button>
    </div>
    <div class="tv-bottom-content">
     <div class="tv-bottom-pane active" id="tvBottomTrading">
