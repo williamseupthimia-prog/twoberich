@@ -498,13 +498,35 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
  <button type="button" data-tv-chart-type="HeikinAshi">Heikin Ashi</button>
 </div>
 <div class="tv-indicator-menu" id="tvIndicatorMenu" hidden>
- <strong>Indicators</strong>
+ <strong>Trend & moving averages</strong>
  <label><input type="checkbox" id="tvSma20"> Simple Moving Average 20</label>
  <label><input type="checkbox" id="tvSma50"> Simple Moving Average 50</label>
  <label><input type="checkbox" id="tvEma20"> Exponential Moving Average 20</label>
  <label><input type="checkbox" id="tvEma50"> Exponential Moving Average 50</label>
- <label><input type="checkbox" id="tvBollinger"> Bollinger Bands (20, 2)</label>
+ <label><input type="checkbox" id="tvWma20"> Weighted Moving Average 20</label>
+ <label><input type="checkbox" id="tvHma20"> Hull Moving Average 20</label>
  <div class="tv-menu-separator"></div>
+ <strong>Volatility & price structure</strong>
+ <label><input type="checkbox" id="tvBollinger"> Bollinger Bands (20, 2)</label>
+ <label><input type="checkbox" id="tvDonchian"> Donchian Channels (20)</label>
+ <label><input type="checkbox" id="tvSupertrend"> Supertrend (10, 3)</label>
+ <label><input type="checkbox" id="tvKeltner"> Keltner Channels (20, 10, 2)</label>
+ <label><input type="checkbox" id="tvVwap"> Session VWAP (volume weighted where provided)</label>
+ <label><input type="checkbox" id="tvIchimoku"> Ichimoku conversion / base lines</label>
+ <label><input type="checkbox" id="tvParabolicSar"> Parabolic SAR</label>
+ <div class="tv-menu-separator"></div>
+ <strong>Oscillator pane</strong>
+ <label><input type="radio" name="tvOscillator" value="none" checked> None</label>
+ <label><input type="radio" name="tvOscillator" value="rsi"> Relative Strength Index (14)</label>
+ <label><input type="radio" name="tvOscillator" value="macd"> MACD (12, 26, 9)</label>
+ <label><input type="radio" name="tvOscillator" value="stochastic"> Stochastic (14, 3)</label>
+ <label><input type="radio" name="tvOscillator" value="atr"> Average True Range (14)</label>
+ <label><input type="radio" name="tvOscillator" value="cci"> Commodity Channel Index (20)</label>
+ <label><input type="radio" name="tvOscillator" value="williams"> Williams %R (14)</label>
+ <label><input type="radio" name="tvOscillator" value="roc"> Rate of Change (12)</label>
+ <label><input type="radio" name="tvOscillator" value="adx"> Average Directional Index (14)</label>
+ <small>Calculations use the loaded OHLC history. VWAP uses volume when the feed provides it; otherwise it uses equal weighting.</small>
+</div>
  <strong>Oscillator pane</strong>
  <label><input type="radio" name="tvOscillator" value="none" checked> None</label>
  <label><input type="radio" name="tvOscillator" value="rsi"> Relative Strength Index (14)</label>
@@ -669,6 +691,7 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
        </section>
        <section class="tv-right-pane" id="tvRightScreener" hidden>
         <div class="tv-pane-heading"><strong>Market screener</strong><small>Streaming Deriv quotes for subscribed instruments; other symbols show no quote until streamed</small></div>
+        <div class="mt-panel-tools"><button type="button" class="mt-primary" id="mtLoadCrypto">Load crypto markets</button></div>
         <div class="mt-panel-tools">
          <input id="mtScreenerSearch" type="search" placeholder="Search symbol or instrument">
          <select id="mtScreenerCategory"><option value="">All Deriv markets</option></select>
@@ -975,7 +998,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./src/detectors/fair-value-gap.js?v=2"></script>
 <script src="./strategy-engine.js?v=8"></script>
 <script src="./src/engine/confirmation-engine.js?v=2"></script>
-<script src="./chart.js?v=17"></script>
+<script src="./chart.js?v=18"></script>
 <script src="./drawing-tools.js?v=4"></script>
 <script src="./drawing-workspace.js?v=3"></script>
 <script src="./mt5-bridge-client.js?v=1"></script>
@@ -983,7 +1006,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./mt4-indicators.js?v=1"></script>
 <script src="./market.js?v=17"></script>
 <script src="./terminal-ui.js?v=1"></script>
-<script src="./tv-workspace.js?v=9"></script>
+<script src="./tv-workspace.js?v=10"></script>
 <script src="./market-tools.js?v=1"></script>
 </body>
 </html>
