@@ -15,7 +15,7 @@ A mobile-responsive, TradingView-inspired charting and market-analysis terminal.
 - SMA 20 and SMA 50 overlays.
 - Manual long/short position drawing with entry, stop and target zones.
 - Interactive chart drawing suite: trendlines, rays, extended lines, arrows, horizontal/vertical/cross lines, info/measurement lines, parallel/regression/disjoint channels, Fibonacci retracement/extensions/channels/time zones, Gann fan/box/square, pitchforks, anchored VWAP, brushes/highlighters, shapes, text/notes/callouts, labels, pattern annotations, cycle tools, and date/price measurement boxes.
-- Drawing selection, anchor editing, move/drag, colour/width/dash styling, magnet snapping, lock/hide, duplicate, undo, remove and symbol/timeframe-local browser saving.
+- Drawing selection, anchor editing, move/drag, colour/width/solid-dashed-dotted styling, opacity, fill, text, editable anchor coordinates, magnet snapping, lock/hide, duplicate, undo, remove, context-menu actions, Object Tree management and symbol/timeframe-local browser saving.
 - Rule-based market-structure, liquidity-sweep, fair-value-gap and 25-module confluence analysis.
 - Multi-market scanner and historical walk-forward backtesting.
 - Optional browser notifications for qualified analysis events.
