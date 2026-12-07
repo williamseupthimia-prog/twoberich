@@ -877,6 +877,36 @@ function setTimeframe(tf){
  document.querySelectorAll('[data-chart-tf]').forEach(b=>b.classList.toggle('active',b.dataset.chartTf===tf));
 }
 function fit(){if(chart){chart.timeScale().fitContent();drawTradeBox();drawManualShortBox()}}
+function setPriceScaleMode(mode){
+ if(!chart||!window.LightweightCharts)return false;
+ const modes={normal:window.LightweightCharts.PriceScaleMode.Normal,log:window.LightweightCharts.PriceScaleMode.Logarithmic,percent:window.LightweightCharts.PriceScaleMode.Percentage,indexed:window.LightweightCharts.PriceScaleMode.IndexedTo100};
+ if(!Object.prototype.hasOwnProperty.call(modes,mode))return false;
+ chart.priceScale('right').applyOptions({mode:modes[mode]});
+ try{localStorage.setItem('twoberich-price-scale-v1',JSON.stringify({mode,inverted:!!chart.priceScale('right').options().invertScale}));}catch(_){}
+ return true;
+}
+function setPriceScaleInverted(value){
+ if(!chart)return false;
+ chart.priceScale('right').applyOptions({invertScale:!!value});
+ try{const saved=JSON.parse(localStorage.getItem('twoberich-price-scale-v1')||'{}');localStorage.setItem('twoberich-price-scale-v1',JSON.stringify({...saved,inverted:!!value}));}catch(_){}
+ return true;
+}
+function setPriceScaleAuto(value){
+ if(!chart)return false;
+ chart.priceScale('right').applyOptions({autoScale:!!value});
+ if(value)fit();
+ return true;
+}
+function getPriceScaleState(){
+ if(!chart)return {mode:'normal',inverted:false,autoScale:true};
+ const options=chart.priceScale('right').options();
+ const api=window.LightweightCharts.PriceScaleMode;
+ const mode=Object.keys({normal:0,log:1,percent:2,indexed:3}).find(key=>{
+  const target={normal:api.Normal,log:api.Logarithmic,percent:api.Percentage,indexed:api.IndexedTo100}[key];
+  return target===options.mode;
+ })||'normal';
+ return {mode,inverted:!!options.invertScale,autoScale:!!options.autoScale};
+}
 function setRangePreset(preset){
  if(!chart||!bars.length)return;
  if(preset==='ALL'){fit();return;}
@@ -1053,11 +1083,18 @@ function wireControls(){
  $('fullscreenChart')?.addEventListener('click',fullscreen);
  wirePositionTools();
 }
-window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setMeta,setType,setTimeframe,fit,setRange:setRangePreset,setExternalIndicators,clearExternalIndicators,getDrawingContext,registerDrawingRenderer,drawPosition:drawShortPosition,drawShortPosition,clearPosition:clearManualShortPosition,clearShortPosition:clearManualShortPosition,setIndicator,getIndicatorState,setOscillator,getOscillator,saveSnapshot,exportCSV,startReplay,seekReplay,stepReplay,toggleReplay,pauseReplay,stopReplay,getReplayInfo:replayInfo};
+window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setMeta,setType,setTimeframe,fit,setRange:setRangePreset,setPriceScaleMode,setPriceScaleInverted,setPriceScaleAuto,getPriceScaleState,setExternalIndicators,clearExternalIndicators,getDrawingContext,registerDrawingRenderer,drawPosition:drawShortPosition,drawShortPosition,clearPosition:clearManualShortPosition,clearShortPosition:clearManualShortPosition,setIndicator,getIndicatorState,setOscillator,getOscillator,saveSnapshot,exportCSV,startReplay,seekReplay,stepReplay,toggleReplay,pauseReplay,stopReplay,getReplayInfo:replayInfo};
 document.addEventListener('DOMContentLoaded',()=>{
  wireControls();
  const chosen=$('timeframe')?.value||'M1';
  document.querySelectorAll('[data-chart-tf]').forEach(btn=>btn.classList.toggle('active',btn.dataset.chartTf===chosen));
+ try{
+  const scale=JSON.parse(localStorage.getItem('twoberich-price-scale-v1')||'null');
+  if(scale&&typeof scale==='object'){
+   setPriceScaleMode(scale.mode||'normal');
+   setPriceScaleInverted(!!scale.inverted);
+  }
+ }catch(_){}
  try{
   const saved=JSON.parse(localStorage.getItem('twoberich-indicator-state-v1')||'{}');
   indicatorState={...indicatorState,...Object.fromEntries(Object.entries(saved).filter(([k,v])=>Object.prototype.hasOwnProperty.call(indicatorState,k)&&typeof v==='boolean'))};
