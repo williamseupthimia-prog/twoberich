@@ -8,7 +8,8 @@
     finnhub:'twoberich-provider-finnhub-session',
     coingecko:'twoberich-provider-coingecko-session',
     fred:'twoberich-provider-fred-session',
-    tradingeconomics:'twoberich-provider-te-session'
+    tradingeconomics:'twoberich-provider-te-session',
+    tradier:'twoberich-provider-tradier-session'
   };
   const LIST_KEY='twoberich-watchlists-v2';
   const PORTFOLIO_KEY='twoberich-portfolios-v2';
@@ -453,7 +454,8 @@
       finnhub:{input:'mtFinnhubKey',status:'mtFinnhubStatus',test:async()=>{const rows=await finnhub('news?category=general');if(!Array.isArray(rows))throw new Error('Unexpected news response.');return rows.length+' headlines returned';}},
       coingecko:{input:'mtCoinGeckoKey',status:'mtCoinGeckoStatus',test:async()=>{const data=await coinGecko('ping');if(!data||!data.gecko_says)throw new Error('Unexpected CoinGecko ping response.');return 'API responded: '+data.gecko_says;}},
       fred:{input:'mtFredKey',status:'mtFredStatus',test:async()=>{const data=await fred('series/observations?series_id=DGS10&sort_order=desc&limit=2');if(!Array.isArray(data.observations))throw new Error('Unexpected FRED response.');return data.observations.length+' observations returned';}},
-      tradingeconomics:{input:'mtTeKey',status:'mtTeStatus',test:async()=>{const data=await tradingEconomics('calendar?d1='+todayIso()+'&d2='+dateOffset(2));if(!Array.isArray(data))throw new Error('Unexpected calendar response.');return data.length+' calendar events returned';}}
+      tradingeconomics:{input:'mtTeKey',status:'mtTeStatus',test:async()=>{const data=await tradingEconomics('calendar?d1='+todayIso()+'&d2='+dateOffset(2));if(!Array.isArray(data))throw new Error('Unexpected calendar response.');return data.length+' calendar events returned';}},
+      tradier:{input:'mtTradierKey',status:'mtTradierStatus',test:async()=>{const data=await tradier('/markets/options/expirations?symbol=SPY');if(!data?.expirations)throw new Error('Unexpected response');return 'options expirations endpoint responded';}}
     };
     const config=map[provider];if(!config)return;
     const value=fieldValue(config.input);
@@ -469,11 +471,89 @@
     }
   }
   function loadSavedProviderState() {
-    [['finnhub','mtFinnhubStatus'],['coingecko','mtCoinGeckoStatus'],['fred','mtFredStatus'],['tradingeconomics','mtTeStatus']].forEach(([provider,statusId])=>{
+    [['finnhub','mtFinnhubStatus'],['coingecko','mtCoinGeckoStatus'],['fred','mtFredStatus'],['tradingeconomics','mtTeStatus'],['tradier','mtTradierStatus']].forEach(([provider,statusId])=>{
       status(statusId,providerKey(provider)?'Key saved in this tab · not tested':'Not connected',providerKey(provider)?'':'');
     });
   }
 
+  function tradierBase() {
+    return $('mtTradierEnvironment')?.value==='live'?'https://api.tradier.com/v1':'https://sandbox.tradier.com/v1';
+  }
+  async function tradier(path) {
+    const token=getKey('tradier');
+    if(!token)throw new Error('Add a Tradier token in Data Providers first.');
+    return fetchJson(tradierBase()+path,{headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
+  }
+  function tradierSymbol() {
+    return String(fieldValue('mtOptionsSymbol')||'SPY').trim().toUpperCase();
+  }
+  function normaliseOptionList(data) {
+    const value=data?.options?.option??data?.options?.options??data?.options??[];
+    return Array.isArray(value)?value:(value&&typeof value==='object'?[value]:[]);
+  }
+  async function loadOptionExpirations() {
+    const symbol=tradierSymbol();
+    if(!/^[A-Z0-9.\-]{1,16}$/.test(symbol)){status('mtOptionsStatus','Enter a valid US equity or ETF ticker.','warning');return;}
+    status('mtOptionsStatus','Loading listed expirations for '+symbol+'…','');
+    try{
+      const data=await tradier('/markets/options/expirations?symbol='+encodeURIComponent(symbol)+'&includeAllRoots=true&strikes=false&contractSize=true&expirationType=true');
+      const raw=data?.expirations?.date??data?.expirations?.expiration??[];
+      const dates=(Array.isArray(raw)?raw:[raw]).map(item=>typeof item==='string'?item:item?.date).filter(Boolean);
+      const unique=[...new Set(dates)].sort();
+      const select=$('mtOptionsExpiration');select.textContent='';select.appendChild(new Option('Choose expiration',''));
+      unique.forEach(date=>select.appendChild(new Option(date,date)));
+      if(unique.length){select.value=unique[0];status('mtOptionsStatus',unique.length+' expirations returned for '+symbol+'.','good');}
+      else status('mtOptionsStatus','No listed option expirations returned. Check the ticker and Tradier access.','warning');
+    }catch(error){status('mtOptionsStatus','Expiration request failed: '+error.message,'warning');}
+  }
+  function renderOptionChain(options) {
+    window._twbOptionRows=Array.isArray(options)?options:[];
+    const root=$('mtOptionRows');if(!root)return;
+    const side=fieldValue('mtOptionsSide')||'all',query=fieldValue('mtOptionsSearch').toLowerCase();
+    const rows=window._twbOptionRows.filter(option=>{
+      const type=String(option.option_type||option.type||'').toLowerCase();
+      const matchSide=side==='all'||type===side;
+      const text=[option.symbol,option.description,option.strike,option.option_type].join(' ').toLowerCase();
+      return matchSide&&(!query||text.includes(query));
+    }).sort((a,b)=>Number(a.strike||0)-Number(b.strike||0));
+    root.textContent='';
+    if(!rows.length){root.appendChild(make('div','mt-empty','No option contracts match this expiration and filter.'));return;}
+    rows.forEach(option=>{
+      const row=make('div','mt-data-row'),type=String(option.option_type||option.type||'option').toUpperCase();
+      const main=make('div');
+      main.appendChild(make('strong','',(type==='CALL'?'CALL':type==='PUT'?'PUT':type)+' · '+String(option.strike??'—')));
+      main.appendChild(make('small','',String(option.symbol||option.description||'')+' · Exp '+String(option.expiration_date||fieldValue('mtOptionsExpiration'))));
+      const right=make('div');right.style.textAlign='right';
+      right.appendChild(make('strong','',fmtPrice(option.last??option.mark??option.close)));
+      right.appendChild(make('small','','Bid '+fmtPrice(option.bid)+' · Ask '+fmtPrice(option.ask)));
+      const g=option.greeks||{},metrics=[['Δ',g.delta],['Γ',g.gamma],['Θ',g.theta],['V',g.vega],['IV',g.mid_iv??g.implied_volatility]].filter(([,v])=>v!==undefined&&v!==null);
+      right.appendChild(make('small','','Vol '+(option.volume??'—')+' · OI '+(option.open_interest??'—')+(metrics.length?' · '+metrics.map(([k,v])=>k+' '+(Number.isFinite(Number(v))?Number(v).toFixed(3):v)).join(' · '):'')));
+      row.append(main,right);root.appendChild(row);
+    });
+    status('mtOptionsStatus',rows.length+' contracts · '+(fieldValue('mtTradierEnvironment')==='live'?'Tradier production':'Tradier sandbox')+'. Quote access depends on account entitlement.','good');
+  }
+  async function loadOptionChain() {
+    const symbol=tradierSymbol(),expiration=fieldValue('mtOptionsExpiration');
+    if(!expiration){status('mtOptionsStatus','Load and select a listed expiration first.','warning');return;}
+    status('mtOptionsStatus','Loading '+symbol+' option chain for '+expiration+'…','');
+    try{
+      const greeks=$('mtOptionsGreeks')?.checked!==false;
+      const data=await tradier('/markets/options/chains?symbol='+encodeURIComponent(symbol)+'&expiration='+encodeURIComponent(expiration)+'&greeks='+String(greeks));
+      const options=normaliseOptionList(data);
+      if(!options.length){status('mtOptionsStatus','Tradier returned an empty chain. Confirm the expiration is listed.','warning');return;}
+      renderOptionChain(options);
+    }catch(error){status('mtOptionsStatus','Options request failed: '+error.message,'warning');}
+  }
+  async function testTradier() {
+    const input=fieldValue('mtTradierKey');if(input)setKey('tradier',input);
+    if(!getKey('tradier')){status('mtTradierStatus','Enter a Tradier token first.','warning');return;}
+    status('mtTradierStatus','Testing Tradier authentication…','');
+    try{
+      const data=await tradier('/markets/options/expirations?symbol=SPY');
+      if(!data?.expirations)throw new Error('Unexpected response from Tradier.');
+      status('mtTradierStatus','Connected · options expiration endpoint responded.','good');
+    }catch(error){status('mtTradierStatus','Connection failed: '+error.message,'warning');}
+  }
   // News and calendars ---------------------------------------------------------------
   function renderNews(items) {
     const root=$('mtNewsRows');if(!root)return;
@@ -662,6 +742,10 @@
     $('mtAddHolding')?.addEventListener('click',addHolding);
     $('mtExportPortfolio')?.addEventListener('click',exportPortfolio);
     $('mtLoadCalendar')?.addEventListener('click',loadCalendar);
+    $('mtLoadExpirations')?.addEventListener('click',loadOptionExpirations);
+    $('mtLoadOptionChain')?.addEventListener('click',loadOptionChain);
+    $('mtOptionsSide')?.addEventListener('change',()=>renderOptionChain(window._twbOptionRows||[]));
+    $('mtOptionsSearch')?.addEventListener('input',()=>renderOptionChain(window._twbOptionRows||[]));
     $('mtLoadNews')?.addEventListener('click',loadNews);
     $('mtLoadCompanyNews')?.addEventListener('click',loadCompanyNews);
     $('mtLoadFundamentals')?.addEventListener('click',loadFundamentals);
@@ -670,6 +754,8 @@
     $('mtSaveCoinGecko')?.addEventListener('click',()=>saveKey('coingecko','mtCoinGeckoKey','mtCoinGeckoStatus'));
     $('mtSaveFred')?.addEventListener('click',()=>saveKey('fred','mtFredKey','mtFredStatus'));
     $('mtSaveTe')?.addEventListener('click',()=>saveKey('tradingeconomics','mtTeKey','mtTeStatus'));
+    $('mtSaveTradier')?.addEventListener('click',()=>saveKey('tradier','mtTradierKey','mtTradierStatus'));
+    $('mtTestTradier')?.addEventListener('click',testTradier);
     $('mtTestFinnhub')?.addEventListener('click',()=>testProvider('finnhub'));
     $('mtTestCoinGecko')?.addEventListener('click',()=>testProvider('coingecko'));
     $('mtTestFred')?.addEventListener('click',()=>testProvider('fred'));
@@ -677,7 +763,7 @@
     $('mtClearProviderKeys')?.addEventListener('click',()=>{
       Object.values(KEYS).forEach(key=>{try{sessionStorage.removeItem(key);}catch(_){}});
       loadSavedProviderState();
-      ['mtFinnhubKey','mtCoinGeckoKey','mtFredKey','mtTeKey'].forEach(id=>{if($(id))$(id).value='';});
+      ['mtFinnhubKey','mtCoinGeckoKey','mtFredKey','mtTeKey','mtTradierKey'].forEach(id=>{if($(id))$(id).value='';});
     });
     $('chartSymbol')?.addEventListener('change',()=>{
       if($('mtFundamentalSymbol')&&!$('mtFundamentalSymbol').value)$('mtFundamentalSymbol').value=selectedSymbol();
