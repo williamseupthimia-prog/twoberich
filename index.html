@@ -454,6 +454,17 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
 .mt-file-button input{display:none}
 @media(max-width:520px){.tv-right-sidebar .tv-right-tab{flex-basis:29px;height:29px;min-height:29px}.mt-heatmap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+.mt-rating-total{padding:14px 12px;border-bottom:1px solid #2a2a2a;font-size:14px;font-weight:750;color:#ddd}
+.mt-rating-block{padding:10px 11px;border-bottom:1px solid #2a2a2a}
+.mt-rating-block>strong{display:block;font-size:10px;color:#ddd;margin-bottom:8px}
+.mt-rating-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.mt-rating-chip{border-radius:4px;padding:7px 5px;text-align:center;background:#171717;border:1px solid #303030}
+.mt-rating-chip small{display:block;font-size:8px;color:#999}
+.mt-rating-chip strong{display:block;font-size:11px;margin-top:4px}
+.mt-rating-chip.buy strong{color:#32c19c}.mt-rating-chip.sell strong{color:#ee737c}.mt-rating-chip.neutral strong{color:#c6c6c6}
+.mt-rating-note{padding:10px;color:#9a9a9a;font-size:8px;line-height:1.6}
+
 </style>
 </head>
 <body>
@@ -693,6 +704,7 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
        <button type="button" class="tv-right-tab" data-right-tab="objects" title="Object tree" aria-label="Object tree">◇</button>
        <button type="button" class="tv-right-tab" data-right-tab="alerts" title="Alerts" aria-label="Alerts">◷</button>
        <button type="button" class="tv-right-tab" data-right-tab="details" title="Symbol details" aria-label="Symbol details">ⓘ</button>
+       <button type="button" class="tv-right-tab" data-right-tab="ratings" title="Technical ratings" aria-label="Technical ratings">∑</button>
       </div>
       <div class="tv-right-content" id="tvRightContent">
        <div class="tv-right-drawer-head"><strong id="tvRightDrawerTitle">Watchlist</strong><button type="button" id="tvRightClose" aria-label="Close side panel">×</button></div>
@@ -711,6 +723,15 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
          <button type="button" class="primary-btn" id="tvCreateAlert">Create alert</button>
         </div>
         <div class="tv-alert-list" id="tvAlertList"></div>
+       </section>
+
+       <section class="tv-right-pane" id="tvRightRatings" hidden>
+        <div class="tv-pane-heading"><strong>Technical analysis summary</strong><small>Calculated from loaded OHLC data · educational indicator votes only</small></div>
+        <div class="mt-rating-total" id="tvRatingTotal">Waiting for enough candles</div>
+        <div class="mt-rating-block"><strong>Moving average rating</strong><div id="tvMaRating" class="mt-rating-row"></div></div>
+        <div class="mt-rating-block"><strong>Oscillator rating</strong><div id="tvOscRating" class="mt-rating-row"></div></div>
+        <div class="mt-rating-block"><strong>Trend & volatility</strong><div id="tvTrendRating" class="mt-rating-row"></div></div>
+        <div class="mt-rating-note">Ratings are simple rule votes, not a predictive model or a trade recommendation. They are calculated only from the currently loaded chart history.</div>
        </section>
        <section class="tv-right-pane" id="tvRightDetails" hidden>
         <div class="tv-pane-heading"><strong>Symbol details</strong><small>Current chart instrument</small></div>
@@ -1066,7 +1087,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./src/detectors/fair-value-gap.js?v=2"></script>
 <script src="./strategy-engine.js?v=8"></script>
 <script src="./src/engine/confirmation-engine.js?v=2"></script>
-<script src="./chart.js?v=19"></script>
+<script src="./chart.js?v=20"></script>
 <script src="./drawing-tools.js?v=4"></script>
 <script src="./drawing-workspace.js?v=3"></script>
 <script src="./mt5-bridge-client.js?v=1"></script>
@@ -1074,7 +1095,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./mt4-indicators.js?v=1"></script>
 <script src="./market.js?v=17"></script>
 <script src="./terminal-ui.js?v=1"></script>
-<script src="./tv-workspace.js?v=11"></script>
+<script src="./tv-workspace.js?v=12"></script>
 <script src="./market-tools.js?v=1"></script>
 </body>
 </html>
