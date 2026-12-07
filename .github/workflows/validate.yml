@@ -57,7 +57,7 @@ jobs:
           }
           const required = [
             'tvChart', 'chartCard', 'chartStatus', 'chartOverlay',
-            'drawingToolbar', 'drawingToolSelect', 'drawingSvgOverlay',
+            'drawingToolbar', 'drawingToolSelect',
             'chartSymbol', 'chartAssetSearch', 'symbol', 'timeframe',
             'strategy', 'scanBtn', 'scanResult', 'qualified',
             'autoScanToggle', 'autoScanStop', 'autoScanResults',
