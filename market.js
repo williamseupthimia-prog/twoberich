@@ -6,7 +6,8 @@
 const $=id=>document.getElementById(id);
 const TIMEFRAMES={M1:60,M5:300,M15:900,H1:3600,H4:14400};
 let ws=null,heartbeat=null,generation=0,bars=[],period=60,selectedName='',selectedCode='';
-let catalogue=[],scanRequested=false,backtestRequested=false,backtestBusy=false,historyLoaded=false,lastBarSeen=null,activeSubscription=null;
+let catalogue=[],scanRequested=false,backtestRequested=false,backtestBusy=false,historyLoaded=false,lastBarSeen=null,activeSubscription=null,screenerSubscription=null;
+const marketQuotes=new Map(),screenerStreamSymbols=new Set();
 let autoScanWanted=false,autoScanRunning=false,autoScanQueue=[],autoScanCurrent=null;
 let autoScanRequestId=10000,autoScanRequestIds=new Set(),autoScanDiscardIds=new Set(),autoScanTimer=null,autoScanTimeout=null;
 let autoScanStats={total:0,completed:0,failed:0,cycle:0},autoScanSetups=new Map(),autoScanLastBars=new Map();
@@ -116,7 +117,7 @@ function normaliseSymbols(raw){
 function stopSocket(){
  if(heartbeat){clearInterval(heartbeat);heartbeat=null}
  if(ws){ws.onopen=ws.onmessage=ws.onerror=ws.onclose=null;try{ws.close()}catch(_){}}
- ws=null;activeSubscription=null;
+ ws=null;activeSubscription=null;screenerSubscription=null;screenerStreamSymbols.clear();
 }
 function connect(){
  const run=++generation;
@@ -158,6 +159,8 @@ function connect(){
   if(Array.isArray(data.active_symbols)){
    catalogue=normaliseSymbols(data.active_symbols);
    renderAssetOptions();
+   window.dispatchEvent(new CustomEvent('twoberich:catalogue',{detail:{symbols:catalogue.map(item=>({...item}))}}));
+   subscribeScreenerSymbols(send);
    const available=catalogue.filter(item=>!item._twoberichManualEntry).length;
    if(!available){
     setStatus('No active markets returned');
@@ -212,14 +215,19 @@ function connect(){
     return;
    }
    historyLoaded=true;
+   window.dispatchEvent(new CustomEvent('twoberich:history',{detail:{symbol:selectedCode,name:selectedName,timeframe:$('timeframe').value,bars:bars.map(bar=>({...bar}))}}));
    setStatus('Live data · '+selectedName,true);
    setMessage('Market data connected','Loaded '+bars.length+' candles for '+selectedName+' ('+$('timeframe').value+'). The 25 strategy modules will evaluate completed candles only.');
    if(window.TWBChart){window.TWBChart.setBars(bars,{symbol:selectedName,timeframe:$('timeframe').value});window.TWBChart.setStatus('Live price stream connected',true)}
-   send({ticks:selectedCode,subscribe:1,req_id:3});
+   if(!screenerStreamSymbols.has(selectedCode))send({ticks:selectedCode,subscribe:1,req_id:3});
    evaluateClosed();
    return;
   }
-  if(data.subscription&&data.subscription.id)activeSubscription=data.subscription.id;
+  if(data.subscription&&data.subscription.id){
+   const requestId=Number(data.req_id??data.echo_req?.req_id);
+   if(requestId===10)screenerSubscription=data.subscription.id;
+   else if(requestId===3)activeSubscription=data.subscription.id;
+  }
   if(data.tick)onTick(data.tick);
  };
  socket.onerror=()=>{
@@ -700,12 +708,42 @@ function evaluateClosed(){
  const meta=$('feedMeta');
  if(meta)meta.textContent=selectedName+' ('+selectedCode+') · '+context.timeframe+' · Last completed candle: '+new Date(time*1000).toLocaleString();
 }
+function subscribeScreenerSymbols(send){
+ if(!Array.isArray(catalogue)||!catalogue.length)return;
+ const symbols=catalogue.filter(item=>!item._twoberichManualEntry).map(symbolCode).filter(Boolean).slice(0,80);
+ if(!symbols.length)return;
+ try{
+  send({ticks:symbols,subscribe:1,req_id:10});
+  symbols.forEach(code=>screenerStreamSymbols.add(code));
+  window.dispatchEvent(new CustomEvent('twoberich:streamstatus',{detail:{status:'subscribing',symbols:symbols.length}}));
+ }catch(error){
+  window.dispatchEvent(new CustomEvent('twoberich:streamstatus',{detail:{status:'error',message:String(error.message||error)}}));
+ }
+}
+function publishQuote(code,quote,epoch,tick={}){
+ if(!code||!Number.isFinite(quote)||!Number.isFinite(epoch))return;
+ const previous=marketQuotes.get(code);
+ const item={
+  symbol:code,price:quote,epoch,updatedAt:Date.now(),
+  previousPrice:previous?.price??null,
+  change:previous?quote-previous.price:null,
+  changePercent:previous&&previous.price!==0?(quote-previous.price)/previous.price*100:null,
+  source:'Deriv public ticks',
+  bid:Number.isFinite(Number(tick.bid))?Number(tick.bid):null,
+  ask:Number.isFinite(Number(tick.ask))?Number(tick.ask):null
+ };
+ marketQuotes.set(code,item);
+ window.dispatchEvent(new CustomEvent('twoberich:marketquote',{detail:{...item}}));
+}
 function updatePrice(quote){
  const el=$('livePrice');if(el)el.textContent=Number(quote).toFixed(8).replace(/0+$/,'').replace(/\.$/,'');
 }
 function onTick(tick){
  const quote=Number(tick.quote),epoch=Number(tick.epoch);
  if(!Number.isFinite(quote)||!Number.isFinite(epoch))return;
+ const code=String(tick.symbol||selectedCode);
+ publishQuote(code,quote,epoch,tick);
+ if(code!==selectedCode)return;
  updatePrice(quote);
  const bucket=Math.floor(epoch/period)*period,last=bars[bars.length-1];
  if(!last){
@@ -766,5 +804,16 @@ document.addEventListener('DOMContentLoaded',()=>{
  // Populate the asset catalogue on page load. The user still chooses when to start analysis.
  connect();
 });
+window.TWBMarketFeed={
+ getCatalogue:()=>catalogue.map(item=>({...item})),
+ getQuotes:()=>[...marketQuotes.values()].map(item=>({...item})),
+ getQuote:symbol=>{const item=marketQuotes.get(String(symbol||'').toUpperCase());return item?{...item}:null;},
+ getBars:()=>bars.map(item=>({...item})),
+ getCurrentSymbol:()=>selectedCode,
+ getCurrentName:()=>selectedName,
+ getTimeframe:()=> $('timeframe')?.value||'M5',
+ isConnected:()=>!!(ws&&ws.readyState===WebSocket.OPEN),
+ getStreamedSymbols:()=>[...screenerStreamSymbols]
+};
 window.addEventListener('beforeunload',()=>{stopSocket();stopMT5Bridge();});
 })();
