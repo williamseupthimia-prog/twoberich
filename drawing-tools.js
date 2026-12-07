@@ -211,7 +211,8 @@
     const group=svgNode('g',{'data-drawing-id':drawing.id,'data-selected':drawing.id===selectedId?'true':'false',opacity:drawing.type==='highlighter'?.32:1});
     const color=drawing.color||DEFAULT_COLOR,width=Number(drawing.width)||2;
     const selected=drawing.id===selectedId;
-    const style={color,width:selected?width+1.2:width,dash:drawing.dash?'7 5':null,opacity:drawing.type==='highlighter'?.32:1};
+    const lineStyle=drawing.lineStyle||(drawing.dash?'dashed':'solid');
+    const style={color,width:selected?width+1.2:width,dash:lineStyle==='dotted'?'2 4':lineStyle==='dashed'?'7 5':null,opacity:Number(drawing.opacity??(drawing.type==='highlighter'?.32:1))};
     const pts=(drawing.anchors||[]).map(pointOf);
     const a=pts[0],b=pts[1],c=pts[2],d=pts[3],e=pts[4];
     const {width:W,height:H}=dimensions();
@@ -884,7 +885,7 @@
     const item=drawings.find(d=>d.id===id);
     if(!item||!patch||typeof patch!=='object')return false;
     snapshot();
-    const allowed=['name','text','color','width','dash','fill','fillColor','hidden','locked'];
+    const allowed=['name','text','color','width','dash','lineStyle','opacity','fill','fillColor','hidden','locked'];
     allowed.forEach(key=>{if(Object.prototype.hasOwnProperty.call(patch,key))item[key]=patch[key];});
     if(Array.isArray(patch.anchors)){
       const anchors=patch.anchors.slice(0,5).map(p=>({time:Math.round(Number(p.time)),price:Number(p.price)}));
