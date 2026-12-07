@@ -27,6 +27,7 @@ jobs:
           for file in \
             terminal-ui.js \
             chart.js \
+            drawing-tools.js \
             market.js \
             mt5-bridge-client.js \
             mt4-bridge-client.js \
@@ -56,11 +57,13 @@ jobs:
           }
           const required = [
             'tvChart', 'chartCard', 'chartStatus', 'chartOverlay',
+            'drawingToolbar', 'drawingToolSelect', 'drawingSvgOverlay',
             'chartSymbol', 'chartAssetSearch', 'symbol', 'timeframe',
             'strategy', 'scanBtn', 'scanResult', 'qualified',
             'autoScanToggle', 'autoScanStop', 'autoScanResults',
             'runBacktest', 'backtestResults', 'strategyMatrix',
-            'signalLog', 'shortPositionLayer', 'tradeBoxLayer'
+            'signalLog', 'shortPositionLayer', 'tradeBoxLayer',
+            'drawingColor', 'drawingWidth', 'drawUndo', 'drawClearAll'
           ];
           const missing = required.filter(id => !ids.includes(id));
           if (missing.length) {
