@@ -473,6 +473,15 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
 .tv-alert-row span{font-size:8px;color:#999;white-space:nowrap}
 .tv-alert-row small{display:block;font-size:8px;color:#818181;margin-top:3px}
 
+
+.mt-yield-chart{margin:10px;padding:6px;border:1px solid #303030;border-radius:5px;background:#121212;min-height:150px}
+.mt-yield-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.mt-yield-chart text{font-family:Arial,sans-serif;fill:#999;font-size:8px}
+.mt-yield-chart .yield-axis{stroke:#454545;stroke-width:1}
+.mt-yield-chart .yield-grid{stroke:#282828;stroke-width:1;stroke-dasharray:2 3}
+.mt-yield-chart .yield-line{stroke:#63b6e7;stroke-width:2;fill:none}
+.mt-yield-chart .yield-dot{fill:#d4eefb;stroke:#63b6e7;stroke-width:1.5}
+
 </style>
 </head>
 <body>
@@ -885,6 +894,9 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
          <option value="GDP">US GDP</option>
          <option value="T10Y2Y">10Y-2Y Treasury spread</option>
         </select><button type="button" class="mt-primary" id="mtLoadMacro">Load series</button></div>
+        <div class="mt-panel-tools"><button type="button" class="mt-primary" id="mtLoadYieldCurve">Load US Treasury yield curve</button></div>
+        <div class="mt-panel-meta" id="mtYieldCurveStatus">Compare US Treasury yields by maturity (requires FRED access).</div>
+        <div id="mtYieldCurveChart" class="mt-yield-chart" aria-label="US Treasury yield curve"></div>
         <div class="mt-panel-meta" id="mtMacroStatus">Connect a FRED API key to load official US macroeconomic series.</div>
         <div id="mtMacroSummary" class="mt-fundamental-card"></div>
         <div id="mtMacroRows" class="mt-item-list"></div>
