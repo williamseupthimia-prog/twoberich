@@ -81,10 +81,11 @@ function renderAssetOptions(){
  }
  if([...select.options].some(o=>o.value===previous))select.value=previous;
  else {
-  const preferred=catalogue.find(x=>symbolCode(x)==='1HZ75V'&&!query);
-  const firstSynthetic=filtered.find(x=>/synthetic/i.test(String(x.market||''))||/volatility|step index|jump index|crash|boom/i.test(symbolName(x)));
-  const fallback=filtered.find(x=>symbolCode(x)==='1HZ75V')||firstSynthetic||filtered[0];
-  select.value=symbolCode(preferred||fallback);
+  const stepIndex=filtered.find(x=>/step[\s_-]*index/i.test(symbolName(x)+' '+symbolCode(x)));
+  const preferredVolatility=catalogue.find(x=>symbolCode(x)==='1HZ75V'&&!query);
+  const firstSynthetic=filtered.find(x=>/synthetic/i.test(String(x.market||''))||/volatility|jump index|crash|boom/i.test(symbolName(x)));
+  const fallback=stepIndex||preferredVolatility||firstSynthetic||filtered[0];
+  select.value=symbolCode(fallback);
  }
  setCount(filtered.length);syncChartAssetPicker();
 }
@@ -166,8 +167,11 @@ function connect(){
    setStatus(available+' active Deriv markets loaded'+(catalogue.some(item=>item._twoberichManualEntry)?' · ZECUSD quick-add available':''),true);
    if(autoScanWanted)startAutoScanner();
    if(backtestRequested)startBacktestSelected(run);
-   else if(scanRequested)startSelectedMarket(run);
-   else if(!autoScanRunning)setMessage('All Deriv markets loaded',available+' active instruments are available. Start the full scanner to analyse all available instruments and selected timeframes.');
+   else {
+    // Open the selected chart on first page load so the workspace is live immediately.
+    if(!scanRequested)scanRequested=true;
+    startSelectedMarket(run);
+   }
    return;
   }
   if(data.candles&&handleAutoScanResponse(data))return;
