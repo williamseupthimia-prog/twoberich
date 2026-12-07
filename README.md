@@ -1,9 +1,13 @@
-# TWOBERICH Trading Terminal
+# TWOBERICH Charting Workspace
 
 **Live application:** https://twoberich-terminal.onrender.com/  
 **Source archive:** https://github.com/williamseupthimia-prog/twoberich
 
-A mobile-responsive, TradingView-inspired charting and market-analysis terminal. The current hosted release is a working Deriv-focused analysis MVP; the broader multi-market and live-broker execution scope is documented in [PROJECT_SCOPE.md](./PROJECT_SCOPE.md).
+A mobile-responsive, independent charting workspace modelled on common Supercharts-style workflows. The current interface uses a left drawing rail, central chart, right widget dock and bottom work panels. The current hosted release is a working Deriv-focused analysis MVP; the broader multi-market and live-broker execution scope is documented in [PROJECT_SCOPE.md](./PROJECT_SCOPE.md).
+
+## Product direction
+
+TWOBERICH is being developed as a standalone charting platform. Its user interface follows publicly documented charting workflows: symbol/timeframe selection, chart display, drawing tools and object editing, watchlists, alerts, details, news widgets, and bottom work panels. It does not import requirements from any separate AI trading product or legacy strategy project. It uses its own brand, code and implementation; it is not affiliated with TradingView.
 
 ## Current hosted release
 
@@ -15,7 +19,9 @@ A mobile-responsive, TradingView-inspired charting and market-analysis terminal.
 - SMA 20 and SMA 50 overlays.
 - Manual long/short position drawing with entry, stop and target zones.
 - Interactive chart drawing suite: trendlines, rays, extended lines, arrows, horizontal/vertical/cross lines, info/measurement lines, parallel/regression/disjoint channels, Fibonacci retracement/extensions/channels/time zones, Gann fan/box/square, pitchforks, anchored VWAP, brushes/highlighters, shapes, text/notes/callouts, labels, pattern annotations, cycle tools, and date/price measurement boxes.
-- Drawing selection, anchor editing, move/drag, colour/width/solid-dashed-dotted styling, opacity, fill, text, editable anchor coordinates, magnet snapping, lock/hide, duplicate, undo, remove, context-menu actions, Object Tree management and symbol/timeframe-local browser saving.
+- Drawing selection, anchor editing, move/drag, colour/width/solid-dashed-dotted styling, opacity, fill, text, editable anchor coordinates, magnet snapping, lock/hide, duplicate, undo/redo, remove, context-menu actions, Object Tree management and symbol/timeframe-local browser saving.
+- Supercharts-style workspace shell with top navigation, right-side Watchlist/Object Tree/Alerts/Details/News tabs, and bottom Trading Panel/Script Editor/Strategy Tester/Market Screener/Indicators/Analysis tabs.
+- Local browser price alerts and locally saved script-editor text.
 - Rule-based market-structure, liquidity-sweep, fair-value-gap and 25-module confluence analysis.
 - Multi-market scanner and historical walk-forward backtesting.
 - Optional browser notifications for qualified analysis events.
