@@ -121,7 +121,7 @@
     if (priceMirror && price) priceMirror.textContent = price.textContent;
     if (sideCount && assetCount) sideCount.textContent = assetCount.textContent;
     if (sideQualified && qualified) sideQualified.textContent = qualified.textContent;
-    if (timeframeLabel && timeframe) timeframeLabel.textContent = ({M1:'1 minute',M5:'5 minutes',M15:'15 minutes',H1:'1 hour',H4:'4 hours'})[timeframe.value] || timeframe.value;
+    if (timeframeLabel && timeframe) timeframeLabel.textContent = ({M1:'1 minute',M5:'5 minutes',M15:'15 minutes',M30:'30 minutes',H1:'1 hour',H2:'2 hours',H4:'4 hours',D1:'1 day'})[timeframe.value] || timeframe.value;
     if (profileLabel && strategy) profileLabel.textContent = strategy.value.replace(' confluence','');
   };
   [feed,price,assetCount,qualified].filter(Boolean).forEach(el => new MutationObserver(mirror).observe(el,{childList:true,characterData:true,subtree:true}));
