@@ -137,15 +137,85 @@ details summary{cursor:pointer;color:var(--muted);font-size:10px;padding:11px 0}
 .drawing-context-menu .draw-ui-btn.danger{color:#ff9da7}
 @media(max-width:1150px){.drawing-stage{grid-template-columns:48px minmax(0,1fr)}.drawing-object-tree{grid-column:1/-1;max-height:340px;min-height:160px;border-left:0;border-top:1px solid var(--line)}.draw-object-tree-list{max-height:150px}.drawing-inspector{max-height:250px}.drawing-tool-flyout{left:47px}}
 @media(max-width:700px){.drawing-stage{grid-template-columns:44px minmax(0,1fr)}.drawing-category-rail{padding:0 3px}.draw-category-btn{width:36px;min-height:38px}.drawing-chart-center .chart-wrap{height:440px;min-height:350px}.drawing-left-sidebar{min-height:440px}.drawing-selection-toolbar{gap:6px}.drawing-selection-toolbar input[type=text]{flex:1;max-width:140px}.draw-default-group{gap:6px}.draw-default-label{width:100%}.drawing-status{width:100%;padding:3px 0}}
+
+/* Standalone Supercharts workspace */
+body{background:#080d14}
+.appbar{height:48px;padding:0 12px;gap:16px;background:#0b1119;border-bottom-color:#24303c}
+.brand{min-width:175px;gap:8px}.brandmark{height:28px;width:28px}
+.brandname{font-size:13px;letter-spacing:.06em}.brandtag{font-size:8px;letter-spacing:.09em}
+.mainnav{gap:4px}.mainnav a{font-size:11px;padding:7px 10px;border-radius:5px}
+.ticker{height:28px;background:#0c141d;border-bottom-color:#1d2a36;font-size:9px}
+.workspace{display:block;max-width:none;padding:7px 9px 16px}
+.maincol{min-width:0;display:flex;flex-direction:column;gap:6px}
+.instrument-panel{padding:7px 10px;border-radius:5px;background:#0d151f}
+.instrument-line{display:flex;align-items:center;gap:14px;margin-bottom:7px}
+.instrument-name{font-size:13px}.instrument-price{font-size:17px}
+.instrument-sub,.instrument-change{font-size:9px}
+.market-controls{grid-template-columns:minmax(170px,1fr) minmax(170px,1fr) minmax(150px,.7fr) auto;gap:7px}
+.market-controls .field label{font-size:8px;margin-bottom:2px}
+.market-controls .field input,.market-controls .field select{height:29px;min-height:29px;padding:4px 7px;font-size:10px}
+.market-controls .count-note{font-size:8px;margin-top:1px}
+.market-controls .primary-btn{height:29px;padding:0 11px;font-size:10px}
+.chart-card{border-radius:5px}
+.tv-bottom-dock{margin-top:7px;border:1px solid var(--line);border-radius:5px;background:#0c141e;overflow:hidden}
+.tv-bottom-header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:#0b131d;padding:0 8px;min-height:37px}
+.tv-bottom-tabs{display:flex;align-items:stretch;gap:2px;overflow-x:auto}
+.tv-bottom-tab{background:transparent;color:#8d9eae;border:0;border-bottom:2px solid transparent;padding:9px 12px;font-size:10px;white-space:nowrap}
+.tv-bottom-tab:hover,.tv-bottom-tab.active{color:#e6eef6;border-bottom-color:#58a5d4}
+.tv-bottom-collapse{border:0;background:transparent;color:#91a4b7;font-size:9px;padding:8px}
+.tv-bottom-content{min-height:116px;max-height:285px;overflow:auto}
+.tv-bottom-pane{padding:12px;min-height:100px}
+.tv-bottom-pane[hidden]{display:none!important}
+.tv-connect-banner{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 10px;border:1px solid #263748;background:#101d2a;border-radius:5px}
+.tv-connect-banner strong,.tv-script-head strong{display:block;font-size:11px;color:#e6edf5}
+.tv-connect-banner small,.tv-script-head small{display:block;font-size:9px;color:var(--muted);margin-top:2px}
+.tv-status-pill{font-size:9px;border:1px solid #66532e;background:#2c2517;color:#e8c67e;padding:4px 8px;border-radius:20px}
+.tv-trading-empty{font-size:10px;color:var(--muted);padding:12px 3px}
+.tv-script-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#tvScriptEditor{width:100%;height:125px;resize:vertical;background:#080f18;color:#ced9e4;border:1px solid var(--line2);border-radius:4px;padding:9px;font:11px/1.6 ui-monospace,monospace}
+.tv-script-foot{font-size:9px;color:var(--muted);padding-top:5px}
+.tv-right-sidebar{display:flex;flex-direction:column;min-width:0;background:#0a121d;border-left:1px solid var(--line)}
+.tv-right-tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);background:#0c141e}
+.tv-right-tab{border:0;border-bottom:2px solid transparent;background:transparent;color:#8b9bad;padding:9px 8px;font-size:9px;white-space:nowrap}
+.tv-right-tab:hover,.tv-right-tab.active{color:#e4edf5;border-bottom-color:#59a8d9}
+.tv-right-pane{min-height:0;flex:1;overflow:auto}
+.tv-right-pane[hidden]{display:none!important}
+.tv-right-pane .watch-panel{border:0;border-radius:0;box-shadow:none}
+.tv-pane-heading{padding:12px 11px;border-bottom:1px solid var(--line)}
+.tv-pane-heading strong{display:block;font-size:11px}
+.tv-pane-heading small{display:block;font-size:9px;color:var(--muted);margin-top:3px}
+.tv-detail-row{display:flex;justify-content:space-between;gap:8px;padding:9px 11px;border-bottom:1px solid var(--line);font-size:10px}
+.tv-detail-row span{color:var(--muted)}.tv-detail-row strong{text-align:right;font-weight:600}
+.tv-alert-form{padding:10px;display:grid;gap:6px}
+.tv-alert-form label{font-size:9px;color:var(--muted)}
+.tv-alert-form input,.tv-alert-form select{height:30px;background:#0c1723;border:1px solid var(--line2);border-radius:4px;padding:5px 7px;color:var(--text);font-size:10px}
+.tv-alert-form button{height:30px;font-size:10px}
+.tv-alert-list{padding:0 10px 10px;display:grid;gap:5px}
+.tv-alert-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px;border:1px solid var(--line);border-radius:4px;font-size:9px}
+.tv-alert-row span{color:var(--muted)}
+.tv-empty-state{margin:10px;padding:10px;border:1px dashed var(--line2);border-radius:4px;color:var(--muted);font-size:10px;line-height:1.5}
+.rightcol{display:none!important}
+.maincol>.lower-grid,.maincol>.position-panel,.maincol>.scanner-panel,.maincol>.backtest-panel,.maincol>.panel:not(.instrument-panel):not(.chart-card):not(.mt4-indicator-panel):not(.tv-bottom-dock){display:none!important}
+.maincol>.mt4-indicator-panel{display:none!important}
+.drawing-stage{grid-template-columns:48px minmax(0,1fr) 265px;min-height:580px}
+.drawing-left-sidebar{min-height:580px}
+.drawing-chart-center .chart-wrap{height:580px;min-height:450px}
+.drawing-object-tree{min-height:580px;max-height:580px}
+.draw-object-tree-list{max-height:210px}
+.chart-meta{background:#0b141f;padding:5px 10px}
+.chart-toolbar,.toolbar{background:#0b141f}
+.chart-footnote{display:none}
+@media(max-width:1150px){.drawing-stage{grid-template-columns:46px minmax(0,1fr)}.tv-right-sidebar{grid-column:1/-1;max-height:320px;min-height:180px;border-left:0;border-top:1px solid var(--line)}.drawing-chart-center .chart-wrap{height:520px}}
+@media(max-width:700px){.appbar{padding:0 7px}.brand{min-width:auto}.mainnav{display:none}.ticker{overflow:auto;white-space:nowrap}.market-controls{grid-template-columns:1fr 1fr}.market-controls .strategy-field{display:none}.drawing-stage{grid-template-columns:42px minmax(0,1fr)}.drawing-chart-center .chart-wrap{height:430px;min-height:340px}.drawing-left-sidebar{min-height:430px}.drawing-object-tree{min-height:230px;max-height:310px}.tv-bottom-content{max-height:240px}.tv-bottom-tab{padding:9px 8px;font-size:9px}}
 </style>
 </head>
 <body>
 <header class="appbar">
- <a class="brand" href="./" aria-label="TWOBERICH home"><span class="brandmark">T</span><span><span class="brandname">TWOBERICH</span><span class="brandtag">MARKET INTELLIGENCE TERMINAL</span></span></a>
- <nav class="mainnav" aria-label="Main navigation"><a class="active" href="#chartCard">Chart</a><a href="#autoScannerCard">Screener</a><a href="#backtestPanel">Strategy tester</a><a href="#signalPanel">Signals</a></nav>
+ <a class="brand" href="./" aria-label="TWOBERICH home"><span class="brandmark">T</span><span><span class="brandname">TWOBERICH</span><span class="brandtag">ADVANCED CHARTING PLATFORM</span></span></a>
+ <nav class="mainnav" aria-label="Workspace navigation"><a class="active" href="#chartCard">Supercharts</a><a href="#tvBottomDock" data-bottom-tab-link="markets">Markets</a><a href="#tvBottomDock" data-bottom-tab-link="strategy">Strategy tester</a></nav>
  <div class="appbar-right"><span class="connection"><i class="dot"></i><span id="headerConnection">Feed not started</span></span><button class="plain-btn" id="notificationBtn" type="button">Enable alerts</button><a class="icon-btn" href="https://github.com/williamseupthimia-prog/twoberich" target="_blank" rel="noopener" aria-label="Open GitHub repository">⌘</a></div>
 </header>
-<div class="ticker"><span class="provider">DERIV PUBLIC MARKET DATA</span><span>Live candles: <strong id="feedMeta">Waiting for connection</strong></span><span>Last price: <strong id="livePrice">—</strong></span><span>Execution: <strong>Disabled · Analysis only</strong></span></div>
+<div class="ticker"><span class="provider">TWOBERICH MARKET DATA</span><span>Live candles: <strong id="feedMeta">Waiting for connection</strong></span><span>Last price: <strong id="livePrice">—</strong></span><span>Workspace: <strong>Charting & analysis</strong></span></div>
 <main class="workspace">
  <div class="maincol">
   <section class="panel instrument-panel">
@@ -214,11 +284,42 @@ details summary{cursor:pointer;color:var(--muted);font-size:10px;padding:11px 0}
 
      </div>
     </div>
-    <aside class="drawing-object-tree" aria-label="Drawing object tree">
-     <div class="draw-tree-header"><div><strong>Object Tree</strong><small>Manage chart drawings</small></div><span id="drawingCount">0</span></div>
-     <div class="draw-tree-search"><input id="drawingObjectSearch" type="search" placeholder="Find drawing…" aria-label="Search drawings"></div>
-     <div class="draw-object-tree-list" id="drawObjectTree"></div>
-     <div class="drawing-inspector" id="drawingInspector"><div class="draw-object-empty">Select a drawing to edit its properties.</div></div>
+    <aside class="drawing-object-tree tv-right-sidebar" aria-label="Chart side panel">
+     <div class="tv-right-tabs" role="tablist" aria-label="Chart widgets">
+      <button type="button" class="tv-right-tab active" data-right-tab="watchlist">Watchlist</button>
+      <button type="button" class="tv-right-tab" data-right-tab="objects">Objects</button>
+      <button type="button" class="tv-right-tab" data-right-tab="alerts">Alerts</button>
+      <button type="button" class="tv-right-tab" data-right-tab="details">Details</button>
+      <button type="button" class="tv-right-tab" data-right-tab="news">News</button>
+     </div>
+     <section class="tv-right-pane" id="tvRightWatchlist"></section>
+     <section class="tv-right-pane" id="tvRightObjects" hidden>
+      <div class="draw-tree-header"><div><strong>Object Tree</strong><small>Manage drawings and annotations</small></div><span id="drawingCount">0</span></div>
+      <div class="draw-tree-search"><input id="drawingObjectSearch" type="search" placeholder="Find drawing…" aria-label="Search drawings"></div>
+      <div class="draw-object-tree-list" id="drawObjectTree"></div>
+      <div class="drawing-inspector" id="drawingInspector"><div class="draw-object-empty">Select a drawing to edit its properties.</div></div>
+     </section>
+     <section class="tv-right-pane" id="tvRightAlerts" hidden>
+      <div class="tv-pane-heading"><strong>Price alerts</strong><small>Create alerts for the active symbol</small></div>
+      <div class="tv-alert-form">
+       <label for="tvAlertPrice">Price</label><input id="tvAlertPrice" type="number" step="any" placeholder="Enter price">
+       <label for="tvAlertCondition">Condition</label><select id="tvAlertCondition"><option value="above">Crossing up</option><option value="below">Crossing down</option></select>
+       <button type="button" class="primary-btn" id="tvCreateAlert">Create alert</button>
+      </div>
+      <div class="tv-alert-list" id="tvAlertList"></div>
+     </section>
+     <section class="tv-right-pane" id="tvRightDetails" hidden>
+      <div class="tv-pane-heading"><strong>Symbol details</strong><small>Current chart instrument</small></div>
+      <div class="tv-detail-row"><span>Symbol</span><strong id="tvDetailSymbol">—</strong></div>
+      <div class="tv-detail-row"><span>Last price</span><strong id="tvDetailPrice">—</strong></div>
+      <div class="tv-detail-row"><span>Connection</span><strong id="tvDetailConnection">Waiting</strong></div>
+      <div class="tv-detail-row"><span>Timeframe</span><strong id="tvDetailTimeframe">1m</strong></div>
+      <div class="tv-detail-row"><span>Data provider</span><strong>Connected feed</strong></div>
+     </section>
+     <section class="tv-right-pane" id="tvRightNews" hidden>
+      <div class="tv-pane-heading"><strong>Market news</strong><small>News integration</small></div>
+      <div class="tv-empty-state">A licensed news provider has not been connected. Headlines will appear here when a source is configured.</div>
+     </section>
     </aside>
    </div>
    <div class="chart-bottomline"><span>Crosshair · zoom · pan · autoscale</span><span>Charting library: Lightweight Charts™</span></div>
@@ -307,6 +408,34 @@ details summary{cursor:pointer;color:var(--muted);font-size:10px;padding:11px 0}
   <section class="panel" style="margin-top:12px">
    <div class="section-head"><div><div class="section-title">Qualified signal history</div><div class="section-sub">Stored locally in this browser</div></div></div>
    <div class="section-body"><div class="signal-log" id="signalLog">No qualified signals yet.</div></div>
+  </section>
+    <section class="tv-bottom-dock" id="tvBottomDock">
+   <div class="tv-bottom-header">
+    <div class="tv-bottom-tabs" role="tablist" aria-label="Bottom workspace panels">
+     <button type="button" class="tv-bottom-tab active" data-bottom-tab="trading">Trading Panel</button>
+     <button type="button" class="tv-bottom-tab" data-bottom-tab="script">Script Editor</button>
+     <button type="button" class="tv-bottom-tab" data-bottom-tab="strategy">Strategy Tester</button>
+     <button type="button" class="tv-bottom-tab" data-bottom-tab="markets">Market Screener</button>
+     <button type="button" class="tv-bottom-tab" data-bottom-tab="indicators">Indicators</button>
+     <button type="button" class="tv-bottom-tab" data-bottom-tab="analysis">Analysis</button>
+    </div>
+    <button type="button" class="tv-bottom-collapse" id="tvBottomCollapse">Collapse</button>
+   </div>
+   <div class="tv-bottom-content">
+    <div class="tv-bottom-pane active" id="tvBottomTrading">
+     <div class="tv-connect-banner"><div><strong>Trading panel</strong><small>Connect a supported broker to enable order entry and account information.</small></div><span class="tv-status-pill">No broker connected</span></div>
+     <div class="tv-trading-empty">Broker connectivity is not configured yet. Paper trading and live order routing require their own execution and risk-control integrations.</div>
+    </div>
+    <div class="tv-bottom-pane" id="tvBottomScript" hidden>
+     <div class="tv-script-head"><div><strong>Script Editor</strong><small>Custom indicator and strategy scripting workspace</small></div><button type="button" class="plain-btn" id="tvSaveScript">Save script</button></div>
+     <textarea id="tvScriptEditor" spellcheck="false" aria-label="Custom script editor" placeholder="// Write an indicator or strategy script here"></textarea>
+     <div class="tv-script-foot" id="tvScriptStatus">Script editor UI. A Pine Script-compatible compiler/runtime is a separate development milestone.</div>
+    </div>
+    <div class="tv-bottom-pane" id="tvBottomStrategy" hidden></div>
+    <div class="tv-bottom-pane" id="tvBottomMarkets" hidden></div>
+    <div class="tv-bottom-pane" id="tvBottomIndicators" hidden></div>
+    <div class="tv-bottom-pane" id="tvBottomAnalysis" hidden></div>
+   </div>
   </section>
   <footer style="padding:18px 4px;text-align:center;color:var(--faint);font-size:9px">TWOBERICH · Independent TradingView-inspired analysis terminal · Not an official TradingView product · Signals are not guarantees. · Charts: TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc. <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>.</footer>
  </div>
