@@ -443,7 +443,7 @@
     if(isDraft) {
       pts.filter(Boolean).forEach(point=>svgNode('circle',{cx:point.x,cy:point.y,r:4,fill:color,stroke:'#08111c','stroke-width':1.5},group));
     }
-    if(drawing.id===selectedId&&!drawing.locked){
+    if(drawing.id===selectedId&&!drawing.locked&&!lockedAll){
       pts.filter(Boolean).forEach(point=>svgNode('circle',{cx:point.x,cy:point.y,r:5,fill:'#fff',stroke:color,'stroke-width':2},group));
     }
     if(drawing.locked)addText(a?.x||8,(a?.y||16)-14,'🔒',color,10,group);
@@ -527,10 +527,17 @@
     if(!draft||!drag)return;
     const mode=drag.mode;
     if(mode==='draw-drag'){
-      if(point && distance(pointOf(draft.anchors[0])||{x:0,y:0},pointOf(point)||{x:0,y:0})>=3)draft.anchors.push(point);
+      if(point){
+        const endScreen=pointOf(point);
+        const startScreen=pointOf(draft.anchors[0]);
+        if(endScreen&&startScreen&&distance(startScreen,endScreen)>=3)draft.anchors[1]=point;
+      }
       if(draft.anchors.length>=2)commitDraft();else {draft=null;render();uiStatus('Drawing cancelled: choose two distinct points.');}
     } else if(mode==='draw-freehand'){
-      if(point)draft.anchors.push(point);
+      if(point){
+        const last=pointOf(draft.anchors[draft.anchors.length-1]),next=pointOf(point);
+        if(last&&next&&distance(last,next)>2)draft.anchors.push(point);
+      }
       if(draft.anchors.length>=2)commitDraft();else {draft=null;render();}
     }
     drag=null;
