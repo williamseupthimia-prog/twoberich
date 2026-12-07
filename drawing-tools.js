@@ -486,7 +486,7 @@
     document.querySelectorAll('[data-drawing-tool]').forEach(button=>button.classList.toggle('active',button.dataset.drawingTool===tool));
     if(chartRoot)chartRoot.style.cursor=tool==='select'?'crosshair':tool==='eraser'?'not-allowed':'crosshair';
     uiStatus(tool==='select'?'Select drawings, drag handles to edit, or drag the chart to pan.':toolLabel(tool)+' selected · follow the chart prompts to place it.',true);
-    render();
+    render();notifyDrawingState();
   }
   function createDrawing(type,anchors) {
     snapshot();
