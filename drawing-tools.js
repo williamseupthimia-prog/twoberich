@@ -64,7 +64,7 @@
   let hiddenAll = false;
   let stayDrawing = false;
   let magnet = 'off';
-  let history = [];
+  let history = [], redoHistory = [];
   let suppressClick = false;
 
   function escapeText(value) { return String(value == null ? '' : value).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
@@ -74,6 +74,7 @@
   function snapshot() {
     history.push(clone(drawings));
     if (history.length > 60) history.shift();
+    redoHistory = [];
   }
   function persist() {
     if (!currentKey) return;
@@ -749,7 +750,13 @@
   }
   function undo() {
     if(!history.length){uiStatus('No drawing action to undo.');return;}
+    redoHistory.push(clone(drawings));
     drawings=history.pop();selectedId=null;persist();render();notifyDrawingState();uiStatus('Last drawing action undone.',true);
+  }
+  function redo() {
+    if(!redoHistory.length){uiStatus('No drawing action to redo.');return;}
+    history.push(clone(drawings));
+    drawings=redoHistory.pop();selectedId=null;persist();render();notifyDrawingState();uiStatus('Drawing action restored.',true);
   }
   function removeSelected() {
     if(!selectedId){uiStatus('Select a drawing first.');return;}
@@ -842,6 +849,7 @@
     $('drawingDash')?.addEventListener('change',updateStyle);
     $('drawingText')?.addEventListener('change',()=>{if(selectedId){const item=drawings.find(d=>d.id===selectedId);if(item){snapshot();item.text=$('drawingText').value;persist();render();}}});
     $('drawUndo')?.addEventListener('click',undo);
+    $('drawRedo')?.addEventListener('click',redo);
     $('drawDeleteSelected')?.addEventListener('click',removeSelected);
     $('drawDuplicate')?.addEventListener('click',duplicateSelected);
     $('drawClearAll')?.addEventListener('click',removeAll);
@@ -933,6 +941,7 @@
     reorder:reorderDrawing,
     removeAll,
     undo,
+    redo,
     getTools:()=>TOOL_GROUPS.map(([group,tools])=>({group,tools:tools.map(([id,name])=>({id,name}))}))
   };
   document.addEventListener('DOMContentLoaded',init);
