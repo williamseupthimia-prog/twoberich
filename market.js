@@ -117,7 +117,7 @@ function normaliseSymbols(raw){
 function stopSocket(){
  if(heartbeat){clearInterval(heartbeat);heartbeat=null}
  if(ws){ws.onopen=ws.onmessage=ws.onerror=ws.onclose=null;try{ws.close()}catch(_){}}
- ws=null;activeSubscription=null;screenerSubscription=null;screenerStreamSymbols.clear();
+ ws=null;activeSubscription=null;screenerSubscription=null;screenerStreamSymbols.clear();marketQuotes.clear();
 }
 function connect(){
  const run=++generation;
@@ -228,7 +228,7 @@ function connect(){
    if(requestId===10)screenerSubscription=data.subscription.id;
    else if(requestId===3)activeSubscription=data.subscription.id;
   }
-  if(data.tick)onTick(data.tick);
+  if(data.tick)onTick(data.tick,Number(data.req_id??data.echo_req?.req_id));
  };
  socket.onerror=()=>{
   if(run!==generation)return;
@@ -738,10 +738,12 @@ function publishQuote(code,quote,epoch,tick={}){
 function updatePrice(quote){
  const el=$('livePrice');if(el)el.textContent=Number(quote).toFixed(8).replace(/0+$/,'').replace(/\.$/,'');
 }
-function onTick(tick){
+function onTick(tick,requestId=0){
  const quote=Number(tick.quote),epoch=Number(tick.epoch);
  if(!Number.isFinite(quote)||!Number.isFinite(epoch))return;
- const code=String(tick.symbol||selectedCode);
+ const reportedSymbol=String(tick.symbol||'').trim();
+ if(!reportedSymbol&&requestId!==3)return;
+ const code=(reportedSymbol||selectedCode).toUpperCase();
  publishQuote(code,quote,epoch,tick);
  if(code!==selectedCode)return;
  updatePrice(quote);
