@@ -369,6 +369,30 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
 #tvOscillatorChart{height:100%;width:100%}
 @media(max-width:600px){.tv-replay-controls{gap:3px;padding:0 4px}.tv-replay-label{display:none}.tv-replay-controls button{padding:0 5px}#tvReplayProgress{min-width:39px}.tv-oscillator-pane{height:95px;min-height:95px}}
 
+
+.tv-paper-account{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#282828;border-bottom:1px solid #282828}
+.tv-paper-account>div{background:#111;padding:8px 9px;display:grid;gap:3px}
+.tv-paper-account>div span{font-size:8px;color:#999}
+.tv-paper-account>div strong{font-size:11px;color:#e4e4e4;font-variant-numeric:tabular-nums}
+.tv-paper-account>div:last-child{grid-column:1/-1}
+.tv-paper-quote{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-bottom:1px solid #292929;font-size:10px;color:#aaa}
+.tv-paper-quote strong{font-variant-numeric:tabular-nums;color:#e6e6e6}
+.tv-paper-form{display:grid;grid-template-columns:1fr 1.2fr;gap:6px 8px;padding:10px;border-bottom:1px solid #292929}
+.tv-paper-form label{font-size:9px;color:#aaa;align-self:center}
+.tv-paper-form input,.tv-paper-form select{width:100%;height:29px;border:1px solid #383838;border-radius:4px;background:#171717;color:#ddd;padding:4px 7px;font-size:10px;min-width:0}
+.tv-paper-form button,.tv-paper-status{grid-column:1/-1}
+.tv-paper-form button{height:30px}
+.tv-paper-status{font-size:9px;color:#999;line-height:1.5}
+.tv-paper-section{padding:9px 10px;border-bottom:1px solid #292929}
+.tv-paper-section>strong{font-size:10px;display:block;color:#ddd;margin-bottom:6px}
+.tv-paper-list{display:grid;gap:5px}
+.tv-paper-empty{font-size:9px;color:#777;padding:5px 0}
+.tv-paper-row{display:grid;grid-template-columns:1fr auto;gap:3px;padding:6px;border:1px solid #303030;border-radius:4px;background:#151515;font-size:9px}
+.tv-paper-row strong{color:#ddd}
+.tv-paper-row small{display:block;color:#888;font-size:8px;margin-top:2px}
+.tv-paper-row button{grid-row:span 2;align-self:center;background:#25181c;color:#f0a4aa;border:1px solid #54313a;border-radius:3px;padding:4px 6px;font-size:8px}
+.tv-paper-row .profit{color:#38c8a5}.tv-paper-row .loss{color:#ef6d7a}
+
 </style>
 </head>
 <body>
@@ -517,6 +541,7 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
     </div>
     <aside class="drawing-object-tree tv-right-sidebar" id="tvRightSidebar" aria-label="Chart tools">
       <div class="tv-right-tabs" role="tablist" aria-label="Chart utilities">
+       <button type="button" class="tv-right-tab" data-right-tab="trade" title="Paper trading" aria-label="Paper trading">⇄</button>
        <button type="button" class="tv-right-tab" data-right-tab="watchlist" title="Watchlist" aria-label="Watchlist">▤</button>
        <button type="button" class="tv-right-tab" data-right-tab="objects" title="Object tree" aria-label="Object tree">◇</button>
        <button type="button" class="tv-right-tab" data-right-tab="alerts" title="Alerts" aria-label="Alerts">◷</button>
@@ -548,6 +573,28 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
         <div class="tv-detail-row"><span>Connection</span><strong id="tvDetailConnection">Waiting</strong></div>
         <div class="tv-detail-row"><span>Timeframe</span><strong id="tvDetailTimeframe">5m</strong></div>
         <div class="tv-detail-row"><span>Data provider</span><strong>Connected feed</strong></div>
+       </section>
+       <section class="tv-right-pane" id="tvRightTrade" hidden>
+        <div class="tv-pane-heading"><strong>Paper trading</strong><small>Uses live chart prices. Simulated orders only; no broker order is sent.</small></div>
+        <div class="tv-paper-account">
+         <div><span>Virtual balance</span><strong id="tvPaperBalance">10,000.00</strong></div>
+         <div><span>Equity</span><strong id="tvPaperEquity">10,000.00</strong></div>
+         <div><span>Open P/L</span><strong id="tvPaperOpenPnl">0.00</strong></div>
+        </div>
+        <div class="tv-paper-quote"><span id="tvPaperSymbol">—</span><strong id="tvPaperPrice">Waiting for live price</strong></div>
+        <div class="tv-paper-form">
+         <label for="tvPaperSide">Side</label><select id="tvPaperSide"><option value="BUY">Buy / Long</option><option value="SELL">Sell / Short</option></select>
+         <label for="tvPaperOrderType">Order type</label><select id="tvPaperOrderType"><option value="MARKET">Market</option><option value="LIMIT">Limit</option><option value="STOP">Stop</option></select>
+         <label for="tvPaperQuantity">Quantity (units)</label><input id="tvPaperQuantity" type="number" min="0.01" step="0.01" value="1">
+         <label for="tvPaperEntry">Entry / trigger price</label><input id="tvPaperEntry" type="number" step="any" placeholder="Market price for Market order">
+         <label for="tvPaperStop">Stop loss (optional)</label><input id="tvPaperStop" type="number" step="any" placeholder="Stop-loss price">
+         <label for="tvPaperTarget">Take profit (optional)</label><input id="tvPaperTarget" type="number" step="any" placeholder="Take-profit price">
+         <button type="button" class="primary-btn" id="tvPaperPlace">Place paper order</button>
+         <div class="tv-paper-status" id="tvPaperStatus" role="status">Paper trading is ready when a live price is available.</div>
+        </div>
+        <div class="tv-paper-section"><strong>Open positions</strong><div id="tvPaperPositions" class="tv-paper-list"></div></div>
+        <div class="tv-paper-section"><strong>Pending orders</strong><div id="tvPaperPending" class="tv-paper-list"></div></div>
+        <div class="tv-paper-section"><strong>Trade history</strong><div id="tvPaperHistory" class="tv-paper-list"></div></div>
        </section>
        <section class="tv-right-pane" id="tvRightNews" hidden>
         <div class="tv-pane-heading"><strong>Market news</strong><small>News integration</small></div>
@@ -749,6 +796,6 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./mt4-indicators.js?v=1"></script>
 <script src="./market.js?v=16"></script>
 <script src="./terminal-ui.js?v=1"></script>
-<script src="./tv-workspace.js?v=4"></script>
+<script src="./tv-workspace.js?v=5"></script>
 </body>
 </html>
