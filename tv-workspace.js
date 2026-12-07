@@ -432,9 +432,7 @@
     const play=$('tvReplayPlay');if(play)play.textContent=info.playing?'Ⅱ Pause':'▶ Play';
   }
   function syncIndicatorMenu() {
-    [['tvSma20','toggleSma20'],['tvSma50','toggleSma50']].forEach(([id,source])=>{
-      if($(id))$(id).checked=$(source)?.checked===true;
-    });
+    [['tvSma20','toggleSma20'],['tvSma50','toggleSma50']].forEach(([id,source])=>{if($(id))$(id).checked=$(source)?.checked===true;});
     const map={ema20:'tvEma20',ema50:'tvEma50',bollinger:'tvBollinger',wma20:'tvWma20',hma20:'tvHma20',donchian:'tvDonchian',supertrend:'tvSupertrend',keltner:'tvKeltner',vwap:'tvVwap',ichimoku:'tvIchimoku',parabolicSar:'tvParabolicSar'};
     Object.entries(map).forEach(([key,id])=>{if($(id))$(id).checked=window.TWBChart?.getIndicatorState?.(key)===true;});
     const active=window.TWBChart?.getOscillator?.()||'none';
