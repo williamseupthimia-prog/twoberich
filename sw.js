@@ -1,4 +1,4 @@
-const CACHE='twoberich-shell-v44';
+const CACHE='twoberich-shell-v45';
 const ASSETS=['./','./index.html','./manifest.json','./icon.svg','./strategy-engine.js?v=8','./market.js?v=16','./chart.js?v=17','./drawing-tools.js?v=4','./drawing-workspace.js?v=3','./terminal-ui.js?v=1','./tv-workspace.js?v=4','./mt5-bridge-client.js?v=1','./mt4-bridge-client.js?v=1','./mt4-indicators.js?v=1','./src/detectors/liquidity-sweep.js?v=3','./src/detectors/market-structure.js?v=2','./src/detectors/fair-value-gap.js?v=2','./src/engine/confirmation-engine.js?v=2'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
