@@ -66,7 +66,7 @@ jobs:
             'runBacktest', 'backtestResults', 'strategyMatrix',
             'signalLog', 'shortPositionLayer', 'tradeBoxLayer',
             'drawingColor', 'drawingWidth', 'drawUndo', 'drawClearAll',
-            'selectedDrawingColor', 'selectedDrawingDelete', 'drawObjectTree'
+            'selectedDrawingColor', 'selectedDrawingLineStyle', 'selectedDrawingDelete', 'drawObjectTree'
           ];
           const missing = required.filter(id => !ids.includes(id));
           if (missing.length) {
