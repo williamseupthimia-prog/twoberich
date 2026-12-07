@@ -576,17 +576,9 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
  <label><input type="checkbox" id="tvSma50"> Simple Moving Average 50</label>
  <label><input type="checkbox" id="tvEma20"> Exponential Moving Average 20</label>
  <label><input type="checkbox" id="tvEma50"> Exponential Moving Average 50</label>
- <label><input type="checkbox" id="tvWma20"> Weighted Moving Average 20</label>
- <label><input type="checkbox" id="tvHma20"> Hull Moving Average 20</label>
  <div class="tv-menu-separator"></div>
- <strong>Volatility & price structure</strong>
+ <strong>Volatility</strong>
  <label><input type="checkbox" id="tvBollinger"> Bollinger Bands (20, 2)</label>
- <label><input type="checkbox" id="tvDonchian"> Donchian Channels (20)</label>
- <label><input type="checkbox" id="tvSupertrend"> Supertrend (10, 3)</label>
- <label><input type="checkbox" id="tvKeltner"> Keltner Channels (20, 10, 2)</label>
- <label><input type="checkbox" id="tvVwap"> Session VWAP (volume weighted where provided)</label>
- <label><input type="checkbox" id="tvIchimoku"> Ichimoku conversion / base lines</label>
- <label><input type="checkbox" id="tvParabolicSar"> Parabolic SAR</label>
  <div class="tv-menu-separator"></div>
  <strong>Oscillator pane</strong>
  <label><input type="radio" name="tvOscillator" value="none" checked> None</label>
@@ -594,11 +586,7 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
  <label><input type="radio" name="tvOscillator" value="macd"> MACD (12, 26, 9)</label>
  <label><input type="radio" name="tvOscillator" value="stochastic"> Stochastic (14, 3)</label>
  <label><input type="radio" name="tvOscillator" value="atr"> Average True Range (14)</label>
- <label><input type="radio" name="tvOscillator" value="cci"> Commodity Channel Index (20)</label>
- <label><input type="radio" name="tvOscillator" value="williams"> Williams %R (14)</label>
- <label><input type="radio" name="tvOscillator" value="roc"> Rate of Change (12)</label>
- <label><input type="radio" name="tvOscillator" value="adx"> Average Directional Index (14)</label>
- <small>Calculations use loaded OHLC history. VWAP uses volume when available; otherwise equal weighting.</small>
+ <small>Studies are calculated from the currently loaded OHLC history.</small>
 </div>
 <div class="tv-toast" id="tvToast" role="status" aria-live="polite"></div>
 
@@ -1131,7 +1119,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./src/detectors/fair-value-gap.js?v=2"></script>
 <script src="./strategy-engine.js?v=8"></script>
 <script src="./src/engine/confirmation-engine.js?v=2"></script>
-<script src="./chart.js?v=20"></script>
+<script src="./chart.js?v=21"></script>
 <script src="./drawing-tools.js?v=4"></script>
 <script src="./drawing-workspace.js?v=3"></script>
 <script src="./mt5-bridge-client.js?v=1"></script>
@@ -1139,7 +1127,7 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./mt4-indicators.js?v=1"></script>
 <script src="./market.js?v=19"></script>
 <script src="./terminal-ui.js?v=2"></script>
-<script src="./tv-workspace.js?v=16"></script>
+<script src="./tv-workspace.js?v=18"></script>
 <script src="./market-tools.js?v=5"></script>
 </body>
 </html>
