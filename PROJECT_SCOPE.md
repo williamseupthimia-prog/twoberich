@@ -60,6 +60,10 @@ The hosted baseline currently includes:
 
 The current baseline does not yet include universal multi-provider coverage, synchronized user accounts, cloud-saved layouts, broker order execution, or the complete TradingView-equivalent drawing/indicator/scripting catalogue.
 
+## Chart drawing tools
+
+The web chart now has a drawing engine with selectable tools for trendlines/rays/extended lines/arrows/info lines/trend angles/horizontal/vertical/cross lines; parallel, regression and disjoint channels; Fibonacci retracement, extensions, channels and time zones; Gann fan/box/square; pitchfork variants; anchored VWAP; brush/highlighter; rectangle, ellipse/circle, triangle, rotated rectangle, path, polyline, curve and arc; text/note/anchored note/callout/price label/price note/arrow/flag; ABCD/XABCD/triangle/three-drives/head-and-shoulders/Elliott/cycle markings; and date/price/long/short-position measurement boxes. Drawings are stored locally by symbol/timeframe and can be selected, moved, anchor-edited, styled, duplicated, locked, hidden, undone or deleted. Magnet snapping is available at off/weak/strong levels. This is a broad original implementation and not every specialized TradingView tool is included; icon/sticker libraries, volume-profile drawings, some specialized cycles and advanced Gann/Fibonacci/pitchfork variants remain future work.
+
 ## MT4 indicator loading and chart attachment
 
 TWOBERICH includes an MT4 publisher EA and a web indicator panel. The MT4 EA publishes M1/M5/M15/H1/H4 candle bars plus up to five indicator buffer streams to the cloud MT4 endpoints. The website can register those streams by indicator name and buffer index and draw their real MT4 values over the currently selected chart. Custom .ex4 binaries are not executed by the browser: they must be installed in MT4's MQL4/Indicators folder, and the MT4 EA invokes them with iCustom using their default input values. Indicator-specific non-default inputs require an adapter. The web panel's file picker only reads a filename to prefill a name; it does not install or upload binaries to the terminal. The bridge EA only reads data and never sends trade requests.
