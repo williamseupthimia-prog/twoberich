@@ -65,7 +65,7 @@ jobs:
             'autoScanToggle', 'autoScanStop', 'autoScanResults',
             'runBacktest', 'backtestResults', 'strategyMatrix',
             'signalLog', 'shortPositionLayer', 'tradeBoxLayer',
-            'drawingColor', 'drawingWidth', 'drawUndo', 'drawClearAll',
+            'drawingColor', 'drawingWidth', 'drawUndo', 'drawRedo', 'drawClearAll',
             'selectedDrawingColor', 'selectedDrawingLineStyle', 'selectedDrawingDelete', 'drawObjectTree'
           ];
           const missing = required.filter(id => !ids.includes(id));
