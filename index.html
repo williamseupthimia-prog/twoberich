@@ -184,7 +184,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:10px;padding:11px 0}
     <div class="draw-selected-title"><span class="draw-selected-dot"></span><strong id="selectedDrawingName">Selected drawing</strong><small>Selected object</small></div>
     <label>Colour<input id="selectedDrawingColor" type="color" value="#f6bd60" aria-label="Selected drawing colour"></label>
     <label>Width<input id="selectedDrawingWidth" type="number" min="1" max="6" value="2" aria-label="Selected drawing width"></label>
-    <label class="draw-check"><input id="selectedDrawingDash" type="checkbox"> Dashed</label>
+    <label>Line style<select id="selectedDrawingLineStyle" aria-label="Selected drawing line style"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select></label>
     <label class="draw-check"><input id="selectedDrawingFill" type="checkbox"> Fill</label>
     <input id="selectedDrawingText" type="text" placeholder="Object label" aria-label="Selected drawing text">
     <button class="draw-action-btn" id="selectedDrawingSettings" type="button">Settings</button>
