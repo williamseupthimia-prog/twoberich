@@ -9,6 +9,7 @@
   let alerts = readAlerts();
   let lastAlertPrice = null;
   let lastAlertSymbol = '';
+  let rightDrawerOpen = false;
 
   function readAlerts() {
     try {
@@ -71,7 +72,22 @@
       }
       if (pane) pane.hidden = tab!==name;
     });
+    const sidebar=$('tvRightSidebar');
+    if(sidebar)sidebar.classList.add('open');
+    rightDrawerOpen=true;
+    const title=$('tvRightDrawerTitle');
+    if(title)title.textContent=({watchlist:'Watchlist',objects:'Object tree',alerts:'Alerts',details:'Symbol details',news:'Market news'})[name]||name;
     if (name==='details') updateDetails();
+  }
+  function closeRightDrawer() {
+    rightNames.forEach(tab=>{
+      const button=document.querySelector('[data-right-tab="'+tab+'"]');
+      const pane=$('tvRight'+tab[0].toUpperCase()+tab.slice(1));
+      if(button){button.classList.remove('active');button.setAttribute('aria-selected','false');}
+      if(pane)pane.hidden=true;
+    });
+    $('tvRightSidebar')?.classList.remove('open');
+    rightDrawerOpen=false;
   }
   function activeTimeframe() {
     const button=document.querySelector('[data-chart-tf].active');
@@ -203,6 +219,113 @@
       action.appendChild(button);row.append(symbol,instrument,market,action);body.appendChild(row);
     });
   }
+  function syncTopSymbol() {
+    const source=$('chartSymbol'),top=$('tvTopSymbolSelect');
+    if(!source||!top)return;
+    const current=source.value;
+    top.textContent='';
+    [...source.children].forEach(child=>top.appendChild(child.cloneNode(true)));
+    top.value=current;
+    if(!top.value && top.options.length)top.selectedIndex=0;
+    updateChartHeader();
+  }
+  function updateChartHeader() {
+    const source=$('chartSymbol');
+    const option=source?.selectedOptions?.[0];
+    const symbol=source?.value||'';
+    const title=$('tvChartTitle');
+    if(title)title.textContent=symbol||'Select a market';
+    const subtitle=$('tvChartSubtitle');
+    if(subtitle)subtitle.textContent=option?.textContent?.trim()||'Deriv · chart feed';
+    const statusText=String($('chartStatus')?.textContent||'Waiting for market data');
+    const state=$('tvChartFeedState');
+    if(state)state.textContent=/connected|live|streaming/i.test(statusText)?'● Live':'Waiting';
+    const last=$('tvLastQuote');
+    if(last)last.textContent=$('livePrice')?.textContent||'—';
+  }
+  function showToast(message) {
+    const node=$('tvToast');if(!node)return;
+    node.textContent=message;node.classList.add('show');
+    clearTimeout(node._hideTimer);
+    node._hideTimer=setTimeout(()=>node.classList.remove('show'),2600);
+  }
+  function saveLayout() {
+    const state={
+      symbol:$('chartSymbol')?.value||'',
+      timeframe:$('timeframe')?.value||'M5',
+      chartType:document.querySelector('[data-chart-type].active')?.dataset.chartType||'Candles',
+      sma20:$('toggleSma20')?.checked===true,
+      sma50:$('toggleSma50')?.checked===true
+    };
+    try {
+      localStorage.setItem('twoberich-layout-v2',JSON.stringify(state));
+      const button=$('tvSaveLayout');if(button)button.innerHTML='Saved <small>Locally</small>';
+      showToast('Chart layout saved in this browser.');
+    } catch (_) { showToast('Could not save this layout in browser storage.'); }
+  }
+  function bindReferenceToolbar() {
+    const topSymbol=$('tvTopSymbolSelect'),source=$('chartSymbol');
+    topSymbol?.addEventListener('change',()=>{
+      if(!source)return;
+      source.value=topSymbol.value;
+      source.dispatchEvent(new Event('change',{bubbles:true}));
+      $('chartScanBtn')?.click();
+    });
+    source?.addEventListener('change',()=>{syncTopSymbol();updateChartHeader();});
+    if(source && typeof MutationObserver==='function')new MutationObserver(syncTopSymbol).observe(source,{childList:true,subtree:true});
+    syncTopSymbol();
+    $('tvTopAddWatch')?.addEventListener('click',()=>$('addToWatchlist')?.click());
+    $('tvUndo')?.addEventListener('click',()=>$('drawUndo')?.click());
+    $('tvRedo')?.addEventListener('click',()=>$('drawRedo')?.click());
+    $('tvAlertBtn')?.addEventListener('click',()=>setRightTab('alerts'));
+    $('tvIndicatorsBtn')?.addEventListener('click',()=>{
+      const menu=$('tvIndicatorMenu'),button=$('tvIndicatorsBtn');
+      if(!menu)return;
+      menu.hidden=!menu.hidden;
+      button?.setAttribute('aria-expanded',menu.hidden?'false':'true');
+      if(!menu.hidden){
+        if($('tvSma20'))$('tvSma20').checked=$('toggleSma20')?.checked===true;
+        if($('tvSma50'))$('tvSma50').checked=$('toggleSma50')?.checked===true;
+      }
+    });
+    [['tvSma20','toggleSma20'],['tvSma50','toggleSma50']].forEach(([visibleId,engineId])=>{
+      $(visibleId)?.addEventListener('change',event=>{
+        const hidden=$(engineId);if(!hidden)return;
+        hidden.checked=event.target.checked;
+        hidden.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+    });
+    $('tvReplayBtn')?.addEventListener('click',()=>showToast('Bar Replay is not connected in this build yet.'));
+    $('tvTradeBtn')?.addEventListener('click',()=>showToast('Connect a broker before placing or managing trades.'));
+    $('tvUpgradeBtn')?.addEventListener('click',()=>showToast('All controls currently shown are available in this workspace.'));
+    $('tvFullscreen')?.addEventListener('click',()=>$('fullscreenChart')?.click());
+    $('tvSaveLayout')?.addEventListener('click',saveLayout);
+    $('tvRightClose')?.addEventListener('click',closeRightDrawer);
+    document.querySelectorAll('[data-range-preset]').forEach(button=>{
+      button.addEventListener('click',()=>{
+        const preset=button.dataset.rangePreset;
+        document.querySelectorAll('[data-range-preset]').forEach(item=>item.classList.toggle('active',item===button));
+        if(window.TWBChart?.setRange)window.TWBChart.setRange(preset);
+        else if(preset==='ALL')window.TWBChart?.fit();
+      });
+    });
+    $('tvCalendarRange')?.addEventListener('click',()=>showToast('Use the quick range controls to change the visible chart history.'));
+    document.querySelectorAll('[data-chart-tf]').forEach(button=>button.addEventListener('click',()=>setTimeout(updateDetails,0)));
+    const observers=['chartAsset','chartStatus','chartLegend','livePrice'];
+    observers.forEach(id=>{
+      const node=$(id);
+      if(node&&typeof MutationObserver==='function')new MutationObserver(updateChartHeader).observe(node,{childList:true,characterData:true,subtree:true,attributes:true});
+    });
+    const clock=()=>{const node=$('tvUtcTime');if(node)node.textContent=new Date().toISOString().slice(11,19)+' UTC';};
+    clock();setInterval(clock,1000);
+    document.addEventListener('pointerdown',event=>{
+      const menu=$('tvIndicatorMenu');
+      if(menu&&!menu.hidden&&!menu.contains(event.target)&&!$('tvIndicatorsBtn')?.contains(event.target)){
+        menu.hidden=true;$('tvIndicatorsBtn')?.setAttribute('aria-expanded','false');
+      }
+    });
+    updateChartHeader();
+  }
   function bind() {
     document.querySelectorAll('[data-bottom-tab]').forEach(button=>{
       button.addEventListener('click',()=>setBottomTab(button.dataset.bottomTab));
@@ -214,7 +337,11 @@
       });
     });
     document.querySelectorAll('[data-right-tab]').forEach(button=>{
-      button.addEventListener('click',()=>setRightTab(button.dataset.rightTab));
+      button.addEventListener('click',()=>{
+        const name=button.dataset.rightTab;
+        if(rightDrawerOpen && button.classList.contains('active'))closeRightDrawer();
+        else setRightTab(name);
+      });
     });
     $('tvCreateAlert')?.addEventListener('click',createAlert);
     $('tvScreenerSearch')?.addEventListener('input',renderScreener);
@@ -247,7 +374,8 @@
     renderScreener();
     updateDetails();
     setBottomTab('trading');
-    setRightTab('watchlist');
+    closeRightDrawer();
+    bindReferenceToolbar();
     setInterval(pollPriceAlerts,1000);
   }
   function init() {
