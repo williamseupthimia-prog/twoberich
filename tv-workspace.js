@@ -297,7 +297,6 @@
     });
     $('tvReplayBtn')?.addEventListener('click',()=>showToast('Bar Replay is not connected in this build yet.'));
     $('tvTradeBtn')?.addEventListener('click',()=>showToast('Connect a broker before placing or managing trades.'));
-    $('tvUpgradeBtn')?.addEventListener('click',()=>showToast('All controls currently shown are available in this workspace.'));
     $('tvFullscreen')?.addEventListener('click',()=>$('fullscreenChart')?.click());
     $('tvSaveLayout')?.addEventListener('click',saveLayout);
     $('tvRightClose')?.addEventListener('click',closeRightDrawer);
