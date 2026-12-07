@@ -5,8 +5,11 @@
   const $ = id => document.getElementById(id);
   const bottomNames = ['trading','script','strategy','markets','indicators'];
   const rightNames = ['trade','screener','watchlist','lists','portfolio','heatmap','calendar','options','news','fundamentals','macro','providers','objects','alerts','details','ratings'];
-  const ALERT_KEY = 'twoberich-chart-alerts-v1';
+  const ALERT_KEY = 'twoberich-chart-alerts-v2';
+  const ALERT_HISTORY_KEY='twoberich-alert-history-v1';
   let alerts = readAlerts();
+  let alertHistory=readAlertHistory();
+  let lastAlertIndicators=null;
   let lastAlertPrice = null;
   let lastAlertSymbol = '';
   const PAPER_KEY='twoberich-paper-trading-v1';
@@ -23,9 +26,81 @@
       ) : [];
     } catch (_) { return []; }
   }
+  function readAlertHistory() {
+    try {
+      const value=JSON.parse(localStorage.getItem(ALERT_HISTORY_KEY)||'[]');
+      return Array.isArray(value)?value.filter(item=>item&&typeof item.symbol==='string').slice(0,60):[];
+    } catch (_) { return []; }
+  }
   function writeAlerts() {
     try { localStorage.setItem(ALERT_KEY, JSON.stringify(alerts)); } catch (_) {}
-    renderAlerts();
+    renderAlerts();renderAlertHistory();
+  }
+  function writeAlertHistory() {
+    try { localStorage.setItem(ALERT_HISTORY_KEY,JSON.stringify(alertHistory.slice(0,60))); } catch (_) {}
+    renderAlertHistory();
+  }
+  const ALERT_LABELS={
+    above:'Price crosses up',below:'Price crosses down',greater:'Price greater than',less:'Price less than',
+    pct_up:'Price rises by %',pct_down:'Price falls by %',sma_up:'SMA 20 crosses above SMA 50',
+    sma_down:'SMA 20 crosses below SMA 50',rsi_high:'RSI crosses above 70',rsi_low:'RSI crosses below 30',
+    macd_up:'MACD crosses above signal',macd_down:'MACD crosses below signal',
+    trend_up:'Supertrend turns bullish',trend_down:'Supertrend turns bearish'
+  };
+  function renderAlertHistory() {
+    const root=$('tvAlertHistory');if(!root)return;
+    root.textContent='';
+    if(!alertHistory.length){const empty=document.createElement('div');empty.className='tv-empty-state';empty.textContent='Triggered alerts will appear here.';root.appendChild(empty);return;}
+    alertHistory.slice(0,20).forEach(item=>{
+      const row=document.createElement('div');row.className='tv-alert-row';
+      const main=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small');
+      title.textContent=(item.displaySymbol||item.symbol)+' · '+(ALERT_LABELS[item.condition]||item.condition);
+      detail.textContent=new Date(item.triggeredAt||Date.now()).toLocaleString()+(Number.isFinite(Number(item.price))?' · '+numberText(item.price):'');
+      main.append(title,detail);row.appendChild(main);root.appendChild(row);
+    });
+  }
+  function alertThresholdLabel() {
+    const condition=$('tvAlertCondition')?.value||'above';
+    const needsInput=['above','below','greater','less','pct_up','pct_down'].includes(condition);
+    const label=$('tvAlertThresholdLabel');if(label)label.textContent=condition==='pct_up'||condition==='pct_down'?'Change threshold (%)':'Price threshold';
+    const input=$('tvAlertPrice');if(input){input.disabled=!needsInput;input.required=needsInput;input.placeholder=condition==='pct_up'||condition==='pct_down'?'e.g. 1.5':'Enter price';}
+  }
+  function evaluateIndicatorAlert(condition,previous,current) {
+    if(!previous||!current)return false;
+    if(condition==='sma_up')return Number.isFinite(previous.sma20)&&Number.isFinite(previous.sma50)&&Number.isFinite(current.sma20)&&Number.isFinite(current.sma50)&&previous.sma20<=previous.sma50&&current.sma20>current.sma50;
+    if(condition==='sma_down')return Number.isFinite(previous.sma20)&&Number.isFinite(previous.sma50)&&Number.isFinite(current.sma20)&&Number.isFinite(current.sma50)&&previous.sma20>=previous.sma50&&current.sma20<current.sma50;
+    if(condition==='rsi_high')return Number.isFinite(previous.rsi)&&Number.isFinite(current.rsi)&&previous.rsi<70&&current.rsi>=70;
+    if(condition==='rsi_low')return Number.isFinite(previous.rsi)&&Number.isFinite(current.rsi)&&previous.rsi>30&&current.rsi<=30;
+    if(condition==='macd_up')return Number.isFinite(previous.macd)&&Number.isFinite(previous.macdSignal)&&Number.isFinite(current.macd)&&Number.isFinite(current.macdSignal)&&previous.macd<=previous.macdSignal&&current.macd>current.macdSignal;
+    if(condition==='macd_down')return Number.isFinite(previous.macd)&&Number.isFinite(previous.macdSignal)&&Number.isFinite(current.macd)&&Number.isFinite(current.macdSignal)&&previous.macd>=previous.macdSignal&&current.macd<current.macdSignal;
+    if(condition==='trend_up')return previous.supertrendTrend==='bear'&&current.supertrendTrend==='bull';
+    if(condition==='trend_down')return previous.supertrendTrend==='bull'&&current.supertrendTrend==='bear';
+    return false;
+  }
+  function alertIsIndicator(condition) { return ['sma_up','sma_down','rsi_high','rsi_low','macd_up','macd_down','trend_up','trend_down'].includes(condition); }
+  function alertIsPercent(condition) { return condition==='pct_up'||condition==='pct_down'; }
+  function alertIsPrice(condition) { return ['above','below','greater','less'].includes(condition); }
+  function triggerAlert(alert,price) {
+    alert.triggered=true;alert.triggeredAt=Date.now();
+    const event={symbol:alert.symbol,displaySymbol:alert.displaySymbol,condition:alert.condition,price:Number(price),triggeredAt:alert.triggeredAt};
+    alertHistory.unshift(event);alertHistory=alertHistory.slice(0,60);writeAlertHistory();
+    const title='TWOBERICH alert';
+    const message=(alert.displaySymbol||alert.symbol)+' · '+(ALERT_LABELS[alert.condition]||alert.condition);
+    if('Notification' in window&&Notification.permission==='granted')new Notification(title,{body:message});
+    const status=$('headerConnection');if(status)status.textContent=message;
+    const panelStatus=$('tvAlertStatus');if(panelStatus)panelStatus.textContent=message;
+  }
+  function alertHasRearmed(alert,price,indicatorSnapshot) {
+    if(!alert.repeat||!alert.triggered)return false;
+    if(alert.condition==='above'||alert.condition==='greater')return price<alert.price;
+    if(alert.condition==='below'||alert.condition==='less')return price>alert.price;
+    if(alert.condition==='pct_up')return price<alert.basePrice*(1+alert.price/100);
+    if(alert.condition==='pct_down')return price>alert.basePrice*(1-alert.price/100);
+    if(alertIsIndicator(alert.condition)){
+      const reverse={sma_up:'sma_down',sma_down:'sma_up',rsi_high:'rsi_low',rsi_low:'rsi_high',macd_up:'macd_down',macd_down:'macd_up',trend_up:'trend_down',trend_down:'trend_up'}[alert.condition];
+      return evaluateIndicatorAlert(reverse,alert.lastIndicatorSnapshot,indicatorSnapshot);
+    }
+    return false;
   }
   function move(selector, targetId) {
     const node = document.querySelector(selector), target = $(targetId);
@@ -320,74 +395,80 @@
     renderPaperTrading();
   }
   function renderAlerts() {
-    const root=$('tvAlertList');
-    if(!root)return;
+    const root=$('tvAlertList');if(!root)return;
     root.textContent='';
-    if(!alerts.length){
-      const empty=document.createElement('div');
-      empty.className='tv-empty-state';
-      empty.textContent='No alerts created. Set a price and condition above.';
-      root.appendChild(empty);
-      return;
-    }
+    if(!alerts.length){const empty=document.createElement('div');empty.className='tv-empty-state';empty.textContent='No active alerts. Add a price or indicator condition above.';root.appendChild(empty);return;}
     alerts.forEach(alert=>{
-      const row=document.createElement('div');
-      row.className='tv-alert-row';
-      const title=document.createElement('strong');
-      title.textContent=alert.symbol+' '+(alert.condition==='above'?'≥':'≤')+' '+alert.price;
-      const state=document.createElement('span');
+      const row=document.createElement('div');row.className='tv-alert-row';
+      const main=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small'),state=document.createElement('span');
+      title.textContent=(alert.displaySymbol||alert.symbol)+' · '+(ALERT_LABELS[alert.condition]||alert.condition)+(alertIsPrice(alert.condition)||alertIsPercent(alert.condition)?' · '+alert.price+(alertIsPercent(alert.condition)?'%':''):'');
+      detail.textContent=(alert.repeat?'Repeating':'One-shot')+(alert.expiresAt?' · Expires '+new Date(alert.expiresAt).toLocaleString():' · No expiry');
       state.textContent=alert.triggered?'Triggered':'Active';
-      const remove=document.createElement('button');
-      remove.type='button';remove.className='draw-icon-action danger';remove.textContent='×';
-      remove.setAttribute('aria-label','Remove price alert');
-      remove.addEventListener('click',()=>{
-        alerts=alerts.filter(item=>item.id!==alert.id);
-        writeAlerts();
-      });
-      row.append(title,state,remove);root.appendChild(row);
+      main.append(title,detail);
+      const remove=document.createElement('button');remove.type='button';remove.className='draw-icon-action danger';remove.textContent='×';remove.setAttribute('aria-label','Remove alert');
+      remove.addEventListener('click',()=>{alerts=alerts.filter(item=>item.id!==alert.id);writeAlerts();});
+      row.append(main,state,remove);root.appendChild(row);
     });
   }
   function createAlert() {
-    const price=Number($('tvAlertPrice')?.value);
-    const condition=$('tvAlertCondition')?.value || 'above';
-    if(!Number.isFinite(price) || price<=0){
-      const input=$('tvAlertPrice');
-      if(input){input.setCustomValidity('Enter a valid positive price.');input.reportValidity();input.setCustomValidity('');}
-      return;
+    const condition=$('tvAlertCondition')?.value||'above';
+    const needsPrice=alertIsPrice(condition)||alertIsPercent(condition);
+    const price=needsPrice?Number($('tvAlertPrice')?.value):null;
+    if(needsPrice&&(!Number.isFinite(price)||price<=0)){
+      const input=$('tvAlertPrice');if(input){input.setCustomValidity('Enter a valid positive threshold.');input.reportValidity();input.setCustomValidity('');}return;
     }
+    const symbol=String($('chartSymbol')?.value||'');
+    const current=numericPrice();
+    if(!symbol)return;
+    if(!alertIsIndicator(condition)&&!Number.isFinite(current)){showToast('Wait for a valid price before creating this alert.');return;}
+    if(alertIsPercent(condition)&&!Number.isFinite(current)){showToast('A baseline live quote is required for a percentage alert.');return;}
+    const expiry=Number($('tvAlertExpiry')?.value||0);
     alerts.unshift({
       id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
-      symbol:String($('chartSymbol')?.value || ''),
-      displaySymbol:activeSymbol(),
-      price,condition,triggered:false,createdAt:Date.now()
+      symbol,displaySymbol:activeSymbol(),price,condition,
+      basePrice:current,repeat:$('tvAlertRepeat')?.checked===true,
+      triggered:false,createdAt:Date.now(),expiresAt:expiry?Date.now()+expiry:null,
+      lastIndicatorSnapshot:window.TWBChart?.getIndicatorSnapshot?.()||null
     });
     writeAlerts();
     if($('tvAlertPrice'))$('tvAlertPrice').value='';
+    const panelStatus=$('tvAlertStatus');if(panelStatus)panelStatus.textContent='Alert saved locally for '+activeSymbol()+'.';
   }
   function pollPriceAlerts() {
-    const price=numericPrice(),symbol=String($('chartSymbol')?.value || '');
+    const price=numericPrice(),symbol=String($('chartSymbol')?.value||'');
     if(price===null){updateDetails();renderPaperTrading(null,symbol);return;}
     processPaperTrading(price,symbol);
-    if(symbol!==lastAlertSymbol){lastAlertSymbol=symbol;lastAlertPrice=price;updateDetails();return;}
-    if(lastAlertPrice!==null){
-      alerts.forEach(alert=>{
-        if(alert.triggered || alert.symbol!==symbol)return;
-        const crossed=alert.condition==='above'
-          ? lastAlertPrice<alert.price && price>=alert.price
-          : lastAlertPrice>alert.price && price<=alert.price;
-        if(crossed){
-          alert.triggered=true;alert.triggeredAt=Date.now();
-          const title='TWOBERICH price alert';
-          const message=alert.displaySymbol+' crossed '+alert.price;
-          if('Notification' in window && Notification.permission==='granted')new Notification(title,{body:message});
-          const status=$('headerConnection');
-          if(status)status.textContent=message;
-        }
-      });
-      writeAlerts();
+    const snapshot=window.TWBChart?.getIndicatorSnapshot?.()||null;
+    if(symbol!==lastAlertSymbol){
+      lastAlertSymbol=symbol;lastAlertPrice=price;lastAlertIndicators=snapshot;updateDetails();return;
     }
-    lastAlertPrice=price;
-    updateDetails();
+    const now=Date.now();let changed=false;
+    alerts=alerts.filter(alert=>{
+      if(alert.expiresAt&&now>=alert.expiresAt){
+        alertHistory.unshift({symbol:alert.symbol,displaySymbol:alert.displaySymbol,condition:alert.condition,price,triggeredAt:now,expired:true});
+        changed=true;return false;
+      }
+      if(alert.symbol!==symbol)return true;
+      if(alert.repeat&&alert.triggered&&alertHasRearmed(alert,price,snapshot)){
+        alert.triggered=false;alert.lastIndicatorSnapshot=snapshot;changed=true;
+      }
+      if(alert.triggered)return true;
+      let hit=false;
+      switch(alert.condition){
+        case 'above': hit=lastAlertPrice<alert.price&&price>=alert.price;break;
+        case 'below': hit=lastAlertPrice>alert.price&&price<=alert.price;break;
+        case 'greater': hit=price>alert.price;break;
+        case 'less': hit=price<alert.price;break;
+        case 'pct_up': hit=price>=alert.basePrice*(1+alert.price/100)&&lastAlertPrice<alert.basePrice*(1+alert.price/100);break;
+        case 'pct_down': hit=price<=alert.basePrice*(1-alert.price/100)&&lastAlertPrice>alert.basePrice*(1-alert.price/100);break;
+        default: hit=evaluateIndicatorAlert(alert.condition,lastAlertIndicators,snapshot);break;
+      }
+      if(hit){triggerAlert(alert,price);alert.lastIndicatorSnapshot=snapshot;changed=true;}
+      else if(alertIsIndicator(alert.condition))alert.lastIndicatorSnapshot=snapshot;
+      return true;
+    });
+    if(changed){alertHistory=alertHistory.slice(0,60);writeAlertHistory();writeAlerts();}
+    lastAlertPrice=price;lastAlertIndicators=snapshot;updateDetails();
   }
   function renderScreener() {
     const body=$('tvScreenerRows');
@@ -643,6 +724,7 @@
       });
     });
     $('tvCreateAlert')?.addEventListener('click',createAlert);
+    $('tvAlertCondition')?.addEventListener('change',alertThresholdLabel);
     $('tvScreenerSearch')?.addEventListener('input',renderScreener);
     $('tvScreenerCategory')?.addEventListener('change',renderScreener);
     const symbolSelect=$('chartSymbol');
@@ -669,7 +751,7 @@
     });
     $('timeframe')?.addEventListener('change',updateDetails);
     document.querySelectorAll('[data-chart-tf]').forEach(button=>button.addEventListener('click',updateDetails));
-    renderAlerts();
+    renderAlerts();renderAlertHistory();alertThresholdLabel();
     renderScreener();
     updateDetails();
     setBottomTab('trading');
