@@ -519,6 +519,14 @@
       if(event.target.checked)window.TWBChart?.setOscillator?.(event.target.value==='none'?null:event.target.value);
     }));
     $('tvTradeBtn')?.addEventListener('click',()=>setRightTab('trade'));
+    $('tvSnapshotBtn')?.addEventListener('click',()=>{
+      if(window.TWBChart?.saveSnapshot?.())showToast('Chart image export started.');
+      else showToast('No chart image is available yet.');
+    });
+    $('tvExportBtn')?.addEventListener('click',()=>{
+      if(window.TWBChart?.exportCSV?.())showToast('Chart data CSV export started.');
+      else showToast('Load chart history before exporting data.');
+    });
     $('tvFullscreen')?.addEventListener('click',()=>$('fullscreenChart')?.click());
     $('tvSaveLayout')?.addEventListener('click',saveLayout);
     $('tvRightClose')?.addEventListener('click',closeRightDrawer);
