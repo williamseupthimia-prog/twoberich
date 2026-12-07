@@ -29,6 +29,7 @@ jobs:
             chart.js \
             drawing-tools.js \
             drawing-workspace.js \
+            tv-workspace.js \
             market.js \
             mt5-bridge-client.js \
             mt4-bridge-client.js \
@@ -66,7 +67,8 @@ jobs:
             'runBacktest', 'backtestResults', 'strategyMatrix',
             'signalLog', 'shortPositionLayer', 'tradeBoxLayer',
             'drawingColor', 'drawingWidth', 'drawUndo', 'drawRedo', 'drawClearAll',
-            'selectedDrawingColor', 'selectedDrawingLineStyle', 'selectedDrawingDelete', 'drawObjectTree'
+            'selectedDrawingColor', 'selectedDrawingLineStyle', 'selectedDrawingDelete', 'drawObjectTree',
+            'tvBottomDock', 'tvRightWatchlist', 'tvRightAlerts', 'tvRightDetails', 'tvRightNews', 'tvScriptEditor'
           ];
           const missing = required.filter(id => !ids.includes(id));
           if (missing.length) {
