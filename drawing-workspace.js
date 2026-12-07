@@ -154,7 +154,7 @@
     $('selectedDrawingName').textContent=item.name||toolName(item.type);
     const color=$('selectedDrawingColor');if(color)color.value=item.color||'#f6bd60';
     const width=$('selectedDrawingWidth');if(width)width.value=item.width||2;
-    const dash=$('selectedDrawingDash');if(dash)dash.checked=!!item.dash;
+    const lineStyle=$('selectedDrawingLineStyle');if(lineStyle)lineStyle.value=item.lineStyle||(item.dash?'dashed':'solid');
     const fill=$('selectedDrawingFill');if(fill)fill.checked=item.fill!==false;
     const locked=$('selectedDrawingLock');if(locked)locked.textContent=item.locked?'Unlock':'Lock';
     const hidden=$('selectedDrawingHide');if(hidden)hidden.textContent=item.hidden?'Show':'Hide';
@@ -172,13 +172,15 @@
     const text=input('text',item.text||'',{maxlength:160,'aria-label':'Drawing label text'});
     const color=input('color',item.color||'#f6bd60',{'aria-label':'Object colour'});
     const width=input('number',item.width||2,{min:1,max:6,step:1,'aria-label':'Line width'});
-    const dash=select([['solid','Solid'],['dashed','Dashed']],item.dash?'dashed':'solid');
+    const lineStyle=select([['solid','Solid'],['dashed','Dashed'],['dotted','Dotted']],item.lineStyle||(item.dash?'dashed':'solid'));
+    const opacity=input('number',item.opacity??1,{min:0.1,max:1,step:0.1,'aria-label':'Opacity'});
     const fill=input('checkbox','',{ 'aria-label':'Fill shape'});fill.checked=item.fill!==false;
     const fillColor=input('color',item.fillColor||'#f6bd60',{'aria-label':'Fill colour'});
     const fields=el('div','draw-inspector-fields');
     fields.append(
       label('Name',name),label('Text / label',text),label('Line colour',color),
-      label('Width',width),label('Line style',dash),label('Fill',fill),label('Fill colour',fillColor)
+      label('Width',width),label('Line style',lineStyle),label('Opacity (0.1–1)',opacity),
+      label('Fill',fill),label('Fill colour',fillColor)
     );
     root.appendChild(fields);
     const anchors=el('div','draw-anchor-editor');
@@ -196,7 +198,9 @@
       const patch={
         name:name.value.trim()||toolName(item.type),
         text:text.value,color:color.value,width:Math.max(1,Math.min(6,Number(width.value)||2)),
-        dash:dash.value==='dashed',fill:fill.checked,fillColor:fillColor.value,
+        lineStyle:lineStyle.value,dash:lineStyle.value==='dashed',
+        opacity:Math.max(0.1,Math.min(1,Number(opacity.value)||1)),
+        fill:fill.checked,fillColor:fillColor.value,
         anchors:[...anchors.querySelectorAll('.draw-anchor-row')].map(row=>({
           time:Number(row.querySelector('input[type=number]')?.value),
           price:Number(row.querySelectorAll('input[type=number]')[1]?.value)
@@ -221,7 +225,7 @@
   function bindToolbar() {
     $('selectedDrawingColor')?.addEventListener('change',e=>patchSelected({color:e.target.value}));
     $('selectedDrawingWidth')?.addEventListener('change',e=>patchSelected({width:Math.max(1,Math.min(6,Number(e.target.value)||2))}));
-    $('selectedDrawingDash')?.addEventListener('change',e=>patchSelected({dash:e.target.checked}));
+    $('selectedDrawingLineStyle')?.addEventListener('change',e=>patchSelected({lineStyle:e.target.value,dash:e.target.value==='dashed'}));
     $('selectedDrawingFill')?.addEventListener('change',e=>patchSelected({fill:e.target.checked}));
     $('selectedDrawingText')?.addEventListener('change',e=>patchSelected({text:e.target.value}));
     $('selectedDrawingLock')?.addEventListener('click',()=>{
