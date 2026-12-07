@@ -535,9 +535,7 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
     <div id="chartOverlay" class="chart-overlay">Choose a market, then select Load chart to start the Deriv feed.</div>
 
      <div class="tv-quote-controls" aria-label="Current market quote">
-      <button type="button" disabled><small>SELL</small><strong>—</strong></button>
-      <button type="button" disabled><small>BUY</small><strong>—</strong></button>
-      <span class="tv-last-quote">LAST <strong id="tvLastQuote">—</strong></span>
+      <span class="tv-last-quote">LIVE LAST <strong id="tvLastQuote">—</strong></span>
      </div>
 
      </div>
@@ -585,6 +583,7 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
          <div><span>Open P/L</span><strong id="tvPaperOpenPnl">0.00</strong></div>
         </div>
         <div class="tv-paper-quote"><span id="tvPaperSymbol">—</span><strong id="tvPaperPrice">Waiting for live price</strong></div>
+        <div class="tv-paper-status" style="padding:0 10px 8px">Simulated P/L = raw price move × quantity. Broker contract multipliers, fees and margin are not modeled.</div>
         <div class="tv-paper-form">
          <label for="tvPaperSide">Side</label><select id="tvPaperSide"><option value="BUY">Buy / Long</option><option value="SELL">Sell / Short</option></select>
          <label for="tvPaperOrderType">Order type</label><select id="tvPaperOrderType"><option value="MARKET">Market</option><option value="LIMIT">Limit</option><option value="STOP">Stop</option></select>
@@ -799,6 +798,6 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 <script src="./mt4-indicators.js?v=1"></script>
 <script src="./market.js?v=16"></script>
 <script src="./terminal-ui.js?v=1"></script>
-<script src="./tv-workspace.js?v=6"></script>
+<script src="./tv-workspace.js?v=7"></script>
 </body>
 </html>
