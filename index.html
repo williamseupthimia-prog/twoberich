@@ -68,7 +68,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:10px;padding:11px 0}
 .draw-default-group input[type=color],.drawing-selection-toolbar input[type=color]{width:34px;height:29px;padding:2px;background:#0d1927;border:1px solid var(--line2);border-radius:5px}
 .draw-default-group input[type=number],.drawing-selection-toolbar input[type=number]{width:54px;min-height:29px;padding:4px 6px;background:#0d1927;border:1px solid var(--line2);border-radius:5px;color:var(--text)}
 .draw-default-group input[type=text],.drawing-selection-toolbar input[type=text],.draw-tree-search input{min-width:130px;max-width:190px;min-height:29px;padding:5px 8px;background:#0d1927;border:1px solid var(--line2);border-radius:5px;color:var(--text);font-size:11px}
-.draw-default-group select{min-height:29px;padding:4px 7px;background:#0d1927;border:1px solid var(--line2);border-radius:5px;color:var(--text);font-size:10px}
+.draw-default-group select,.drawing-selection-toolbar select{min-height:29px;padding:4px 7px;background:#0d1927;border:1px solid var(--line2);border-radius:5px;color:var(--text);font-size:10px}
 .draw-default-group input[type=checkbox],.drawing-selection-toolbar input[type=checkbox]{accent-color:var(--cyan)}
 .drawing-status{font-size:10px;color:var(--muted);padding:5px 8px;min-width:190px}
 .drawing-status[data-good="1"]{color:#75d7b4}
@@ -199,6 +199,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:10px;padding:11px 0}
      <div class="drawing-category-rail" id="drawingCategoryRail"></div>
      <div class="draw-sidebar-tools">
       <button class="draw-sidebar-action" type="button" id="drawUndo" title="Undo (Ctrl+Z)">↶<span>Undo</span></button>
+      <button class="draw-sidebar-action" type="button" id="drawRedo" title="Redo (Ctrl+Shift+Z)">↷<span>Redo</span></button>
       <button class="draw-sidebar-action" type="button" id="drawLockAll" title="Lock all drawings">⌑<span>Lock</span></button>
       <button class="draw-sidebar-action" type="button" id="drawHideAll" title="Hide all drawings">◉<span>Hide</span></button>
       <button class="draw-sidebar-action danger" type="button" id="drawClearAll" title="Remove all drawings">⌫<span>Remove</span></button>
