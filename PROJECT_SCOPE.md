@@ -2,7 +2,7 @@
 
 ## Product goal
 
-Build a standalone, free-to-use charting platform whose primary interface and interaction model follows TradingView Supercharts: a professional chart workspace with top command controls, a left drawing toolbar, a central chart, right-side widgets and a bottom panel dock. The app must use TWOBERICH branding, original implementation and its own source code. No product requirements from separate NEXUS or legacy AI-trading projects are part of this specification. The interface must work in desktop and mobile browsers and as an installable PWA.
+Build a standalone, free-to-use charting platform whose primary interface and interaction model follows TradingView Supercharts: a professional chart workspace with top command controls, a left drawing toolbar, a central chart, right-side widgets and a bottom panel dock. The app must use TWOBERICH branding, original implementation and its own source code. No unrelated legacy AI-trading requirements are part of this specification. The interface must work in desktop and mobile browsers and as an installable PWA.
 
 This project is not TradingView and is not affiliated with TradingView. It may use open-source chart-rendering libraries under their own licenses; chart-rendering libraries do not automatically provide market data, broker access, or every feature of TradingView.
 
