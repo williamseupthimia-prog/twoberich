@@ -23,7 +23,7 @@ This project is not TradingView and is not affiliated with TradingView. It may u
 - Right widget dock with Watchlist, Object Tree, Alerts, Symbol Details and News tabs.
 - Selected drawing toolbar and right-click context menu.
 - Object Tree with selection, visibility, lock, reorder and delete operations.
-- Bottom panel dock with Trading Panel, Script Editor, Strategy Tester, Market Screener, Indicators and Analysis.
+- Bottom panel dock with Trading Panel, Script Editor, Strategy Tester, Market Screener and Indicators.
 - Saved chart layouts, drawing state, watchlists, alerts and user settings.
 - Responsive layout for desktop and mobile browsers.
 
@@ -138,6 +138,8 @@ The current Render static-site deployment is a public static website. Hosting-pl
 - [x] Automatic redeploy on pushes to `main` enabled.
 - [x] Existing analysis baseline documented.
 - [ ] Implement and test the full indicator catalogue and indicator search.
+- [ ] Replace the placeholder script editor with a tested scripting language/compiler/runtime.
+- [ ] Connect licensed news and broker integrations; current News and Trading tabs clearly show their unconnected state.
 - [ ] Implement and test functional Bar Replay, multi-chart layouts and a compatible scripting runtime.
 - [ ] Implement and test complete broker trading panel and account/order management.
 - [ ] Smoke-test the public page in a normal browser and on a mobile browser.
