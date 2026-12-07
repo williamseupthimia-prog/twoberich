@@ -14,10 +14,16 @@ A mobile-responsive, TradingView-inspired charting and market-analysis terminal.
 - M1, M5, M15, H1 and H4 chart intervals.
 - SMA 20 and SMA 50 overlays.
 - Manual long/short position drawing with entry, stop and target zones.
+- Interactive chart drawing suite: trendlines, rays, extended lines, arrows, horizontal/vertical/cross lines, info/measurement lines, parallel/regression/disjoint channels, Fibonacci retracement/extensions/channels/time zones, Gann fan/box/square, pitchforks, anchored VWAP, brushes/highlighters, shapes, text/notes/callouts, labels, pattern annotations, cycle tools, and date/price measurement boxes.
+- Drawing selection, anchor editing, move/drag, colour/width/dash styling, magnet snapping, lock/hide, duplicate, undo, remove and symbol/timeframe-local browser saving.
 - Rule-based market-structure, liquidity-sweep, fair-value-gap and 25-module confluence analysis.
 - Multi-market scanner and historical walk-forward backtesting.
 - Optional browser notifications for qualified analysis events.
 - Progressive Web App shell and offline caching for the application shell.
+
+## Drawing-tool scope
+
+The drawing tools are an independent TWOBERICH implementation inspired by the categories described in TradingView's public drawing-tool guide. The web implementation covers common trend, channel, Fibonacci/Gann, geometric, annotation, pattern-marking and measurement workflows. It is not a pixel-for-pixel copy of TradingView and does not yet reproduce every specialized proprietary tool, icon/sticker library, volume-profile drawing, or every advanced pitchfork/Gann/Fibonacci variant.
 
 ## Current release limitations
 
