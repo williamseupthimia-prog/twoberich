@@ -106,6 +106,15 @@
     const el = $('drawingStatus');
     if (el) { el.textContent = message; el.dataset.good = good ? '1' : '0'; }
   }
+  function notifyDrawingState() {
+    document.dispatchEvent(new CustomEvent('twoberich:drawingstate', {
+      detail: { drawings: clone(drawings), selectedId, activeTool, lockedAll, hiddenAll, count: drawings.length }
+    }));
+  }
+  function notifyDrawingEdit(id) {
+    const drawing = drawings.find(item => item.id === id);
+    if (drawing) document.dispatchEvent(new CustomEvent('twoberich:drawingedit', { detail: clone(drawing) }));
+  }
   function toolLabel(id) { return TOOL_MAP.get(id)?.name || id; }
 
   function svgNode(tag, attrs={}, parent=svg) {
@@ -486,7 +495,7 @@
     const text=$('drawingText')?.value||'Text';
     const item={id:makeId(),type,anchors:clone(anchors),color,width,text,fill:true,fillColor:'rgba(246,189,96,.10)',dash:$('drawingDash')?.checked===true,locked:false,hidden:false,createdAt:Date.now()};
     drawings.push(item);selectedId=item.id;
-    persist();render();
+    persist();render();notifyDrawingState();
     uiStatus(toolLabel(type)+' added. Drag it to reposition or drag a white handle to adjust an anchor.',true);
     if(!stayDrawing)activateTool('select');
   }
@@ -554,13 +563,13 @@
     if(activeTool==='select'){
       const hit=hitTest(point);
       if(!hit){
-        if(selectedId){selectedId=null;render();}
+        if(selectedId){selectedId=null;render();notifyDrawingState();}
         return;
       }
       event.preventDefault();event.stopPropagation();
       if(event.stopImmediatePropagation)event.stopImmediatePropagation();
       const drawing=hit.drawing;
-      selectedId=drawing.id;render();
+      selectedId=drawing.id;render();notifyDrawingState();
       if(lockedAll||drawing.locked){uiStatus('Drawing is locked. Unlock drawings to edit it.');return;}
       snapshot();
       drag={mode:'move',id:drawing.id,startPoint:point,original:clone(drawing.anchors),anchorIndex:hit.anchorIndex};
@@ -610,7 +619,7 @@
     const point=pointFromEvent(event);
     if(drag.mode==='draw-drag'||drag.mode==='draw-freehand')finishPointer(point);
     else if(drag.mode==='move'){
-      drag=null;persist();render();uiStatus('Drawing updated and saved.',true);
+      drag=null;persist();render();notifyDrawingState();uiStatus('Drawing updated and saved.',true);
     }
     event.preventDefault();event.stopPropagation();
   }
@@ -619,6 +628,12 @@
       event.preventDefault();event.stopPropagation();
       if(draft.anchors.length>=2)commitDraft();
       else{draft=null;render();}
+      return;
+    }
+    if(activeTool==='select'){
+      const point=pointFromEvent(event);
+      const hit=point&&hitTest(point);
+      if(hit){selectedId=hit.drawing.id;render();notifyDrawingState();notifyDrawingEdit(selectedId);}
     }
   }
   function pointsForHit(drawing) {
@@ -632,7 +647,7 @@
     return distance(point,{x:a.x+t*dx,y:a.y+t*dy});
   }
   function hitTest(point) {
-    let best=null,bestDistance=15;
+    let best=null,bestDistance=16;
     for(const drawing of [...drawings].reverse()){
       if(drawing.hidden)continue;
       const pts=pointsForHit(drawing);
@@ -649,6 +664,23 @@
         if(point.x>=box.x-6&&point.x<=box.x+box.width+6&&point.y>=box.y-6&&point.y<=box.y+box.height+6){
           best={drawing,anchorIndex:null};bestDistance=0;
         }
+      }
+      if(['fibRetracement','fibChannel'].includes(drawing.type)&&pts.length>=2){
+        const first=drawing.anchors[0].price,second=drawing.anchors[1].price;
+        LEVELS.slice(0,9).forEach(level=>{
+          const price=drawing.type==='fibRetracement'
+            ? second+(first-second)*level
+            : second+(first-second)*level;
+          const y=pointOf({time:drawing.anchors[0].time,price})?.y;
+          if(y!==undefined&&Math.abs(point.y-y)<9){
+            best={drawing,anchorIndex:null};bestDistance=0;
+          }
+        });
+      }
+      if(['gannBox','gannSquare','rectangle','ellipse','circle','triangle','rotatedRectangle'].includes(drawing.type)&&pts.length>=2){
+        const box=bounds(pts[0],pts[1]);
+        const inside=point.x>=box.x-8&&point.x<=box.x+box.width+8&&point.y>=box.y-8&&point.y<=box.y+box.height+8;
+        if(inside){best={drawing,anchorIndex:null};bestDistance=0;}
       }
       if(['hline','hray','crossline'].includes(drawing.type)&&pts[0]&&Math.abs(point.y-pts[0].y)<8){
         best={drawing,anchorIndex:0};bestDistance=0;
@@ -730,7 +762,22 @@
     chartRoot.addEventListener('pointercancel',onPointerUp,true);
     chartRoot.addEventListener('dblclick',onDoubleClick,true);
     chartRoot.addEventListener('contextmenu',event=>{
-      if(activeTool!=='select'){event.preventDefault();if(draft&&draft.anchors.length>=2)commitDraft();}
+      event.preventDefault();
+      if(activeTool!=='select'){
+        if(draft&&draft.anchors.length>=2)commitDraft();
+        return;
+      }
+      const point=pointFromEvent(event);
+      const hit=point&&hitTest(point);
+      if(hit){
+        selectedId=hit.drawing.id;
+        render();notifyDrawingState();
+        document.dispatchEvent(new CustomEvent('twoberich:drawingcontext', {
+          detail:{id:selectedId,x:event.clientX,y:event.clientY}
+        }));
+      }else if(selectedId){
+        selectedId=null;render();notifyDrawingState();
+      }
     });
     $('drawingToolSelect')?.addEventListener('change',event=>activateTool(event.target.value));
     document.querySelectorAll('[data-drawing-tool]').forEach(button=>button.addEventListener('click',()=>activateTool(button.dataset.drawingTool)));
@@ -770,9 +817,64 @@
     window.addEventListener('resize',render);
   }
 
+  function getSelectedDrawing() {
+    const item=drawings.find(d=>d.id===selectedId);
+    return item?clone(item):null;
+  }
+  function selectDrawing(id) {
+    if(id && !drawings.some(d=>d.id===id))return false;
+    selectedId=id||null;render();notifyDrawingState();return true;
+  }
+  function updateDrawing(id,patch) {
+    const item=drawings.find(d=>d.id===id);
+    if(!item||!patch||typeof patch!=='object')return false;
+    snapshot();
+    const allowed=['name','text','color','width','dash','fill','fillColor','hidden','locked'];
+    allowed.forEach(key=>{if(Object.prototype.hasOwnProperty.call(patch,key))item[key]=patch[key];});
+    if(Array.isArray(patch.anchors)){
+      const anchors=patch.anchors.slice(0,5).map(p=>({time:Math.round(Number(p.time)),price:Number(p.price)}));
+      if(anchors.length===item.anchors.length && anchors.every(p=>Number.isFinite(p.time)&&Number.isFinite(p.price)))item.anchors=anchors;
+    }
+    persist();render();notifyDrawingState();return true;
+  }
+  function deleteDrawing(id) {
+    const target=id||selectedId;
+    if(!target||!drawings.some(d=>d.id===target))return false;
+    snapshot();drawings=drawings.filter(d=>d.id!==target);
+    if(selectedId===target)selectedId=null;
+    persist();render();notifyDrawingState();uiStatus('Drawing deleted.',true);return true;
+  }
+  function duplicateDrawing(id) {
+    const source=drawings.find(d=>d.id===(id||selectedId));
+    if(!source)return false;
+    snapshot();
+    const copy=clone(source);copy.id=makeId();
+    const step=ctx?.bars?.length>1?ctx.bars[ctx.bars.length-1].time-ctx.bars[ctx.bars.length-2].time:60;
+    copy.anchors=copy.anchors.map(anchor=>({time:anchor.time+step,price:anchor.price}));
+    drawings.push(copy);selectedId=copy.id;persist();render();notifyDrawingState();return true;
+  }
+  function toggleDrawingFlag(id,flag) {
+    const item=drawings.find(d=>d.id===id);
+    if(!item||!['hidden','locked'].includes(flag))return false;
+    snapshot();item[flag]=!item[flag];persist();render();notifyDrawingState();return item[flag];
+  }
+  function reorderDrawing(id,direction) {
+    const index=drawings.findIndex(d=>d.id===id);
+    const next=index+(direction==='back'? -1:1);
+    if(index<0||next<0||next>=drawings.length)return false;
+    snapshot();const [item]=drawings.splice(index,1);drawings.splice(next,0,item);
+    persist();render();notifyDrawingState();return true;
+  }
   window.TWBDrawingTools = {
     activate:activateTool,
     getDrawings:()=>clone(drawings),
+    getSelected:getSelectedDrawing,
+    select:selectDrawing,
+    update:updateDrawing,
+    delete:deleteDrawing,
+    duplicate:duplicateDrawing,
+    toggleFlag:toggleDrawingFlag,
+    reorder:reorderDrawing,
     removeAll,
     undo,
     getTools:()=>TOOL_GROUPS.map(([group,tools])=>({group,tools:tools.map(([id,name])=>({id,name}))}))
