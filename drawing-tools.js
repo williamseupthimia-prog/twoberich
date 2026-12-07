@@ -647,45 +647,100 @@
     return distance(point,{x:a.x+t*dx,y:a.y+t*dy});
   }
   function hitTest(point) {
-    let best=null,bestDistance=16;
+    let best=null,bestDistance=13;
+    const consider=(drawing,distanceValue,anchorIndex=null)=>{
+      if(distanceValue<bestDistance){
+        bestDistance=distanceValue;
+        best={drawing,anchorIndex};
+      }
+    };
     for(const drawing of [...drawings].reverse()){
-      if(drawing.hidden)continue;
-      const pts=pointsForHit(drawing);
-      for(let i=0;i<pts.length;i++){
-        const d=distance(point,pts[i]);
-        if(d<bestDistance){bestDistance=d;best={drawing,anchorIndex:i};}
-      }
+      if(drawing.hidden||hiddenAll)continue;
+      const anchors=drawing.anchors||[];
+      const pts=anchors.map(pointOf);
+      // First priority: real anchor handles. Preserve their original indexes.
+      pts.forEach((p,index)=>{if(p)consider(drawing,distance(point,p),index);});
+
+      // Stored polylines, trend lines, arrows, patterns and freehand strokes.
       for(let i=1;i<pts.length;i++){
-        const d=pointSegmentDistance(point,pts[i-1],pts[i]);
-        if(d<bestDistance){bestDistance=d;best={drawing,anchorIndex:null};}
+        if(pts[i-1]&&pts[i])consider(drawing,pointSegmentDistance(point,pts[i-1],pts[i]),null);
       }
-      if(['rectangle','ellipse','circle','triangle','rotatedRectangle','gannBox','gannSquare'].includes(drawing.type)&&pts.length>=2){
-        const box=bounds(pts[0],pts[1]);
-        if(point.x>=box.x-6&&point.x<=box.x+box.width+6&&point.y>=box.y-6&&point.y<=box.y+box.height+6){
-          best={drawing,anchorIndex:null};bestDistance=0;
-        }
+
+      const a=pts[0],b=pts[1],c=pts[2],d=pts[3];
+      const dims=dimensions();
+      const testLine=(p1,p2,tolerance=10)=>{
+        if(p1&&p2)consider(drawing,pointSegmentDistance(point,p1,p2)<=tolerance
+          ? pointSegmentDistance(point,p1,p2) : Infinity,null);
+      };
+      if(a){
+        // Infinite and semi-infinite price/time levels.
+        if(['hline','hray','crossline'].includes(drawing.type))
+          testLine({x:0,y:a.y},{x:dims.width,y:a.y},10);
+        if(['vline','crossline'].includes(drawing.type))
+          testLine({x:a.x,y:0},{x:a.x,y:dims.height},10);
+        if(drawing.type==='hray')testLine(a,{x:dims.width,y:a.y},10);
       }
-      if(['fibRetracement','fibChannel'].includes(drawing.type)&&pts.length>=2){
-        const first=drawing.anchors[0].price,second=drawing.anchors[1].price;
+
+      // Fibonacci retracement and channel levels are selectable by clicking the
+      // actual rendered levels, not only the invisible anchor-to-anchor diagonal.
+      if(drawing.type==='fibRetracement'&&a&&b){
+        const p0=anchors[0].price,p1=anchors[1].price;
         LEVELS.slice(0,9).forEach(level=>{
-          const price=drawing.type==='fibRetracement'
-            ? second+(first-second)*level
-            : second+(first-second)*level;
-          const y=pointOf({time:drawing.anchors[0].time,price})?.y;
-          if(y!==undefined&&Math.abs(point.y-y)<9){
-            best={drawing,anchorIndex:null};bestDistance=0;
-          }
+          const price=p1+(p0-p1)*level;
+          const y=pointOf({time:anchors[0].time,price})?.y;
+          if(y!==undefined)testLine(a&&b?{x:a.x,y}:{x:0,y},b?{x:b.x,y}:{x:dims.width,y},10);
         });
       }
-      if(['gannBox','gannSquare','rectangle','ellipse','circle','triangle','rotatedRectangle'].includes(drawing.type)&&pts.length>=2){
-        const box=bounds(pts[0],pts[1]);
-        const inside=point.x>=box.x-8&&point.x<=box.x+box.width+8&&point.y>=box.y-8&&point.y<=box.y+box.height+8;
-        if(inside){best={drawing,anchorIndex:null};bestDistance=0;}
+      if(drawing.type==='fibChannel'&&a&&b&&c){
+        const dx=b.x-a.x,dy=b.y-a.y,norm=Math.hypot(dx,dy)||1;
+        const nx=-dy/norm,ny=dx/norm;
+        const offset=(c.x-a.x)*nx+(c.y-a.y)*ny;
+        [0,.236,.382,.5,.618,.786,1,1.272,1.618].forEach(level=>{
+          const p1={x:a.x+nx*offset*level,y:a.y+ny*offset*level};
+          const p2={x:b.x+nx*offset*level,y:b.y+ny*offset*level};
+          testLine(p1,p2,10);
+        });
       }
-      if(['hline','hray','crossline'].includes(drawing.type)&&pts[0]&&Math.abs(point.y-pts[0].y)<8){
-        best={drawing,anchorIndex:0};bestDistance=0;
+      if(drawing.type==='parallel'&&a&&b&&c){
+        const dx=b.x-a.x,dy=b.y-a.y,norm=Math.hypot(dx,dy)||1,nx=-dy/norm,ny=dx/norm;
+        const offset=(c.x-a.x)*nx+(c.y-a.y)*ny;
+        const p1={x:a.x+nx*offset,y:a.y+ny*offset},p2={x:b.x+nx*offset,y:b.y+ny*offset};
+        testLine(p1,p2,10);
       }
-      if(drawing.type==='vline'&&pts[0]&&Math.abs(point.x-pts[0].x)<8){best={drawing,anchorIndex:0};bestDistance=0;}
+      if(['rectangle','ellipse','circle','triangle','rotatedRectangle','gannBox','gannSquare'].includes(drawing.type)&&a&&b){
+        const box=bounds(a,b);
+        const inside=point.x>=box.x-8&&point.x<=box.x+box.width+8&&
+          point.y>=box.y-8&&point.y<=box.y+box.height+8;
+        if(inside)consider(drawing,0,null);
+        if(drawing.type==='rectangle'||drawing.type==='gannBox'||drawing.type==='gannSquare'){
+          testLine({x:box.x,y:box.y},{x:box.x+box.width,y:box.y},10);
+          testLine({x:box.x+box.width,y:box.y},{x:box.x+box.width,y:box.y+box.height},10);
+          testLine({x:box.x+box.width,y:box.y+box.height},{x:box.x,y:box.y+box.height},10);
+          testLine({x:box.x,y:box.y+box.height},{x:box.x,y:box.y},10);
+        }
+        if(drawing.type==='ellipse'&&box.width>0&&box.height>0){
+          const nx=(point.x-(box.x+box.width/2))/(box.width/2);
+          const ny=(point.y-(box.y+box.height/2))/(box.height/2);
+          const radial=Math.abs(Math.sqrt(nx*nx+ny*ny)-1)*Math.min(box.width,box.height)/2;
+          consider(drawing,radial,null);
+        }
+        if(drawing.type==='circle'){
+          const radial=Math.abs(distance(point,a)-distance(a,b));
+          consider(drawing,radial,null);
+        }
+      }
+      // Anchored VWAP is a curved derived line, so test its actual plotted values.
+      if(drawing.type==='anchoredvwap'&&a&&ctx?.bars?.length){
+        const rows=ctx.bars.filter(bar=>bar.time>=anchors[0].time);
+        let volume=0,total=0,previous=null;
+        for(const bar of rows){
+          const v=Math.max(1,Number(bar.tick_volume||bar.volume||1));
+          total+=((bar.high+bar.low+bar.close)/3)*v;volume+=v;
+          const current=pointOf({time:bar.time,price:total/volume});
+          if(previous&&current)testLine(previous,current,10);
+          previous=current;
+        }
+      }
     }
     return best;
   }
@@ -699,16 +754,14 @@
   }
   function removeAll() {
     if(!drawings.length)return;
+    if(typeof window.confirm==='function'&&!window.confirm('Remove all drawings from this symbol and timeframe?'))return;
     snapshot();drawings=[];selectedId=null;draft=null;persist();render();notifyDrawingState();uiStatus('All drawings removed from this symbol and timeframe.',true);
   }
   function toggleLock() {
-    if(selectedId){
-      const item=drawings.find(d=>d.id===selectedId);if(item){snapshot();item.locked=!item.locked;persist();render();notifyDrawingState();uiStatus(item.locked?'Selected drawing locked.':'Selected drawing unlocked.',true);}
-      return;
-    }
     lockedAll=!lockedAll;
-    notifyDrawingState();uiStatus(lockedAll?'All drawings locked.':'All drawings unlocked.',true);
     $('drawLockAll')?.classList.toggle('active',lockedAll);
+    notifyDrawingState();
+    uiStatus(lockedAll?'All drawings locked.':'All drawings unlocked.',true);
   }
   function setHidden(value) {
     hiddenAll=value;
