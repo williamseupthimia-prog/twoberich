@@ -68,7 +68,7 @@ jobs:
             'signalLog', 'shortPositionLayer', 'tradeBoxLayer',
             'drawingColor', 'drawingWidth', 'drawUndo', 'drawRedo', 'drawClearAll',
             'selectedDrawingColor', 'selectedDrawingLineStyle', 'selectedDrawingDelete', 'drawObjectTree',
-            'tvBottomDock', 'tvRightWatchlist', 'tvRightAlerts', 'tvRightDetails', 'tvRightNews', 'tvScriptEditor'
+            'tvBottomDock', 'tvRightWatchlist', 'tvRightAlerts', 'tvRightDetails', 'tvRightNews', 'tvScriptEditor', 'tvScreenerRows', 'tvScreenerSearch'
           ];
           const missing = required.filter(id => !ids.includes(id));
           if (missing.length) {
