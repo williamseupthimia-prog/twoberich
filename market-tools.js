@@ -694,6 +694,52 @@
     }catch(error){status('mtMacroStatus',error.message,'warning');}
   }
 
+  const YIELD_TENORS=[
+    ['DGS1MO','1M'],['DGS3MO','3M'],['DGS6MO','6M'],['DGS1','1Y'],
+    ['DGS2','2Y'],['DGS3','3Y'],['DGS5','5Y'],['DGS7','7Y'],
+    ['DGS10','10Y'],['DGS20','20Y'],['DGS30','30Y']
+  ];
+  function renderYieldCurve(rows) {
+    const root=$('mtYieldCurveChart');if(!root)return;
+    root.textContent='';
+    if(!rows.length){root.appendChild(make('div','mt-empty','No yield observations were returned.'));return;}
+    const width=330,height=165,left=28,right=8,top=12,bottom=30;
+    const values=rows.map(row=>row.value),min=Math.min(0,...values),max=Math.max(...values),span=Math.max(.1,max-min);
+    const x=i=>left+(width-left-right)*(rows.length===1?0:i/(rows.length-1));
+    const y=value=>top+(height-top-bottom)*(1-(value-min)/span);
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.setAttribute('role','img');svg.setAttribute('aria-label','US Treasury yield curve, percent per annum');
+    for(let i=0;i<=3;i++){
+      const v=min+span*i/3,yy=y(v);
+      const line=document.createElementNS(svg.namespaceURI,'line');line.setAttribute('x1',left);line.setAttribute('x2',width-right);line.setAttribute('y1',yy);line.setAttribute('y2',yy);line.setAttribute('class','yield-grid');svg.appendChild(line);
+      const label=document.createElementNS(svg.namespaceURI,'text');label.setAttribute('x',left-5);label.setAttribute('y',yy+3);label.setAttribute('text-anchor','end');label.textContent=v.toFixed(1);svg.appendChild(label);
+    }
+    const axis=document.createElementNS(svg.namespaceURI,'line');axis.setAttribute('x1',left);axis.setAttribute('x2',width-right);axis.setAttribute('y1',height-bottom);axis.setAttribute('y2',height-bottom);axis.setAttribute('class','yield-axis');svg.appendChild(axis);
+    const points=rows.map((row,i)=>x(i)+','+y(row.value)).join(' ');
+    const path=document.createElementNS(svg.namespaceURI,'polyline');path.setAttribute('points',points);path.setAttribute('class','yield-line');svg.appendChild(path);
+    rows.forEach((row,i)=>{
+      const cx=x(i),cy=y(row.value);
+      const circle=document.createElementNS(svg.namespaceURI,'circle');circle.setAttribute('cx',cx);circle.setAttribute('cy',cy);circle.setAttribute('r',3);circle.setAttribute('class','yield-dot');svg.appendChild(circle);
+      const tenor=document.createElementNS(svg.namespaceURI,'text');tenor.setAttribute('x',cx);tenor.setAttribute('y',height-15);tenor.setAttribute('text-anchor','middle');tenor.textContent=row.label;svg.appendChild(tenor);
+      const value=document.createElementNS(svg.namespaceURI,'text');value.setAttribute('x',cx);value.setAttribute('y',cy-7);value.setAttribute('text-anchor','middle');value.textContent=row.value.toFixed(2);svg.appendChild(value);
+    });
+    root.appendChild(svg);
+  }
+  async function loadYieldCurve() {
+    status('mtYieldCurveStatus','Loading 11 US Treasury maturities from FRED…','');
+    const results=await Promise.allSettled(YIELD_TENORS.map(async([series,label])=>{
+      const data=await fred('series/observations?series_id='+series+'&sort_order=desc&limit=5');
+      const latest=(data.observations||[]).find(item=>item.value!=='.'&&Number.isFinite(Number(item.value)));
+      if(!latest)throw new Error('No recent observation for '+series);
+      return {series,label,value:Number(latest.value),date:latest.date};
+    }));
+    const rows=results.filter(result=>result.status==='fulfilled').map(result=>result.value);
+    const failed=results.filter(result=>result.status==='rejected').length;
+    if(!rows.length){status('mtYieldCurveStatus','Yield curve unavailable. Check FRED key and series access.','warning');return;}
+    renderYieldCurve(rows);
+    const dates=[...new Set(rows.map(row=>row.date))];
+    status('mtYieldCurveStatus',rows.length+' of 11 maturities · observation date(s): '+dates.join(', ')+(failed?' · '+failed+' series unavailable':''),'good');
+  }
   // Crypto market list ----------------------------------------------------------------
   async function loadCryptoMarkets() {
     status('mtScreenerStatus','Loading aggregated crypto market data…','');
@@ -750,6 +796,7 @@
     $('mtLoadCompanyNews')?.addEventListener('click',loadCompanyNews);
     $('mtLoadFundamentals')?.addEventListener('click',loadFundamentals);
     $('mtLoadMacro')?.addEventListener('click',loadMacro);
+    $('mtLoadYieldCurve')?.addEventListener('click',loadYieldCurve);
     $('mtSaveFinnhub')?.addEventListener('click',()=>saveKey('finnhub','mtFinnhubKey','mtFinnhubStatus'));
     $('mtSaveCoinGecko')?.addEventListener('click',()=>saveKey('coingecko','mtCoinGeckoKey','mtCoinGeckoStatus'));
     $('mtSaveFred')?.addEventListener('click',()=>saveKey('fred','mtFredKey','mtFredStatus'));
