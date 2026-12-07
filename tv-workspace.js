@@ -4,7 +4,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const bottomNames = ['trading','script','strategy','markets','indicators'];
-  const rightNames = ['trade','watchlist','objects','alerts','details','news'];
+  const rightNames = ['trade','screener','watchlist','lists','portfolio','heatmap','calendar','news','fundamentals','macro','providers','objects','alerts','details'];
   const ALERT_KEY = 'twoberich-chart-alerts-v1';
   let alerts = readAlerts();
   let lastAlertPrice = null;
@@ -78,7 +78,7 @@
     if(sidebar)sidebar.classList.add('open');
     rightDrawerOpen=true;
     const title=$('tvRightDrawerTitle');
-    if(title)title.textContent=({trade:'Paper trading',watchlist:'Watchlist',objects:'Object tree',alerts:'Alerts',details:'Symbol details',news:'Market news'})[name]||name;
+    if(title)title.textContent=({trade:'Paper trading',screener:'Market screener',watchlist:'Watchlist',lists:'Multiple watchlists',portfolio:'Portfolio tracker',heatmap:'Market heatmap',calendar:'Economic & earnings calendar',news:'Market news',fundamentals:'Company fundamentals',macro:'Macro & yield data',providers:'Data providers',objects:'Object tree',alerts:'Price alerts',details:'Symbol details'})[name]||name;
     if (name==='details') updateDetails();
   }
   function closeRightDrawer() {
