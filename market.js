@@ -4,7 +4,7 @@
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
-const TIMEFRAMES={M1:60,M5:300,M15:900,H1:3600,H4:14400};
+const TIMEFRAMES={M1:60,M5:300,M15:900,M30:1800,H1:3600,H2:7200,H4:14400,D1:86400};
 let ws=null,heartbeat=null,generation=0,bars=[],period=60,selectedName='',selectedCode='';
 let catalogue=[],scanRequested=false,backtestRequested=false,backtestBusy=false,historyLoaded=false,lastBarSeen=null,activeSubscription=null,screenerSubscription=null;
 const marketQuotes=new Map(),screenerStreamSymbols=new Set(),screenerRequestSymbols=new Map(),screenerSubscriptions=new Map();
