@@ -514,9 +514,10 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
  <button type="button" class="tv-top-trade" id="tvTradeBtn">Trade</button>
  <button type="button" class="tv-top-icon" id="tvSnapshotBtn" title="Save chart image" aria-label="Save chart image">▣</button>
  <button type="button" class="tv-top-icon" id="tvExportBtn" title="Export chart data as CSV" aria-label="Export chart data as CSV">⇩</button>
+ <button type="button" class="tv-top-action" id="tvScaleBtn" aria-expanded="false">↕ <span>Scale</span><span class="tv-caret">⌄</span></button>
  <button type="button" class="tv-top-icon" id="tvFullscreen" title="Full screen" aria-label="Full screen">⛶</button>
 </div>
-<button type="button" class="tv-top-action" id="tvScaleBtn" aria-expanded="false">↕ <span>Scale</span><span class="tv-caret">⌄</span></button>
+
 <div class="tv-indicator-menu" id="tvScaleMenu" hidden>
  <strong>Price scale</strong>
  <button type="button" data-scale-mode="normal">Regular</button>
@@ -566,56 +567,6 @@ body{font-family:Inter,Arial,sans-serif;background:#0b0b0b}
  <label><input type="radio" name="tvOscillator" value="roc"> Rate of Change (12)</label>
  <label><input type="radio" name="tvOscillator" value="adx"> Average Directional Index (14)</label>
  <small>Calculations use loaded OHLC history. VWAP uses volume when available; otherwise equal weighting.</small>
-</div>
- <strong>Volatility & price structure</strong>
- <label><input type="checkbox" id="tvBollinger"> Bollinger Bands (20, 2)</label>
- <label><input type="checkbox" id="tvDonchian"> Donchian Channels (20)</label>
- <label><input type="checkbox" id="tvSupertrend"> Supertrend (10, 3)</label>
- <label><input type="checkbox" id="tvKeltner"> Keltner Channels (20, 10, 2)</label>
- <label><input type="checkbox" id="tvVwap"> Session VWAP (volume weighted where provided)</label>
- <label><input type="checkbox" id="tvIchimoku"> Ichimoku conversion / base lines</label>
- <label><input type="checkbox" id="tvParabolicSar"> Parabolic SAR</label>
- <div class="tv-menu-separator"></div>
- <strong>Oscillator pane</strong>
- <label><input type="radio" name="tvOscillator" value="none" checked> None</label>
- <label><input type="radio" name="tvOscillator" value="rsi"> Relative Strength Index (14)</label>
- <label><input type="radio" name="tvOscillator" value="macd"> MACD (12, 26, 9)</label>
- <label><input type="radio" name="tvOscillator" value="stochastic"> Stochastic (14, 3)</label>
- <label><input type="radio" name="tvOscillator" value="atr"> Average True Range (14)</label>
- <label><input type="radio" name="tvOscillator" value="cci"> Commodity Channel Index (20)</label>
- <label><input type="radio" name="tvOscillator" value="williams"> Williams %R (14)</label>
- <label><input type="radio" name="tvOscillator" value="roc"> Rate of Change (12)</label>
- <label><input type="radio" name="tvOscillator" value="adx"> Average Directional Index (14)</label>
- <small>Calculations use loaded OHLC history. VWAP uses volume when available; otherwise equal weighting.</small>
-</div>
- <strong>Volatility & price structure</strong>
- <label><input type="checkbox" id="tvBollinger"> Bollinger Bands (20, 2)</label>
- <label><input type="checkbox" id="tvDonchian"> Donchian Channels (20)</label>
- <label><input type="checkbox" id="tvSupertrend"> Supertrend (10, 3)</label>
- <label><input type="checkbox" id="tvKeltner"> Keltner Channels (20, 10, 2)</label>
- <label><input type="checkbox" id="tvVwap"> Session VWAP (volume weighted where provided)</label>
- <label><input type="checkbox" id="tvIchimoku"> Ichimoku conversion / base lines</label>
- <label><input type="checkbox" id="tvParabolicSar"> Parabolic SAR</label>
- <div class="tv-menu-separator"></div>
- <strong>Oscillator pane</strong>
- <label><input type="radio" name="tvOscillator" value="none" checked> None</label>
- <label><input type="radio" name="tvOscillator" value="rsi"> Relative Strength Index (14)</label>
- <label><input type="radio" name="tvOscillator" value="macd"> MACD (12, 26, 9)</label>
- <label><input type="radio" name="tvOscillator" value="stochastic"> Stochastic (14, 3)</label>
- <label><input type="radio" name="tvOscillator" value="atr"> Average True Range (14)</label>
- <label><input type="radio" name="tvOscillator" value="cci"> Commodity Channel Index (20)</label>
- <label><input type="radio" name="tvOscillator" value="williams"> Williams %R (14)</label>
- <label><input type="radio" name="tvOscillator" value="roc"> Rate of Change (12)</label>
- <label><input type="radio" name="tvOscillator" value="adx"> Average Directional Index (14)</label>
- <small>Calculations use the loaded OHLC history. VWAP uses volume when the feed provides it; otherwise it uses equal weighting.</small>
-</div>
- <strong>Oscillator pane</strong>
- <label><input type="radio" name="tvOscillator" value="none" checked> None</label>
- <label><input type="radio" name="tvOscillator" value="rsi"> Relative Strength Index (14)</label>
- <label><input type="radio" name="tvOscillator" value="macd"> MACD (12, 26, 9)</label>
- <label><input type="radio" name="tvOscillator" value="stochastic"> Stochastic (14, 3)</label>
- <label><input type="radio" name="tvOscillator" value="atr"> Average True Range (14)</label>
- <small>These indicators calculate from the active symbol's live OHLC history.</small>
 </div>
 <div class="tv-toast" id="tvToast" role="status" aria-live="polite"></div>
 
