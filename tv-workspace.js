@@ -435,10 +435,12 @@
     [['tvSma20','toggleSma20'],['tvSma50','toggleSma50']].forEach(([id,source])=>{
       if($(id))$(id).checked=$(source)?.checked===true;
     });
-    ['ema20','ema50','bollinger'].forEach(key=>{
-      const id=key==='bollinger'?'tvBollinger':'tv'+key[0].toUpperCase()+key.slice(1);
-      if($(id))$(id).checked=window.TWBChart?.getIndicatorState?.(key)===true;
-    });
+    const map={
+      ema20:'tvEma20',ema50:'tvEma50',bollinger:'tvBollinger',wma20:'tvWma20',
+      hma20:'tvHma20',donchian:'tvDonchian',supertrend:'tvSupertrend',
+      keltner:'tvKeltner',vwap:'tvVwap',ichimoku:'tvIchimoku',parabolicSar:'tvParabolicSar'
+    };
+    Object.entries(map).forEach(([key,id])=>{if($(id))$(id).checked=window.TWBChart?.getIndicatorState?.(key)===true;});
     const active=window.TWBChart?.getOscillator?.()||'none';
     document.querySelectorAll('input[name="tvOscillator"]').forEach(input=>input.checked=input.value===active);
   }
@@ -514,9 +516,12 @@
         hidden.dispatchEvent(new Event('change',{bubbles:true}));
       });
     });
-    [['tvEma20','ema20'],['tvEma50','ema50'],['tvBollinger','bollinger']].forEach(([id,key])=>{
-      $(id)?.addEventListener('change',event=>window.TWBChart?.setIndicator?.(key,event.target.checked));
-    });
+    [
+      ['tvEma20','ema20'],['tvEma50','ema50'],['tvBollinger','bollinger'],
+      ['tvWma20','wma20'],['tvHma20','hma20'],['tvDonchian','donchian'],
+      ['tvSupertrend','supertrend'],['tvKeltner','keltner'],['tvVwap','vwap'],
+      ['tvIchimoku','ichimoku'],['tvParabolicSar','parabolicSar']
+    ].forEach(([id,key])=>$(id)?.addEventListener('change',event=>window.TWBChart?.setIndicator?.(key,event.target.checked)));
     document.querySelectorAll('input[name="tvOscillator"]').forEach(input=>input.addEventListener('change',event=>{
       if(event.target.checked)window.TWBChart?.setOscillator?.(event.target.value==='none'?null:event.target.value);
     }));
