@@ -51,6 +51,17 @@ function latestMa(data,period){
  if(data.length<period)return null;
  return {time:data[data.length-1].time,value:data.slice(-period).reduce((s,x)=>s+x.close,0)/period};
 }
+function heikinAshi(data){
+ const out=[];let previousOpen=null,previousClose=null;
+ data.forEach((bar,index)=>{
+  const close=(bar.open+bar.high+bar.low+bar.close)/4;
+  const open=index===0?(bar.open+bar.close)/2:(previousOpen+previousClose)/2;
+  const high=Math.max(bar.high,open,close),low=Math.min(bar.low,open,close);
+  out.push({time:bar.time,open,high,low,close});
+  previousOpen=open;previousClose=close;
+ });
+ return out;
+}
 function emaValues(data,period){
  const out=[];if(data.length<period)return out;
  const k=2/(period+1);
@@ -225,7 +236,7 @@ function createChart(){
 }
 function applyType(){
  if(!chart)return;
- const candleVisible=['Candles','Hollow'].includes(activeType);
+ const candleVisible=['Candles','Hollow','HeikinAshi'].includes(activeType);
  candleSeries.applyOptions({
   visible:candleVisible,
   upColor:activeType==='Hollow'?'#0b0b0b':'#00b8a7',
@@ -416,8 +427,9 @@ function drawTradeBox(){
 function drawAll(){
  if(!ready||!chart)return;
  bars=normalise(bars);
- candleSeries.setData(bars);barSeries.setData(bars);
+ candleSeries.setData(activeType==='HeikinAshi'?heikinAshi(bars):bars);barSeries.setData(bars);
  lineSeries.setData(bars.map(x=>({time:x.time,value:x.close})));
+ if(activeType==='HeikinAshi')candleSeries.setData(heikinAshi(bars));
  areaSeries.setData(bars.map(x=>({time:x.time,value:x.close})));
  baselineSeries.setData(bars.map(x=>({time:x.time,value:x.close})));
  ma20Series.setData(movingAverage(bars,20));ma50Series.setData(movingAverage(bars,50));
@@ -454,7 +466,7 @@ function updateBar(bar){
  if(!ready||!chart)return;
  if(trimmed){drawAll();return;}
  try{
-  candleSeries.update(item);
+  if(activeType==='HeikinAshi')candleSeries.setData(heikinAshi(bars));else candleSeries.update(item);
   barSeries.update(item);
   lineSeries.update({time:item.time,value:item.close});
   areaSeries.update({time:item.time,value:item.close});baselineSeries.update({time:item.time,value:item.close});
@@ -672,9 +684,36 @@ function stopReplay(){
  window.dispatchEvent(new CustomEvent('twoberich:replaystate',{detail:info}));
  return info;
 }
+function saveSnapshot(){
+ if(!chart||typeof chart.takeScreenshot!=='function')return false;
+ try{
+  const canvas=chart.takeScreenshot(true,false);
+  canvas.toBlob(blob=>{
+   if(!blob)return;
+   const url=URL.createObjectURL(blob),link=document.createElement('a');
+   link.href=url;link.download='twoberich-'+(symbolLabel||'chart')+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';
+   document.body.appendChild(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),1500);
+  },'image/png');
+  return true;
+ }catch(error){console.warn('Chart snapshot failed',error);return false;}
+}
+function exportCSV(){
+ if(!bars.length)return false;
+ const rows=[['time','open','high','low','close'],...bars.map(bar=>[
+  new Date(bar.time*1000).toISOString(),bar.open,bar.high,bar.low,bar.close
+ ])];
+ const csv=rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+ const url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download='twoberich-'+(symbolLabel||'chart')+'-'+timeframe+'.csv';
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+ return true;
+}
 function setStatusFromFeed(text,good=false){setStatus(text,good)}
 function setType(type){
- if(['Candles','Hollow','Bars','Line','Area','Baseline'].includes(type)){
+ if(['Candles','Hollow','Bars','Line','Area','Baseline','HeikinAshi'].includes(type)){
   activeType=type;applyType();if(currentSignal)setSignal(currentSignal);return true;
  }
  return false;
@@ -863,7 +902,7 @@ function wireControls(){
  $('fullscreenChart')?.addEventListener('click',fullscreen);
  wirePositionTools();
 }
-window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setMeta,setType,setTimeframe,fit,setRange:setRangePreset,setExternalIndicators,clearExternalIndicators,getDrawingContext,registerDrawingRenderer,drawPosition:drawShortPosition,drawShortPosition,clearPosition:clearManualShortPosition,clearShortPosition:clearManualShortPosition,setIndicator,getIndicatorState,setOscillator,getOscillator,startReplay,seekReplay,stepReplay,toggleReplay,pauseReplay,stopReplay,getReplayInfo:replayInfo};
+window.TWBChart={init:createChart,setBars,updateBar,setSignal,setStatus:setStatusFromFeed,setMeta,setType,setTimeframe,fit,setRange:setRangePreset,setExternalIndicators,clearExternalIndicators,getDrawingContext,registerDrawingRenderer,drawPosition:drawShortPosition,drawShortPosition,clearPosition:clearManualShortPosition,clearShortPosition:clearManualShortPosition,setIndicator,getIndicatorState,setOscillator,getOscillator,saveSnapshot,exportCSV,startReplay,seekReplay,stepReplay,toggleReplay,pauseReplay,stopReplay,getReplayInfo:replayInfo};
 document.addEventListener('DOMContentLoaded',()=>{
  wireControls();
  const chosen=$('timeframe')?.value||'M1';
